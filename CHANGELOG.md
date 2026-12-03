@@ -1,5 +1,14 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
+## 0.2.5-rc.1 — candidata Windows em preparação
+
+- Identidade distinta da versão estável 0.2.4 e da compilação interna instalada.
+- Seleção da base ClamAV segundo o responsável pelas assinaturas e diagnóstico
+  comum às Definições, scanner e serviço.
+- Reputação externa VirusTotal a pedido com chave pessoal e consulta por SHA-256.
+- Percurso de distribuição previsto para instalação manual. A instalação assistida
+  continua condicionada à confirmação de um publisher Authenticode.
+
 ## Assinaturas ClamAV — candidatas locais de 03/12/2026
 
 - Em modo gerido pelo sistema, o scanner utiliza o diretório do sistema identificado

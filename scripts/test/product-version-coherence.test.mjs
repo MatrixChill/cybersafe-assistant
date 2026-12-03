@@ -11,8 +11,8 @@ const ler = (rel) => fs.readFileSync(path.join(RAIZ, rel), "utf8");
 test("product-version.json é a identidade canónica e é semver válido", () => {
   const { version, channel } = readProductVersion({ root: RAIZ });
   assert.ok(isValidVersion(version), `versão inválida: ${version}`);
-  assert.match(version, /^0\.2\.4$/, "a Release em preparação é 0.2.4");
-  assert.ok(typeof channel === "string" && channel.length > 0, "canal em falta");
+  assert.equal(version, "0.2.5-rc.1");
+  assert.equal(channel, "preview");
   assert.ok(fs.existsSync(path.join(RAIZ, PRODUCT_VERSION_FILE)));
 });
 
