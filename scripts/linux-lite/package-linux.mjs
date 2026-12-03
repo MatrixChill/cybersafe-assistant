@@ -89,6 +89,10 @@ const DEPENDENCIA_NATIVE = "better-sqlite3";
 function prepararNativoParaElectron() {
   const pastaNative = path.join(RAIZ, "node_modules", DEPENDENCIA_NATIVE);
   if (!existsSync(path.join(pastaNative, "package.json"))) return { ok: false, porque: `falta node_modules/${DEPENDENCIA_NATIVE}` };
+  // better-sqlite3 >= 13 traz prebuilds N-API, que servem qualquer runtime;
+  // não há nada para trocar. O gateAbiElectron() a seguir continua a provar
+  // que carrega no Electron.
+  if (existsSync(path.join(pastaNative, "prebuilds", "linux-x64.node"))) return { ok: true, porque: "prebuild N-API linux-x64 incluído no pacote" };
   const prebuildCli = path.join(RAIZ, "node_modules", "prebuild-install", "bin.js");
   if (!existsSync(prebuildCli)) return { ok: false, porque: "falta node_modules/prebuild-install (o instalador do próprio addon)" };
   const electron = JSON.parse(readFileSync(path.join(RAIZ, "node_modules/electron/package.json"), "utf8")).version;
