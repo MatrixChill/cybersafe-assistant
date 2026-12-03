@@ -2,9 +2,9 @@
 
 ## Candidatas
 
-- Nigor OS `cybersafe-assistant-nigor` 0.2.4-4, x86-64.
-- Arch genérico `cybersafe-assistant-linux-lite` 0.2.4-7, x86-64.
-- Fontes empacotadas no commit `eb2b6306fa750d821f5e73204c41b38b07322128`.
+- Nigor OS `cybersafe-assistant-nigor` 0.2.4-5, x86-64.
+- Arch genérico `cybersafe-assistant-linux-lite` 0.2.4-8, x86-64.
+- Fontes empacotadas no commit `cc0fda19078bb63af228aabcb238ace145b10b0f`.
   O `SOURCE-IDENTITY` de cada receita inclui o SHA-256 do arquivo de fontes.
   `SHA256SUMS`, `.PKGINFO` e `.BUILDINFO` acompanham os artefactos locais.
   Ambos contêm o motor nativo, as licenças de distribuição e 157 entradas de
@@ -13,8 +13,8 @@
 
 | Pacote | Bytes | SHA-256 |
 | --- | ---: | --- |
-| Nigor 0.2.4-4 | 112 215 726 | `6caf70dae3adce912bfb247d9ac8840677c23ad37e7cf9827a08d9bb05d2ac18` |
-| Arch 0.2.4-7 | 112 130 193 | `6f5b77739e0b69bbbfee70aab0f54c815cf01109969baeeb84a89741b1cae2ae` |
+| Nigor 0.2.4-5 | 112 205 857 | `f3e7d8df42eb8d8f014e8800de1ea30d9732e964282e48fc76973e4bdc45decc` |
+| Arch 0.2.4-8 | 112 118 074 | `a499ca26bc45bf28463010e40488e3a06b701d80255ea383aa4703e54ba1354d` |
 
 ## Alterações entregues
 
@@ -38,6 +38,11 @@
    O cliente repete apenas pedidos explicitamente adiados pelo serviço durante
    o arranque, a prova ClamAV ou a atualização de definições. A espera tem um
    limite de 45 s e o diagnóstico distingue adiamento de admissão efetiva.
+   Quando o GameMode da sessão já tem clientes ativos, o comando agendado
+   aguarda até duas horas e consulta o contador a cada 30 s. Submete a análise
+   quando o contador chega a zero. A leitura usa o D-Bus da sessão sem
+   autoativação e tem limite de 2 s. Este comportamento só afeta pedidos
+   agendados por admitir. [Contrato D-Bus do GameMode](https://github.com/FeralInteractive/gamemode/blob/master/daemon/gamemode-dbus.c).
 3. **Inspeção local EXE/MSI.** `cybersafe-nigor-status inspect --consent` lê
    um ficheiro regular por descritor, limita a leitura a 64 MiB e analisa uma
    cópia privada. Associa o resultado ao tamanho e SHA-256 dos bytes copiados.
@@ -63,15 +68,19 @@
   de validação nativa. A edição Windows passou a regressão Desktop após compilar
   o launcher nativo. Uma falha do teste de integridade ClamAV foi reproduzida
   tanto na branch como no commit anterior `a8bbeb0`.
-- Cada `makepkg check` passou 84 testes Node. O pacote Nigor passou mais um
+- Cada `makepkg check` passou 87 testes Node. O pacote Nigor passou mais um
   teste C++ do adaptador. As duas edições abriram uma janela X11 de 1200×820
   numa sessão Xvfb com perfil descartável. Nas regressões dirigidas do Arch,
   também passaram 63 testes de serviço e 33 de YARA e cobertura dos motores.
 - Um temporizador systemd transitório disparou o comando empacotado 0,5 s após
-  o arranque do serviço extraído do pacote Nigor. O ClamAV ficou ativo em
+  o arranque do serviço extraído do pacote Nigor 0.2.4-4. O ClamAV ficou ativo em
   5,49 s, o pedido foi aceite e a análise rápida terminou em 5,25 s com 3/3
   ficheiros e zero falhas ou inconclusivos. Falta a aceitação do calendário
   permanente e da sessão gráfica no Nigor OS.
+- No pacote final 0.2.4-5, um fornecedor de teste numa sessão D-Bus descartável
+  apresentou um cliente GameMode ativo e depois zero. O comando do pacote
+  adiou o pedido 30 s, submeteu-o depois e analisou 3/3 ficheiros com zero
+  falhas e inconclusivos. A prova usa um fornecedor D-Bus sintético.
 - A inspeção do pacote encontrou zero indicadores no ficheiro benigno e
   devolveu `threat`, código 1 e o SHA-256 correto no teste EICAR descartável.
   O ficheiro de teste manteve o mesmo hash até ser limpo pelo ensaio. Estas
@@ -100,11 +109,11 @@
   Os testes de packaging verificam separação de edições, identidade do
   manifesto e integridade do pacote. A candidata local não entrou nesse canal.
 - Num overlay descartável do Arch, a atualização de **Nigor 0.2.4-2 para
-  0.2.4-4** passou pelo cliente, verificação Ed25519, descarga dos bytes reais,
+  0.2.4-5** passou pelo cliente, verificação Ed25519, descarga dos bytes reais,
   consentimento, helper privilegiado e `pacman -U`. O transporte usou fixtures
   locais e a chave Ed25519 foi criada em memória para o ensaio. A assinatura
   inválida e o pedido sem terminal foram recusados. O pacote instalado passou
-  `pacman -Qkk` com **226 ficheiros e zero alterações**. O SQLite passou
+  `pacman -Qkk` com **227 ficheiros e zero alterações**. O SQLite passou
   `integrity_check`. O hash do SQLite e dos metadados de quarentena permaneceu
   idêntico após atualizar e desinstalar. A prova de polkit gráfico e do feed
   público continua a exigir o Nigor OS e a assinatura de distribuição.
@@ -112,14 +121,14 @@
   cadeias de Vite e Prisma. Os dez nomes assinalados não apareciam no inventário
   de módulos empacotados do Nigor analisado. Isso não elimina a necessidade de
   corrigir e verificar a cadeia de build e os módulos incorporados em bundles.
-- Perfis económico e de desempenho existentes continuam opt-in. Suspensão
-  inteligente durante jogos, sensores de um portátil e USB físico continuam
-  pendentes para esta candidata.
-- Os manifestos experimentais foram preparados para os dois pacotes. Para
-  distribuição precisam da assinatura que corresponda ao SHA-256/SPKI
-  `8fa85816e053c0085776cf0b526c56c2e2ab585ac9e7b8d1f1cb461d761cfd8f`. Os
-  pacotes conservam essa chave pública. A chave efémera do laboratório foi
-  usada exclusivamente no overlay e descartada depois do ensaio.
+- Perfis económico e de desempenho existentes continuam opt-in. A suspensão
+  de análises já em curso, a adaptação por pressão de CPU, GPU ou bateria e a
+  validação de USB físico continuam pendentes.
+- Os dois manifestos experimentais foram assinados localmente e verificados
+  com a chave pública já incluída nos pacotes (SHA-256/SPKI
+  `8fa85816e053c0085776cf0b526c56c2e2ab585ac9e7b8d1f1cb461d761cfd8f`).
+  Os manifestos e os pacotes estão preparados para a etapa de publicação após
+  a aceitação nativa. O ensaio A→B usou uma chave efémera separada no overlay.
 
 ## Instalação experimental e reversão
 
@@ -193,7 +202,7 @@ Fontes adicionais: [parser CVD](https://github.com/Cisco-Talos/clamav/blob/clama
 
 ## Mensagem para o Higor
 
-> Higor, preparei o pacote local Nigor 0.2.4-4. A central já consegue explicar
+> Higor, preparei o pacote Nigor 0.2.4-5. A central já consegue explicar
 > a degradação do ClamAV e distinguir a data da base da última atualização.
 > Para testar, valida o SHA-256, instala no teu ambiente de ensaio e confirma
 > o JSON, o serviço com a janela fechada e o estado do FreshClam. Os timers de
