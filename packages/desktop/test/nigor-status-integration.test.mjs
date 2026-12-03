@@ -59,7 +59,10 @@ test('Nigor v1 reads the real service over authenticated Unix IPC', { skip: proc
     await assert.rejects(startNigorScheduledScan(socket, randomBytes(32).toString('hex'), 'quick', true));
     const fixtures = [file, ...Array.from({ length: 64 }, (_, i) => join(dir, `scheduled-${i}.txt`))];
     await Promise.all(fixtures.slice(1).map(target => writeFile(target, 'benign scheduled scan fixture')));
-    engine.scanManager.resolvePathsForScan = async () => fixtures;
+    const activeProbe = join(dir, 'active-clamav-health-probe.txt');
+    await writeFile(activeProbe, 'benign internal health probe fixture');
+    engine.clamav.activeProbePaths.add(activeProbe);
+    engine.scanManager.resolvePathsForScan = async () => [...fixtures, activeProbe];
     const batches = [];
     engine.clamav.scanFiles = async (files, options) => {
       batches.push({ size: files.length, priority: options.priority });
@@ -81,6 +84,7 @@ test('Nigor v1 reads the real service over authenticated Unix IPC', { skip: proc
     const entry = scheduledHistory.entries.find(({ id }) => id === scheduled.scanId);
     assert.equal(entry?.status, 'completed');
     assert.equal(entry?.filesAnalyzed, 65);
+    assert.equal(entry?.filesExcluded, 1);
     const executable = join(dir, 'benign executable fixture.exe');
     await writeFile(executable, 'Text fixture; never executed');
     await assert.rejects(inspectNigorExecutable(socket, token, executable, false));

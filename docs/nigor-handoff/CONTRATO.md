@@ -11,6 +11,8 @@ credencial e **não** precisa de rede. Executar sem shell (execv), um pedido de 
 | `cybersafe-nigor-status` | Estado JSON v1 | não |
 | `cybersafe-nigor-status processes` | Processos JSON v1 (≤ 50) | não |
 | `cybersafe-nigor-status scan --consent /caminho/absoluto` | `{"version":1,"accepted":true,"scanId":"…"}` | **sim** |
+| `cybersafe-nigor-status scheduled-scan --consent quick\|full` | Pedido de análise agendada aceite e ID | **sim**, dado ao ativar o respetivo timer |
+| `cybersafe-nigor-status inspect --consent /caminho/absoluto.exe` | Evidência local JSON v1 sobre uma cópia temporária | **sim** |
 | `cybersafe-nigor-status cancel --consent ID` | `{"version":1,"success":true}` | **sim** |
 | `cybersafe-linux-update check` | Estado de atualização (`schema` 1) | não |
 | `cybersafe-linux-update install --consent` | Instala via `pkexec pacman -U` | **sim** + autorização polkit |
@@ -19,6 +21,14 @@ credencial e **não** precisa de rede. Executar sem shell (execv), um pedido de 
 Códigos de saída do cliente de estado: `0` sucesso · `1` serviço indisponível
 ou operação falhou · `2` pedido recusado (ambiente/argumentos/credencial).
 Destino não absoluto, symlink, ID inválido ou falta de `--consent` → recusado.
+
+`inspect` tem códigos próprios. `0` corresponde a `no-indicator`, `1` a
+`threat`, `2` a `suspicious` ou `inconclusive`, e `3` a erro operacional.
+Exigir JSON v1 válido correspondente àquele pedido, mesmo com código zero.
+Um resultado conclusivo inclui `sha256` e `size` da cópia analisada. Todos
+devolvem `launchAuthorised: false`. A inspeção aceita EXE e MSI regulares
+até 64 MiB. Não executa o ficheiro, não o envia a fornecedores externos e
+não altera o original. O contrato serve para mostrar a evidência ao utilizador.
 
 ## Estado JSON v1
 
@@ -42,6 +52,17 @@ Destino não absoluto, symlink, ID inválido ou falta de `--consent` → recusad
 Regras:
 - `null` = sem leitura. Nunca tratar como seguro.
 - `engineReasons` e `alertsScope` são aditivos: um pacote antigo não os envia (tratar como `null`).
+- Causas adicionais de ClamAV incluem `definitions-unreadable`, `definitions-incomplete`,
+  `definitions-age-unknown`, `definitions-stale`, `load-failed`, `timeout` e
+  `termination-unconfirmed`. O consumidor deve tolerar causas futuras desconhecidas.
+- `definitions.clamav` inclui `state`, `management`, `databaseVersion`, `publishedAt`,
+  `lastSuccessAt`, `lastAttemptAt` e `nextCheckAt`, quando demonstrados. A publicação
+  da base é distinta da última atualização bem-sucedida e a próxima data é a
+  do ciclo CyberSafe, não a previsão de um timer externo. Sem timestamp válido, `null`.
+- `recentScans.quick` e `.full` consultam as cinco análises devolvidas em `history`.
+  `null` significa que não há uma entrada daquele tipo nessa janela. `quarantine.count`
+  corresponde à contagem comunicada pelo serviço. `monitoring.mode` também admite
+  `disabled` e `unknown`.
 - Análise **limpa** só com `completed`, `filesFailed = 0`, `filesInconclusive = 0`,
   `threatsFound = 0`. Inconclusivo não é limpo.
 - `accepted: true` significa pedido aceite, não análise concluída.

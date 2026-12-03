@@ -3665,9 +3665,9 @@ export class ClamavBridge {
    */
   isProbeArtifact(filePath: string): boolean {
     if (!filePath) return false;
-    const target = path.resolve(filePath).toLowerCase();
+    const target = platformFileKey(path.resolve(filePath));
     for (const active of this.activeProbePaths) {
-      if (active.toLowerCase() === target) return true;
+      if (platformFileKey(active) === target) return true;
     }
     return false;
   }

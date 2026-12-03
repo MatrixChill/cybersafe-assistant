@@ -56,6 +56,8 @@ check() {
   node --test scripts/test/linux-lite-package*.test.mjs scripts/test/linux-lite-arch-*.test.mjs
   CYBERSAFE_TEST_LINUX_NATIVE=1 node --test packages/service/test/linux-native-arch.test.js
   node --test packages/desktop/test/nigor-status-integration.test.mjs packages/desktop/test/nigor-actions.test.mjs
+  node --test packages/core/test/linux-clamav-diagnostics.test.js packages/core/test/clamav-probe-artifact-path.test.js \
+    packages/service/test/linux-executable-inspection.test.js packages/desktop/test/nigor-status-projection.test.mjs
   if [[ $_edition == nigor ]]; then
     ctest --test-dir "$srcdir/nigor-reference" --output-on-failure
   fi

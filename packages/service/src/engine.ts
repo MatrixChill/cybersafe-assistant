@@ -3134,11 +3134,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
 
   /** Gatekeeper de exclusões usado pelo ScanManager (contadores truthfully). */
   isExcluded(filePath: string): boolean {
-    try {
-      return this.exclusions.isExcluded(filePath);
-    } catch {
-      return false;
-    }
+    return this.exclusionCategory(filePath) !== null;
   }
 
   /**
@@ -3149,6 +3145,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
    */
   exclusionCategory(filePath: string): ExclusionCategory | null {
     try {
+      if (this.clamav.isProbeArtifact(filePath)) return { reason: "path" };
       return this.exclusions.exclusionCategory(filePath);
     } catch {
       return null;
@@ -3404,7 +3401,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
     try {
       options?.backgroundSignal?.throwIfAborted();
       // Gatekeeper: Check exclusions first
-      const exclusionReason = this.exclusions.exclusionReason(filePath);
+      const exclusionReason = this.clamav.isProbeArtifact(filePath) ? "prova de carga ClamAV" : this.exclusions.exclusionReason(filePath);
       if (exclusionReason) {
         // Uma linha por ficheiro excluído = uma linha por ficheiro do disco
         // durante um scan completo. Só interessa com debug ligado.
