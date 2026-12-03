@@ -51,6 +51,18 @@ export interface OptimizationReport {
   notMeasured: string[];
 }
 
+/**
+ * Priority = benefit minus risk. Attention beats info; among equals, an action
+ * the app can run (and undo) beats advice, and lower risk goes first. Stable sort
+ * keeps rule order for ties.
+ */
+export function findingPriority(f: Pick<OptimizationFinding, "severity" | "risk" | "action">): number {
+  const benefit = f.severity === "attention" ? 100 : 10;
+  const actionable = f.action === "none" ? 0 : 5;
+  const risk = f.risk === "medium" ? 4 : f.risk === "low" ? 1 : 0;
+  return benefit + actionable - risk;
+}
+
 export const THRESHOLDS = {
   lowAvailableRamFraction: 0.1,
   lowAvailableRamGb: 1,
@@ -219,7 +231,6 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
     });
   }
 
-  const order = { attention: 0, info: 1 } as const;
-  findings.sort((a, b) => order[a.severity] - order[b.severity]);
+  findings.sort((a, b) => findingPriority(b) - findingPriority(a));
   return { findings, notMeasured };
 }

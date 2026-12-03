@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyseComputer, THRESHOLDS } from "../src/lib/optimizationEngine";
+import { analyseComputer, findingPriority, THRESHOLDS } from "../src/lib/optimizationEngine";
 
 const NOW = Date.parse("2026-12-03T12:00:00Z");
 const at = new Date(NOW - 2000).toISOString();
@@ -62,4 +62,15 @@ test("low disk, big temp folder, many startup apps and power advice become confi
   assert.ok(ids.includes("temp-files") && ids.includes("startup-many") && ids.includes("power-plan"));
   for (const f of r.findings.filter((x) => x.action !== "close-apps")) assert.equal(f.needsConfirmation, true, f.id);
   assert.match(r.findings.find((f) => f.id === "temp-files")!.evidence, /análise parcial/);
+});
+
+test("findingPriority: attention first, then actionable, then lower risk", () => {
+  const order = [
+    { severity: "info", risk: "none", action: "none" },
+    { severity: "attention", risk: "medium", action: "close-apps" },
+    { severity: "info", risk: "low", action: "power-plan" },
+    { severity: "attention", risk: "none", action: "temp-cleanup" },
+  ] as const;
+  const sorted = [...order].sort((a, b) => findingPriority(b) - findingPriority(a));
+  assert.deepEqual(sorted.map((f) => `${f.severity}/${f.action}`), ["attention/temp-cleanup", "attention/close-apps", "info/power-plan", "info/none"]);
 });

@@ -22,6 +22,11 @@ export const AUTO_TEMP_MIN_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const AUTO_IDLE_SECONDS = 5 * 60;
 export const TEMP_MIN_WORTH_BYTES = 50 * 1024 * 1024;
 
+/** Adapts to results: each low-yield check doubles the wait, up to 8 days. A useful clean resets it. */
+export function autoTempIntervalMs(lowYieldStreak: number): number {
+  return AUTO_TEMP_MIN_INTERVAL_MS * 2 ** Math.min(Math.max(lowYieldStreak, 0), 3);
+}
+
 export function sanitizePolicy(value: unknown, now = new Date()): AutoOptimizationPolicy {
   if (typeof value !== "object" || value === null) throw new Error("Política de otimização inválida.");
   const v = value as Record<string, unknown>;
@@ -36,12 +41,14 @@ export function sanitizePolicy(value: unknown, now = new Date()): AutoOptimizati
 export interface AutoState {
   policy: AutoOptimizationPolicy;
   lastTempCleanupAt: string | null;
+  /** Automatic checks in a row that found too little to clean (adapts the interval). */
+  tempLowYieldStreak: number;
   /** Set when we switched plans because of the battery: what to restore, and what we set. */
   batterySwitch: { previousGuid: string; setGuid: string; at: string } | null;
   runs: OptimizationRunReport[];
 }
 
-export const EMPTY_STATE: AutoState = { policy: DEFAULT_POLICY, lastTempCleanupAt: null, batterySwitch: null, runs: [] };
+export const EMPTY_STATE: AutoState = { policy: DEFAULT_POLICY, lastTempCleanupAt: null, tempLowYieldStreak: 0, batterySwitch: null, runs: [] };
 const RUN_LIMIT = 30;
 const GUID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|power-saver|balanced|performance)$/;
 
@@ -54,6 +61,7 @@ export function readAutoState(file: string): AutoState {
     return {
       policy,
       lastTempCleanupAt: typeof raw.lastTempCleanupAt === "string" ? raw.lastTempCleanupAt : null,
+      tempLowYieldStreak: Number.isInteger(raw.tempLowYieldStreak) && raw.tempLowYieldStreak >= 0 ? Math.min(raw.tempLowYieldStreak, 10) : 0,
       batterySwitch: bs && GUID.test(bs.previousGuid) && GUID.test(bs.setGuid) && typeof bs.at === "string" ? bs : null,
       runs: Array.isArray(raw.runs) ? raw.runs.filter((r: unknown) => typeof r === "object" && r !== null && Array.isArray((r as OptimizationRunReport).steps)).slice(-RUN_LIMIT) : [],
     };
@@ -95,8 +103,9 @@ export async function runOptimization(state: AutoState, trigger: Trigger, deps: 
     if (trigger === "manual") steps.push({ action: "temp-cleanup", status: "skipped", detail: "Não autorizado nas definições de otimização." });
   } else if (trigger === "power-event") {
     // battery/AC events only touch the power plan
-  } else if (trigger === "automatic" && dayMs(state.lastTempCleanupAt, deps.now()) < AUTO_TEMP_MIN_INTERVAL_MS) {
-    steps.push({ action: "temp-cleanup", status: "skipped", detail: "Já foi feito nas últimas 24 horas." });
+  } else if (trigger === "automatic" && dayMs(state.lastTempCleanupAt, deps.now()) < autoTempIntervalMs(state.tempLowYieldStreak)) {
+    const days = autoTempIntervalMs(state.tempLowYieldStreak) / AUTO_TEMP_MIN_INTERVAL_MS;
+    steps.push({ action: "temp-cleanup", status: "skipped", detail: days === 1 ? "Já foi feito nas últimas 24 horas." : `As últimas verificações encontraram pouco; a próxima é daqui a até ${days} dias.` });
   } else if (trigger === "automatic" && (deps.idleSeconds() ?? 0) < AUTO_IDLE_SECONDS) {
     steps.push({ action: "temp-cleanup", status: "skipped", detail: "O computador está a ser usado; fica para quando estiver parado." });
   } else {
@@ -104,9 +113,10 @@ export async function runOptimization(state: AutoState, trigger: Trigger, deps: 
       const plan = await deps.planTemp();
       if (plan.eligibleBytes < TEMP_MIN_WORTH_BYTES) {
         steps.push({ action: "temp-cleanup", status: "skipped", detail: "Há muito pouco para limpar.", measured: { identifiedBytes: plan.eligibleBytes, files: plan.eligibleFiles } });
+        if (trigger === "automatic") next = { ...next, lastTempCleanupAt: deps.now().toISOString(), tempLowYieldStreak: state.tempLowYieldStreak + 1 };
       } else {
         const result = await deps.cleanTemp(plan);
-        next = { ...next, lastTempCleanupAt: deps.now().toISOString() };
+        next = { ...next, lastTempCleanupAt: deps.now().toISOString(), tempLowYieldStreak: 0 };
         steps.push({
           action: "temp-cleanup",
           status: result.movedFiles > 0 ? "done" : "failed",

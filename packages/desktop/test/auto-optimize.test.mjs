@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runOptimization, sanitizePolicy, readAutoState, writeAutoState, EMPTY_STATE, DEFAULT_POLICY } from "../src/auto-optimize.ts";
+import { autoTempIntervalMs, runOptimization, sanitizePolicy, readAutoState, writeAutoState, EMPTY_STATE, DEFAULT_POLICY } from "../src/auto-optimize.ts";
 
 const BAL = "381b4222-f694-41f0-9685-ff5bb260df2e";
 const HP = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
@@ -112,4 +112,19 @@ test("state file: corrupt → nothing authorised; round trip keeps policy", () =
   writeAutoState(f, withPolicy({ tempCleanup: true }));
   assert.equal(readAutoState(f).policy.tempCleanup, true);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("adapts: low-yield automatic checks back off (24h→2d→4d→8d) and a useful clean resets", async () => {
+  assert.deepEqual([0, 1, 2, 3, 9].map((n) => autoTempIntervalMs(n) / 864e5), [1, 2, 4, 8, 8]);
+  const low = deps({ idle: 900, bytes: 1048576 });
+  let r = await runOptimization(withPolicy({ automatic: true, tempCleanup: true }), "automatic", low.d);
+  assert.equal(r.state.tempLowYieldStreak, 1);
+  assert.equal(r.state.lastTempCleanupAt, NOW.toISOString(), "a low-yield check still counts, so the temp dir is not rescanned every tick");
+  const thirtyHoursAgo = new Date(NOW - 30 * 3600e3).toISOString();
+  r = await runOptimization(withPolicy({ automatic: true, tempCleanup: true }, { lastTempCleanupAt: thirtyHoursAgo, tempLowYieldStreak: 1 }), "automatic", deps({ idle: 900 }).d);
+  assert.match(r.report.steps[0].detail, /2 dias/);
+  const good = deps({ idle: 900 });
+  r = await runOptimization(withPolicy({ automatic: true, tempCleanup: true }, { lastTempCleanupAt: thirtyHoursAgo, tempLowYieldStreak: 0 }), "automatic", good.d);
+  assert.equal(good.calls.clean, 1);
+  assert.equal(r.state.tempLowYieldStreak, 0);
 });
