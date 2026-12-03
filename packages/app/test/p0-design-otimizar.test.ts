@@ -47,6 +47,7 @@ const {
 } = await import("../src/lib/optimizeModel");
 
 const pagina = readFileSync(new URL("../src/pages/OtimizarPage.tsx", import.meta.url), "utf8");
+const definitionsHook = readFileSync(new URL("../src/lib/useDefinitionsStatus.ts", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
 
 const html = renderToStaticMarkup(createElement(OtimizarPage, {}));
@@ -247,13 +248,15 @@ describe("P0 — a página ficou mais curta, e o que é raro saiu da frente", ()
 });
 
 describe("P0 — desenho novo, os mesmos efeitos", () => {
-  test("a página só chama as quatro operações aprovadas", () => {
+  test("a página mantém as quatro operações aprovadas, incluindo a leitura partilhada das definições", () => {
+    assert.match(pagina, /import\s+\{\s*useDefinitionsStatus\s*\}\s+from\s+["']@\/lib\/useDefinitionsStatus["']/);
+    assert.match(pagina, /\buseDefinitionsStatus\(\)/);
     const chamadas = [...pagina.matchAll(/window\.electronAPI\.(\w+)\(/g)].map((m) => m[1]);
+    const chamadasDasDefinicoes = [
+      ...definitionsHook.matchAll(/\bapi\s*(?:\?\.|\.)(\w+)\(/g),
+    ].map((match) => match[1]);
     assert.deepEqual(
-      [...new Set(chamadas)].sort(),
-      // `getDefinitionsStatus` entrou em 2026-11-01 com a prioridade das definições:
-      // o resultado de `updateDefinitions()` por si só não confirma o estado por fonte,
-      // e a página passou a ler o estado do serviço em vez de o inferir do pedido.
+      [...new Set([...chamadas, ...chamadasDasDefinicoes])].sort(),
       ["getDefinitionsStatus", "getWindowsHealth", "startScan", "updateDefinitions"],
       "o redesign mudou o que a página pede ao serviço",
     );
