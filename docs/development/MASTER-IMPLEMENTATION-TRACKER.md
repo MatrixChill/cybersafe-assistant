@@ -92,3 +92,14 @@ Com o freeze aprovado: `npm run dist --workspace packages/desktop` → verificar
 - O freeze aprovado para `7b04f0e` deixa de servir, porque a árvore mudou.
 - **Próxima ação exata:** CI verde no PR #7, merge, recompilar os executáveis nativos com `/Brepro`, novo ficheiro de aprovação para o novo head (`windows-025-rc2-<head>`), `source-freeze --write` e `--verify`, `npm run dist`, SHA-256 do instalador.
 - Ainda por fazer: instalação neste PC com backup, validação visual, medições, prerelease no GitHub, pacotes Linux, prevenção/Wine, medições em PC fraco.
+
+### 2026-12-03, rc.2 publicada e instalada
+
+- PR #7 integrado (main `bafb474`, CI run 47197283325 verde). Freeze aprovado pelo proprietário `windows-025-rc2-bafb474`, 2170 ficheiros, digest `5fcf2bd7…`, `--verify` conforme.
+- `npm run dist` concluído (8/8, provas do launcher passaram). Setup `1187d5bd6c02528bd2955314ebd2e9024421901d57ae9ee794206e6ac4d9d0af`, 216 671 237 bytes, sem Authenticode.
+- Prerelease `v0.2.5-rc.2` publicada sem `update-manifest.json` (não é oferecida pela atualização automática). O download foi verificado com `sha256sum -c`.
+- Instalada neste PC por cima da 0.2.4 (`/S`, por utilizador, código 0). Backup prévio em `%LOCALAPPDATA%\CyberSafe-Backups\pre-0.2.5-rc.2-20261203-204020` (perfil e quarentena: 94 ficheiros; programa: 426). Rollback: reinstalar `v0.2.4` e repor a pasta Roaming a partir do backup. Os 94 ficheiros do perfil continuam presentes.
+- Medido depois de instalar (24 núcleos lógicos, em repouso): 6 processos, 709 MB de working set no total, CPU médio de 0,16 % de um núcleo em 30 s.
+- Defeito encontrado: `scripts/package-windows.mjs` não apaga um `LAUNCHER-VERIFICATION-FAILED.json` de uma execução anterior quando a nova passa. Arquivei-o manualmente no backup. Corrigir antes da próxima candidata.
+- **Pendente:** validação visual (o pedido de acesso de computer-use expirou sem resposta), medições num PC fraco, modo de jogo com um jogo real, NigorOS real, prevenção/Wine, pacotes Linux 0.2.5.
+- **Próxima ação exata:** com acesso de computer-use, abrir Otimizar > Recursos na app instalada e confirmar o painel do modo de jogo; depois corrigir o marcador obsoleto do empacotamento (com teste) e preparar os pacotes Linux 0.2.5.

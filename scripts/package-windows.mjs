@@ -1285,6 +1285,24 @@ function logFreezeFailure(context, freeze) {
   }
 }
 
+/**
+ * Moves failure markers left by an earlier run into stale-markers/ so that a
+ * passing run does not ship next to an old "FAILED" file. Never deletes.
+ */
+export function archiveStaleFailureMarkers(outputDir, now = new Date()) {
+  const moved = [];
+  for (const name of ["LAUNCHER-VERIFICATION-FAILED.json", "SOURCE-FREEZE-FAILED.json"]) {
+    const file = path.join(outputDir, name);
+    if (!fs.existsSync(file)) continue;
+    const dir = path.join(outputDir, "stale-markers");
+    fs.mkdirSync(dir, { recursive: true });
+    const target = path.join(dir, `${now.toISOString().replace(/[:.]/g, "-")}-${name}`);
+    fs.renameSync(file, target);
+    moved.push(target);
+  }
+  return moved;
+}
+
 /** Marca a pasta candidata como NÃO entregável. Nunca apaga artefactos. */
 function markNotDeliverable(outputDir, freeze) {
   try {
@@ -1704,6 +1722,7 @@ function runPipeline() {
         appDir = result.appDir;
       },
       builder: () => {
+        for (const moved of archiveStaleFailureMarkers(outDir)) console.log(`[package]      marcador antigo arquivado: ${moved}`);
         stageBuilder(appDir);
         try {
           assertExtractedLauncher(approvedLauncher, fs.readFileSync(path.join(outDir, "win-unpacked", "resources", "cybersafe-update-launcher.exe")));

@@ -154,11 +154,15 @@ describe("higiene do artefacto empacotado", () => {
       return;
     }
     const unpacked = path.join(WIN_UNPACKED, "resources", "app.asar.unpacked");
-    for (const entry of [
+    // better-sqlite3 >= 13 ships N-API prebuilds; older versions built into build/Release.
+    const sqliteBinaries = [
+      "node_modules/better-sqlite3/prebuilds/win32-x64.node",
       "node_modules/better-sqlite3/build/Release/better_sqlite3.node",
-    ]) {
-      assert.ok(fs.existsSync(path.join(unpacked, entry)), `tem de estar desempacotado: ${entry}`);
-    }
+    ];
+    assert.ok(
+      sqliteBinaries.some((entry) => fs.existsSync(path.join(unpacked, entry))),
+      `tem de estar desempacotado: ${sqliteBinaries.join(" ou ")}`,
+    );
     assert.ok(
       fs.existsSync(path.join(WIN_UNPACKED, "resources", "scan-engine.exe")),
       "o scan-engine.exe vem por extraResources, fora do asar",
