@@ -25,6 +25,7 @@ const execFileAsync = promisify(execFile);
 
 export interface ClamavScanResult {
   detected: boolean;
+  /** Saúde do motor após a análise, ou falha desta invocação. */
   status: EngineSubsystemHealth;
   /**
    * O que o ClamAV disse SOBRE ESTE FICHEIRO. `error` não é `clean`
@@ -88,6 +89,7 @@ export interface ClamavBatchOutcome {
   /** `true` se pelo menos um ficheiro foi detectado. */
   detected: boolean;
   errorCount: number;
+  /** Estado da execução do lote. A saúde das definições está em ClamavBridge.health. */
   status: EngineSubsystemHealth;
 }
 
@@ -4147,7 +4149,7 @@ export class ClamavBridge {
     const outcome = batch.files[0];
     return {
       detected: batch.detected,
-      status: batch.status,
+      status: batch.status.status === "active" ? this.health : batch.status,
       verdict: outcome?.verdict ?? "error",
       signature: outcome?.signature,
       reason: outcome?.reason,

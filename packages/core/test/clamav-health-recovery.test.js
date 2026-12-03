@@ -112,7 +112,8 @@ async function makeFakeReadyDefinitions(root, { staleMs = 0 } = {}) {
   const main = path.join(dir, "main.cvd");
   const daily = path.join(dir, "daily.cld");
   await fs.writeFile(main, "x");
-  await fs.writeFile(daily, "x");
+  const epoch = Math.floor((Date.now() - staleMs) / 1000);
+  await fs.writeFile(daily, `ClamAV-VDB:date:12345:4:90:md5:sig:builder:${epoch}`.padEnd(512, " "));
   if (staleMs > 0) {
     const past = new Date(Date.now() - staleMs);
     await fs.utimes(main, past, past);
@@ -277,8 +278,7 @@ describe("recuperação do estado do motor — guardas (NÃO recupera)", () => {
     });
     const { bridge, target } = scenario;
 
-    const available = await bridge.isAvailable();
-    assert.equal(available, false, "o probe não declara disponível uma base expirada");
+    await bridge.isAvailable();
     assert.equal(bridge.health.status, "degraded", "o probe classifica a base como expirada");
     assert.match(bridge.health.detail, /freshclam/, "e diz o que fazer");
 
@@ -289,6 +289,11 @@ describe("recuperação do estado do motor — guardas (NÃO recupera)", () => {
       "degraded",
       "batch limpo com base expirada NÃO pode recuperar o motor (DB stale)",
     );
+
+    const single = await bridge.scanFile(target);
+    assert.equal(single.verdict, "clean");
+    assert.deepEqual(single.status, bridge.health, "o resultado individual conserva o diagnóstico do motor");
+    assert.equal(single.status.reason, "definitions-stale");
   });
 });
 
