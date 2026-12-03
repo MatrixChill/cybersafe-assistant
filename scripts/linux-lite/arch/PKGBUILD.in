@@ -1,13 +1,13 @@
 # Generated recipe inputs are filled by prepare-recipe.sh from a Git commit.
 pkgname=cybersafe-assistant-linux-lite
 pkgver=@VERSION@
-pkgrel=7
+pkgrel=8
 pkgdesc='Academic desktop security and diagnostics for Linux (experimental)'
 _edition=@EDITION@
 conflicts=('cybersafe-assistant-nigor')
 if [[ $_edition == nigor ]]; then
   pkgname=cybersafe-assistant-nigor
-  pkgrel=4
+  pkgrel=5
   pkgdesc='CyberSafe Assistant Nigor OS Edition with optional account (experimental)'
   conflicts=('cybersafe-assistant-linux-lite')
 fi
@@ -73,6 +73,7 @@ package() {
   install -Dm644 scripts/linux-lite/arch/nigor-panel.mjs "$target/nigor-panel.mjs"
   install -Dm755 scripts/linux-lite/arch/nigor-panel.sh "$pkgdir/usr/bin/cybersafe-nigor-panel"
   install -Dm644 scripts/linux-lite/arch/nigor-status.mjs "$target/nigor-status.mjs"
+  install -Dm644 scripts/linux-lite/arch/game-mode.mjs "$target/game-mode.mjs"
   install -Dm755 scripts/linux-lite/arch/nigor-launcher.sh "$pkgdir/usr/bin/cybersafe-nigor-status"
   install -Dm644 scripts/linux-lite/arch/run-service.mjs "$target/run-service.mjs"
   install -Dm644 scripts/linux-lite/arch/cybersafe-linux.service "$pkgdir/usr/lib/systemd/user/cybersafe-linux.service"

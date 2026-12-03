@@ -30,6 +30,12 @@ devolvem `launchAuthorised: false`. A inspeção aceita EXE e MSI regulares
 até 64 MiB. Não executa o ficheiro, não o envia a fornecedores externos e
 não altera o original. O contrato serve para mostrar a evidência ao utilizador.
 
+O comando agendado respeita o GameMode da sessão Linux quando este já estiver
+ativo. Aguarda até duas horas e volta a consultar o estado a cada 30 segundos.
+Ao esgotar o prazo devolve `accepted: false`, `reason: "game-mode-deadline"` e
+código 1. Em sessões sem GameMode, continua pelo fluxo de admissão normal.
+O adiamento só se aplica antes de submeter o pedido agendado.
+
 ## Estado JSON v1
 
 ```json
