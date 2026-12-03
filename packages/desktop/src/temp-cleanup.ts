@@ -143,6 +143,9 @@ function isRecord(v: unknown): v is OptimizationActionRecord {
       typeof (r.before as { enabled?: unknown } | undefined)?.enabled === "boolean" &&
       typeof (r.after as { enabled?: unknown } | undefined)?.enabled === "boolean";
   }
+  if (r.action === "power-plan") {
+    return typeof (r.after as { guid?: unknown } | undefined)?.guid === "string" && typeof r.before === "object" && r.before !== null;
+  }
   return false;
 }
 

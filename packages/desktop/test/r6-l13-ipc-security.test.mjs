@@ -107,7 +107,7 @@ for (const packaged of [false, true]) {
     // app:update-set-preview changes the persisted channel preference and must use the same sender guard.
     // + linux-update:run (atualizações do pacote Arch, 14/11): argumentos fixos
     //   check|download|install, install só com consentimento; mesma guarda de emissor.
-    assert.equal(f.handlers.size, 79, "audit covers every currently registered channel; review any surface change");
+    assert.equal(f.handlers.size, 81, "audit covers every currently registered channel; review any surface change");
     assert.ok(f.handlers.has("app:account-policy"));
     assert.ok(f.handlers.has("linux-update:run"));
     assert.ok(f.handlers.has("app:update-set-preview"));
@@ -246,7 +246,7 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   for (const method of Object.values(api.authSession)) assert.equal(typeof method, "function");
   assert.deepEqual(Object.keys(api.aiCredentials).sort(), ["clear", "getStatus", "save"]);
   for (const method of Object.values(api.aiCredentials)) assert.equal(typeof method, "function");
-  assert.deepEqual(Object.keys(api.optimization).sort(), ["actions", "cleanTemp", "get", "planTempCleanup", "set", "setStartupEnabled", "startupApps", "undo"]);
+  assert.deepEqual(Object.keys(api.optimization).sort(), ["actions", "cleanTemp", "get", "planTempCleanup", "powerPlans", "set", "setPowerPlan", "setStartupEnabled", "startupApps", "undo"]);
   for (const method of Object.values(api.optimization)) assert.equal(typeof method, "function");
   assert.deepEqual(Object.keys(api.reputation).sort(), ["clear", "enable", "lookup", "open", "save", "status", "verify"]);
   for (const method of Object.values(api.reputation)) assert.equal(typeof method, "function");

@@ -14,7 +14,7 @@ import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { createReputationStore, registerReputationIpc } from "./reputation.js";
 import { configureLinuxSecretStore } from "./linux-secret-store.js";
 import { isNigorInstall, resolveAccountPolicy } from "./nigor-account-policy.js";
-import { app, shell, BrowserWindow, dialog, ipcMain, Menu, Notification, Tray, nativeImage, nativeTheme, screen, safeStorage } from "electron";
+import { app, shell, powerMonitor, BrowserWindow, dialog, ipcMain, Menu, Notification, Tray, nativeImage, nativeTheme, screen, safeStorage } from "electron";
 configureLinuxSecretStore(app);
 import path from "node:path";
 import os from "node:os";
@@ -73,6 +73,7 @@ import {
 import type { OptimizationPreferences, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
+import { readPowerPlans, setPowerPlan } from "./power-plan.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1557,6 +1558,27 @@ function registerIpc(
     return result;
   });
   handle("app:optimization-actions", () => readActionHistory(actionHistoryFile()));
+  const batteryState = (): boolean | null => {
+    try { return powerMonitor.isOnBatteryPower(); } catch { return null; }
+  };
+  handle("app:optimization-power-get", () => (process.platform === "win32" ? readPowerPlans(batteryState()) : null));
+  handle("app:optimization-power-set", async (_event, guid: unknown) => {
+    if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");
+    const before = await readPowerPlans(batteryState());
+    const result = await setPowerPlan(guid);
+    if (result.previousGuid !== result.activeGuid) {
+      const name = (g: string | null) => before.plans.find((p) => p.guid === g)?.name ?? null;
+      appendActionHistory(actionHistoryFile(), {
+        id: `${Date.now()}-power`,
+        action: "power-plan",
+        at: new Date().toISOString(),
+        before: { guid: result.previousGuid, name: name(result.previousGuid) },
+        after: { guid: result.activeGuid, name: name(result.activeGuid) ?? result.activeGuid },
+        reversible: "previous-plan",
+      });
+    }
+    return { ...(await readPowerPlans(batteryState())), previousGuid: result.previousGuid };
+  });
   handle("app:optimization-startup-list", () => (process.platform === "win32" ? listStartupApps() : []));
   handle("app:optimization-startup-set", async (_event, id: unknown, enable: unknown) => {
     if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");

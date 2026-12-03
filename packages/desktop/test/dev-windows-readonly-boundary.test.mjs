@@ -599,6 +599,8 @@ describe("registo real com efeitos duplados", () => {
       "app:optimization-temp-clean": "rpcMutacao",
       "app:optimization-startup-list": "rpcLeitura",
       "app:optimization-startup-set": "rpcMutacao",
+      "app:optimization-power-get": "rpcLeitura",
+      "app:optimization-power-set": "rpcMutacao",
       "app:open-report-window": "janelaRelatorio",
       "app:export-pdf": "pdfWrite",
       "dialog:open-file": "dialogOpen",

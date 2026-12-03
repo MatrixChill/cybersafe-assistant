@@ -2875,4 +2875,28 @@ export interface StartupToggleRecord {
   reversible: "toggle";
 }
 
-export type OptimizationActionRecord = TempCleanupRecord | StartupToggleRecord;
+export interface PowerPlan {
+  guid: string;
+  /** Localized name as Windows reports it. */
+  name: string;
+  kind: "balanced" | "high-performance" | "power-saver" | "ultimate" | "custom";
+}
+
+export interface PowerPlanState {
+  plans: PowerPlan[];
+  activeGuid: string | null;
+  /** null when the system does not report a battery state. */
+  onBattery: boolean | null;
+  recommendation: { guid: string; reason: "on-battery-high-performance" } | null;
+}
+
+export interface PowerPlanRecord {
+  id: string;
+  action: "power-plan";
+  at: string;
+  before: { guid: string | null; name: string | null };
+  after: { guid: string; name: string };
+  reversible: "previous-plan";
+}
+
+export type OptimizationActionRecord = TempCleanupRecord | StartupToggleRecord | PowerPlanRecord;
