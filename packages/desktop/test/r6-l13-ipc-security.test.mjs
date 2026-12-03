@@ -1,3 +1,4 @@
+import { changeOptimizationPreference, optimizationPreference } from "../src/optimization-preference.ts";
 import { registerAiCredentialsIpc } from "../src/ai-credentials-ipc.ts";
 import { registerProcessTerminationIpc } from "../src/process-termination-ipc.ts";
 import { registerAuthSessionIpc } from "../src/auth-session-ipc.ts";
@@ -41,7 +42,8 @@ function fixture(packaged = false) {
     authStore: { read() { effects.push(["auth-read"]); return null; }, write() { effects.push(["auth-write"]); }, clear() { effects.push(["auth-clear"]); } },
     client: { isConnected: true, request(topic, payload) { effects.push([topic, payload]); return Promise.resolve({success:true}); } },
     preferences: { notificationsEnabled: true },
-    savePreferences() { effects.push(["savePreferences"]); },
+    optimizationPreference, changeOptimizationPreference,
+    savePreferences() { effects.push(["savePreferences"]); return true; },
   };
   vm.createContext(sandbox);
   vm.runInContext(compile(registerNode.getText(mainAst)) + "\nregisterIpc(undefined, undefined, (handle) => registerAuthSessionIpc(handle, () => authStore));", sandbox, {timeout:1000});
@@ -105,7 +107,7 @@ for (const packaged of [false, true]) {
     // app:update-set-preview changes the persisted channel preference and must use the same sender guard.
     // + linux-update:run (atualizações do pacote Arch, 14/11): argumentos fixos
     //   check|download|install, install só com consentimento; mesma guarda de emissor.
-    assert.equal(f.handlers.size, 71, "audit covers every currently registered channel; review any surface change");
+    assert.equal(f.handlers.size, 74, "audit covers every currently registered channel; review any surface change");
     assert.ok(f.handlers.has("app:account-policy"));
     assert.ok(f.handlers.has("linux-update:run"));
     assert.ok(f.handlers.has("app:update-set-preview"));
@@ -232,9 +234,9 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   // é auditado à parte abaixo: contar `appUpdate` como capacidade e não verificar as
   // suas chaves seria um ledger mais fraco do que antes.
   const expected = "aiCredentials,prepareProcessTermination,confirmProcessTermination,cancelProcessTermination,beginShutdown,getProtectionState,setProtection,pauseProtection,getServiceConnectionState,onServiceConnectionState,getSecurityEvents,getThreatEvents,getProcesses,getConnections,getQuarantineFiles,clearThreatEvents,scanFile,scanFullSystem,killProcessTree,analyzeProcess,getHardwareSnapshot,getWindowsHealth,getPCState,restoreQuarantine,deleteQuarantine,allowHash,allowPublisher,runRestrictedAnalysis,updateDefinitions,getDefinitionsStatus,startScan,getActiveScan,getLastScan,getScanHistory,cancelScan,threatAction,openFileDialog,getPathForFile,openFolderDialog,onSecurityEvent,onScanProgress,onScanSession,onExitConfirmRequest,respondExitConfirm,ackExitConfirm,onNavigateRequest,getAutoStart,setAutoStart,getNotificationsEnabled,setNotificationsEnabled,setTitleBarOverlay,openReportWindow,exportReportPdf,getUsbProtection,configureUsbProtection,usbScan,usbCancel,getProtectionIntent,setProtectionIntent,appUpdate,authSession,getExclusions,updateExclusions,getQuarantinePolicy,setQuarantinePolicy".split(",");
-  assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy", "reputation"].sort());
+  assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy", "optimization", "reputation"].sort());
   for (const [nome, method] of Object.entries(api)) {
-    if (nome === "appUpdate" || nome === "authSession" || nome === "aiCredentials" || nome === "reputation") continue;
+    if (nome === "appUpdate" || nome === "authSession" || nome === "aiCredentials" || nome === "optimization" || nome === "reputation") continue;
     assert.equal(typeof method, "function", `${nome} tem de continuar a ser uma função`);
   }
   assert.deepEqual(Object.keys(api.appUpdate).sort(),
@@ -244,6 +246,25 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   for (const method of Object.values(api.authSession)) assert.equal(typeof method, "function");
   assert.deepEqual(Object.keys(api.aiCredentials).sort(), ["clear", "getStatus", "save"]);
   for (const method of Object.values(api.aiCredentials)) assert.equal(typeof method, "function");
+  assert.deepEqual(Object.keys(api.optimization).sort(), ["get", "set", "undo"]);
+  for (const method of Object.values(api.optimization)) assert.equal(typeof method, "function");
   assert.deepEqual(Object.keys(api.reputation).sort(), ["clear", "enable", "lookup", "open", "save", "status", "verify"]);
   for (const method of Object.values(api.reputation)) assert.equal(typeof method, "function");
+});
+
+test("the trusted optimization bridge commits, rolls back a failed save, and persists undo", async () => {
+  const f = fixture();
+  const { api } = bridge(f);
+  assert.equal((await api.optimization.get()).profile, "balanced");
+  await assert.rejects(api.optimization.set("unsafe"), /Perfil de otimização inválido/);
+  assert.equal(f.effects.length, 0);
+  assert.equal((await api.optimization.set("ultra-lite")).profile, "ultra-lite");
+  assert.deepEqual(f.effects, [["savePreferences"]]);
+  f.sandbox.savePreferences = () => false;
+  await assert.rejects(api.optimization.undo(), /guardar o perfil/);
+  assert.equal((await api.optimization.get()).profile, "ultra-lite");
+  f.sandbox.savePreferences = () => true;
+  const restored = await api.optimization.undo();
+  assert.equal(restored.profile, "balanced");
+  assert.equal(restored.history.at(-1).kind, "undo");
 });

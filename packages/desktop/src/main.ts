@@ -70,7 +70,8 @@ import {
   validarRespostaSaida,
   type DecisaoSaida,
 } from "./dev-windows-readonly-boundary.js";
-import type { SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import type { OptimizationPreferences, SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /**
@@ -151,7 +152,7 @@ const DEBOUNCE_TIME = 15000; // 15 segundos de silêncio para o mesmo arquivo
 // fundo sólido de sempre. Só um pedido explícito (ex.: um toggle futuro nas
 // Definições) liga o backdrop nativo — e mesmo assim apenas quando o
 // `window-material` confirmar que o sistema o suporta.
-let preferences: { notificationsEnabled: boolean; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial } = {
+let preferences: { notificationsEnabled: boolean; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences } = {
   notificationsEnabled: true,
   automaticUpdateCheckEnabled: false,
 };
@@ -172,6 +173,7 @@ function loadPreferences() {
     }
     const raw = fs.readFileSync(path, "utf8");
     const parsed = JSON.parse(raw);
+    preferences.optimization = optimizationPreference(parsed.optimization);
     if (typeof parsed.notificationsEnabled === "boolean") {
       preferences.notificationsEnabled = parsed.notificationsEnabled;
     }
@@ -1521,6 +1523,21 @@ function registerIpc(
       envolverLeituraWindows(channel, handler),
     ));
   registerSession(handle);
+  handle("app:optimization-get", () => preferences.optimization ?? optimizationPreference(undefined));
+  const updateOptimization = (profile: unknown, undo: boolean) => {
+    const previous = preferences.optimization;
+    const current = previous ?? optimizationPreference(undefined);
+    const next = changeOptimizationPreference(current, profile, undo);
+    if (next === current) return current;
+    preferences.optimization = next;
+    if (!savePreferences()) {
+      preferences.optimization = previous;
+      throw new Error("Não foi possível guardar o perfil de otimização.");
+    }
+    return next;
+  };
+  handle("app:optimization-set", (_event, profile: unknown) => updateOptimization(profile, false));
+  handle("app:optimization-undo", () => updateOptimization(undefined, true));
   const editionRuntime = () => ({ platform: process.platform, packaged: app.isPackaged, resourcesPath: process.resourcesPath });
   handle("app:account-policy", () => resolveAccountPolicy(editionRuntime()));
   registerAiCredentialsIpc(handle, currentAiStore, async (store) => {

@@ -7,7 +7,7 @@ import {
   ScanSearch, Power, Puzzle, DatabaseBackup,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { EngineHealth, HardwareSnapshot, ProtectionStatus } from "@cybersafe/shared-types"
+import type { EngineHealth, HardwareSnapshot, OptimizationPreferences, ProtectionStatus } from "@cybersafe/shared-types"
 import {
   describeDiskSpace,
   levelMeta,
@@ -16,6 +16,8 @@ import {
   type RealtimeProtectionInfo,
 } from "@/lib/protectionHealth"
 import ProtectionDetails from "@/components/ProtectionDetails"
+import SmartOptimizationPanel from "@/components/SmartOptimizationPanel"
+import type { hardwarePollingPolicy } from "@/lib/smartOptimization"
 import { formatGb } from "@/lib/diskDisplay"
 import { cpuUsageDisplay } from "@/lib/cpuUsage"
 import { ramUsageDisplay } from "@/lib/ramUsageDisplay";
@@ -209,9 +211,15 @@ export function desfechoVerificacaoDisco(
 export default function OtimizarPage({
   hardware,
   protecao: protecaoGlobal,
+  optimization,
+  hardwarePolling,
+  onOptimizationChange,
 }: {
   hardware?: HardwareSnapshot | null;
   protecao?: ProtecaoGlobal | null;
+  optimization?: OptimizationPreferences | null;
+  hardwarePolling?: ReturnType<typeof hardwarePollingPolicy>;
+  onOptimizationChange?: (settings: OptimizationPreferences) => void;
 }) {
   const [cartoes, setCartoes] = useState<OptimizeCartao[]>(() => cartoesIniciais());
   const cpuUsage = cpuUsageDisplay(hardware?.cpu);
@@ -485,6 +493,10 @@ export default function OtimizarPage({
           </div>
         </div>
       </header>
+
+      {hardwarePolling && onOptimizationChange && (
+        <SmartOptimizationPanel settings={optimization ?? null} polling={hardwarePolling} onChange={onOptimizationChange} />
+      )}
 
       {/* ═══ RESUMO — três medidas REAIS, lado a lado ═══
           Todas as que aqui estão são leituras: o motor de proteção (a fonte

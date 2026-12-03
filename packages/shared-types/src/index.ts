@@ -2800,3 +2800,17 @@ export { isValidEmailFormat } from "./email-format.js";
 // Contrato do updater de aplicação (TP-UPDATE): única exportação destes tipos —
 // evita cópias que divergem. Não há mais nada de app-update aqui de propósito.
 export * from "./app-update.js";
+
+export type OptimizationProfile = "balanced" | "automatic" | "economical" | "ultra-lite";
+
+export interface OptimizationProfileChange {
+  from: OptimizationProfile;
+  to: OptimizationProfile;
+  kind: "selection" | "undo";
+  at: string;
+}
+
+export interface OptimizationPreferences {
+  profile: OptimizationProfile;
+  history: OptimizationProfileChange[];
+}

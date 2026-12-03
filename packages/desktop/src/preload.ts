@@ -220,6 +220,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   setNotificationsEnabled: (enabled: boolean) =>
     invoke("app:set-notifications-enabled", enabled),
   openReportWindow: (html: string) => invoke("app:open-report-window", html),
+  optimization: {
+    get: () => invoke("app:optimization-get"),
+    set: (profile: unknown) => invoke("app:optimization-set", profile),
+    undo: () => invoke("app:optimization-undo"),
+  },
   reputation: {
     status: () => invoke("reputation:status"),
     save: (key: string, perMinute: number, consent: boolean) => invoke("reputation:save", key, perMinute, consent),

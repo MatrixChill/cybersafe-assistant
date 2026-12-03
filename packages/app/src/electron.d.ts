@@ -55,6 +55,11 @@ export interface AiCredentialsResultado extends Partial<AiCredentialsEstado> {
 }
 
 export interface ElectronAPI {
+  optimization?: {
+    get: () => Promise<import("@cybersafe/shared-types").OptimizationPreferences>;
+    set: (profile: import("@cybersafe/shared-types").OptimizationProfile) => Promise<import("@cybersafe/shared-types").OptimizationPreferences>;
+    undo: () => Promise<import("@cybersafe/shared-types").OptimizationPreferences>;
+  };
   reputation?: {
     status: () => Promise<ReputationStatus>;
     save: (key: string, perMinute: number, consent: boolean) => Promise<boolean>;

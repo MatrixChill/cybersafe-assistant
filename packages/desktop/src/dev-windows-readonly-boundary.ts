@@ -302,6 +302,7 @@ export const CANAIS_PERMITIDOS: ReadonlySet<string> = new Set([
   // Leituras de preferência/estado, sem escrita nem efeito.
   "app:get-auto-start",
   "app:get-notifications-enabled",
+  "app:optimization-get",
   "app:update-get-snapshot",
   "app:account-policy",
   // Leituras RPC com equivalente permitido no gate do serviço.
@@ -356,6 +357,8 @@ export const CANAIS_NEGADOS: ReadonlySet<string> = new Set([
   "service:usb-cancel",
   "app:set-auto-start",
   "app:set-notifications-enabled",
+  "app:optimization-set",
+  "app:optimization-undo",
   "app:open-report-window",
   "app:export-pdf",
   "dialog:open-file",
