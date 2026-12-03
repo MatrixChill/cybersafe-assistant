@@ -103,3 +103,25 @@ Com o freeze aprovado: `npm run dist --workspace packages/desktop` → verificar
 - Defeito encontrado: `scripts/package-windows.mjs` não apaga um `LAUNCHER-VERIFICATION-FAILED.json` de uma execução anterior quando a nova passa. Arquivei-o manualmente no backup. Corrigir antes da próxima candidata.
 - **Pendente:** validação visual (o pedido de acesso de computer-use expirou sem resposta), medições num PC fraco, modo de jogo com um jogo real, NigorOS real, prevenção/Wine, pacotes Linux 0.2.5.
 - **Próxima ação exata:** com acesso de computer-use, abrir Otimizar > Recursos na app instalada e confirmar o painel do modo de jogo; depois corrigir o marcador obsoleto do empacotamento (com teste) e preparar os pacotes Linux 0.2.5.
+
+### 2026-12-03 (noite), validação da rc.2 instalada e trabalho para a rc.3 — pausa para transferência
+
+Estado do Git: ramo `codex/weak-pc-memory`, head `69c3310`, PR #9 em rascunho, CI ainda não confirmada nos dois últimos commits. A main está em `1129046`. Transferência completa em `HANDOFF-CHATGPT.md`.
+
+Validado em execução real (rc.2 instalada neste PC, com sessão iniciada pelo utilizador):
+- O Painel mostra os 4 motores (YARA, HashDB, ClamAV, Native C++) como "Ativo".
+- Otimizar: a análise funciona e os cartões aparecem (análise, otimização automática, recursos, Smart Optimization, temporários, programas de arranque).
+- O modo de jogo automático ativou-se com um sinal real: `scan-engine.exe --focus-state` devolveu 2 (QUNS_BUSY) com a partilha de ecrã do Zoom ativa.
+- Defeito encontrado e corrigido (`69c3310`): a partição "Reservado pelo Sistema" (D:, 50 MB) gerava "Pouco espaço". Os volumes com menos de 4 GB passam a ser ignorados.
+
+Memória medida (rc.2, Windows, 24 núcleos, 31,9 GB):
+- Interface visível: 6 processos, cerca de 430 MB privados. Por papel (privada/WS): GPU 170/123, main 90/118, serviço 76/96, renderer 48/100, API 35/103, rede 12/54.
+- Janela fechada para a tray (60 s): igual, 430 MB. Corrigido em `2bd7059`: a janela escondida é destruída ao fim de 30 s, 2 min ou 10 min (mínimo, reduzido, normal) e recriada quando é pedida. Esta poupança AINDA NÃO FOI MEDIDA numa build instalada.
+- Por medir: os perfis (Ultra Lite e Económico) e `--disable-gpu`.
+
+Linux (laboratório CyberSafeArchLab, utilizador `csbuild`, receitas de ensaio NÃO publicadas):
+- Dois bloqueios de build corrigidos: `593c659` (preflight do app-builder-bin) e `994ffb6` (prebuilds N-API do better-sqlite3 13).
+- Arch `0.2.5rc2-11`: makepkg OK, SHA-256 `5f73ca77…6088`.
+- Nigor `0.2.5rc2-8`: makepkg OK, SHA-256 `fa43c538…295f`. Atualização a partir de 0.2.4-2 aplicada no laboratório. ABI_OK no Electron 45.6.1 (ABI 150).
+- **Problema aberto:** com `systemd-run --user -p MemoryMax=1G` o OOM killer matou a aplicação Nigor ao fim de 12 s (pico de 1 GB). A causa ainda não foi identificada.
+- A publicação Linux 0.2.5 continua bloqueada de propósito: o `prepare-recipe.sh` só aceita versões estáveis.
