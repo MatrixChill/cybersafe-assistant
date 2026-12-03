@@ -84,3 +84,11 @@ Com o freeze aprovado: `npm run dist --workspace packages/desktop` → verificar
   - Temporários: só o ficheiro antigo do próprio utilizador ficou elegível.
   - Testes Linux Lite: 56/56.
 - Ficaram por fazer: medição com hardware fraco real, FPS com um jogo real, validação no NigorOS real (a cargo do Higor).
+
+### 2026-12-03, empacotamento rc.2
+
+- PR #6 integrado na main (merge `1ac544e`). CI verde em `7b04f0e` (run 47194172725).
+- O `npm run dist` falhou no passo 7/8: o electron-builder 26 deixou de trazer o `7zip-bin`. Corrigido no PR #7 (`089a5f2`, devDependency 5.2.0, lock validado no laboratório Arch).
+- O freeze aprovado para `7b04f0e` deixa de servir, porque a árvore mudou.
+- **Próxima ação exata:** CI verde no PR #7, merge, recompilar os executáveis nativos com `/Brepro`, novo ficheiro de aprovação para o novo head (`windows-025-rc2-<head>`), `source-freeze --write` e `--verify`, `npm run dist`, SHA-256 do instalador.
+- Ainda por fazer: instalação neste PC com backup, validação visual, medições, prerelease no GitHub, pacotes Linux, prevenção/Wine, medições em PC fraco.
