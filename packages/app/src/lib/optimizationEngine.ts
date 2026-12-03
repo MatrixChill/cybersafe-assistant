@@ -69,6 +69,8 @@ export const THRESHOLDS = {
   highCpuPercent: 90,
   lowDiskFreeFraction: 0.1,
   lowDiskFreeGb: 10,
+  /** Below this size a volume is a system/EFI/recovery partition the user does not manage. */
+  minManagedVolumeGb: 4,
   tempBytesWorthCleaning: 500 * 1024 * 1024,
   manyStartupApps: 6,
   topProcesses: 3,
@@ -143,7 +145,7 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
   const volumes = hw?.disk?.readStatus === "ok" ? hw.disk.volumes : null;
   if (volumes) {
     for (const v of volumes) {
-      if (v.readOnly || !(v.totalGb > 0)) continue;
+      if (v.readOnly || !(v.totalGb >= THRESHOLDS.minManagedVolumeGb)) continue;
       const freeFraction = v.freeGb / v.totalGb;
       if (freeFraction <= THRESHOLDS.lowDiskFreeFraction || v.freeGb <= THRESHOLDS.lowDiskFreeGb) {
         findings.push({
