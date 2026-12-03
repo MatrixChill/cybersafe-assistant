@@ -22,3 +22,10 @@ test("histerese: entra após 2 leituras ocupadas, sai após 3 livres; leitura fa
   m = updateAutoGame(m, 2); assert.equal(m.active, true, "voltar a ocupado reinicia a contagem de saída");
   m = updateAutoGame(m, 5); m = updateAutoGame(m, 5); m = updateAutoGame(m, 5); assert.equal(m.active, false);
 });
+
+test("Linux GameMode: ClientCount > 0 conta como jogo; resposta estranha é leitura nula", async () => {
+  const { focusStateFromGameMode } = await import("../src/focus-detector.ts");
+  assert.equal(focusStateFromGameMode("v i 2\n"), 3);
+  assert.equal(focusStateFromGameMode("v i 0"), 5);
+  assert.equal(focusStateFromGameMode("Failed to connect"), null);
+});

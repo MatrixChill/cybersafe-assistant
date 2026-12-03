@@ -74,7 +74,7 @@ import type { OptimizationPreferences, OptimizationRunReport, ResourceController
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
-import { AUTO_GAME_IDLE, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
+import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
 import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
@@ -1518,7 +1518,17 @@ function focusEnginePath(): string {
 }
 /** Lê o estado de ecrã inteiro (só Windows) e atualiza a histerese; falhas não mudam nada. */
 function probeFocusState(): void {
-  if (process.platform !== "win32" || focusProbeRunning) return;
+  if (focusProbeRunning) return;
+  if (process.platform === "linux") {
+    // Sem GameMode instalado ou sem sessão D-Bus: erro → leitura nula → nada muda.
+    focusProbeRunning = true;
+    execFile("/usr/bin/busctl", GAMEMODE_BUSCTL_ARGS, { timeout: 2_000, maxBuffer: 1024 }, (error, stdout) => {
+      focusProbeRunning = false;
+      autoGame = updateAutoGame(autoGame, error ? null : focusStateFromGameMode(String(stdout)));
+    });
+    return;
+  }
+  if (process.platform !== "win32") return;
   const exe = focusEnginePath();
   if (!fs.existsSync(exe)) return;
   focusProbeRunning = true;

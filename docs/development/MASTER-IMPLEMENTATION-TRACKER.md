@@ -72,3 +72,15 @@ Com o freeze aprovado: `npm run dist --workspace packages/desktop` → verificar
 - `hardware-disk-first-read`: causa medida. O teste chamava o `fsSize` real (PowerShell) contra o prazo de 4 s do produto e falhava com a máquina carregada. Agora a fonte dos volumes (`lerVolumesWindows`) e o prazo (`diskFirstReadTimeoutMs`) são seams. O teste determinístico cobre a leitura no prazo e a leitura tardia (primeiro snapshot `unavailable` com motivo, depois `ok`, sem leitura duplicada). O teste com o SO real passou para `hardware-disk-first-read.integration.js` (`npm run test:hw --workspace packages/core`, com `CYBERSAFE_HW_INTEGRATION=1`). Os prazos não foram aumentados. Core: 1243 aprovados, 0 falhas.
 - VirusTotal validado com a chave real do dono, passada só por variável de ambiente e não guardada. Resultados: hash conhecido 0/56, EICAR 65/67, a repetição veio da cache, hash aleatório `unknown`, pedido sem consentimento recusado, chave inválida `unauthorized`. A chave apareceu no chat, por isso recomenda-se rodá-la.
 - Registo de aprovadores encontrado fora do repositório (`.cybersafe-integration/cybersafe-approvals/approvers.json`, dono "Caio Amorim"). O novo freeze fica à espera de CI verde na árvore exata.
+
+### 2026-12-03 — controlador ligado ao scanner, modo de jogo automático, dependências, laboratório Arch
+- **Controlador → serviço** (`0f5d527`): nova RPC `resources.setLevel`. Lote das análises agendadas: 32/16/8 por nível. Com o modo de jogo ativo, as análises agendadas são adiadas, ficam no log e o temporizador volta a tentar. O tempo real não muda (lote 32, cobertura igual). A RPC é recusada na lane read-only. Testes do serviço: 1027 + teste novo.
+- **Modo de jogo automático:** no Windows usa `scan-engine --focus-state` (SHQueryUserNotificationState, só leitura). No Linux usa o `ClientCount` do Feral GameMode via busctl. Histerese: entra com 2 leituras, sai com 3. O modo manual mantém-se. Medido nesta máquina: `{"ok":true,"state":5}` (normal). A deteção com um jogo real em ecrã inteiro ficou por medir.
+- **Smart Optimization** (`45537d7`): achados ordenados por benefício e risco. A limpeza automática de temporários recua (1/2/4/8 dias) quando encontra pouco e volta a 1 dia depois de uma limpeza útil.
+- **Dependências** (`513d7ce`): o Prisma, que não era usado, saiu da API; avisos 14 → 10. Os 10 restantes são de build ou desenvolvimento e estão justificados em `docs/security/DEPENDENCY-ADVISORIES-2026-12.md`.
+- **Laboratório Arch (CyberSafeArchLab, Node 24.22.3)**, num HOME descartável:
+  - XDG: as entradas protegidas (at-spi, gnome-keyring) ficam bloqueadas. Desligar uma entrada cria a cópia do utilizador com `Hidden=true`; repor apaga essa cópia. `/etc/xdg/autostart` ficou intacto.
+  - Energia: instalado o `power-profiles-daemon` 0.30-1 (pacote oficial do Arch) e o `python-gobject`. Leitura `balanced`; mudança para `power-saver` e reposição de `balanced`, ambas verificadas.
+  - Temporários: só o ficheiro antigo do próprio utilizador ficou elegível.
+  - Testes Linux Lite: 56/56.
+- Ficaram por fazer: medição com hardware fraco real, FPS com um jogo real, validação no NigorOS real (a cargo do Higor).

@@ -79,6 +79,8 @@ export async function startNigorScheduledScan(
       const result = await client.request("scan.start", { type, scheduled: true });
       if (result.success && result.id) return { version: 1, accepted: true, scanId: result.id };
       if (!result.deferred) throw new Error("Análise agendada recusada pelo serviço.");
+      // Modo de jogo: adiada de propósito; o próximo disparo do temporizador tenta de novo.
+      if (result.deferred === "game-mode") return { version: 1, accepted: false, reason: "game-mode" };
       await delay(750);
     }
     return { version: 1, accepted: false, reason: "readiness-deadline" };
