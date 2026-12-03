@@ -911,6 +911,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             optimization={optimization}
             hardwarePolling={hardwarePolling}
             onOptimizationChange={setOptimization}
+            processes={processes}
             protecao={{
               /* A fonte é o motor de proteção, lido pelo servico — o MESMO
                  objeto que alimenta o Painel. Nada aqui é uma nova leitura nem

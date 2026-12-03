@@ -1,0 +1,54 @@
+# Master implementation tracker
+
+Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
+Branch de integração: `codex/cross-platform-20261203` (PR #6, rascunho). Main pública: v0.2.4.
+
+Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
+Validado em execução · Bloqueado · Não aplicável · Concluído.
+«Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
+
+## Próxima ação exata
+Ver a última linha «Em implementação» da tabela; se não houver, a primeira «Pendente» pela ordem.
+
+## Otimização (ordem 1–8)
+
+| # | Funcionalidade | Plataforma | Estado | Commits | Evidência / testes | Bloqueio / próxima ação |
+|---|---|---|---|---|---|---|
+| 1 | Perfis de telemetria (Equilibrado/Automático/Económico/Ultra Lite) | Todas | Testado | `454a3b9` | app 3086, desktop 721 | Só controla a cadência do PC Center; perfis completos em #6 |
+| 2 | Limpeza de temporários antigos → Reciclagem | Windows (Electron `trashItem`; Linux usa o lixo do ambiente) | Testado | `410be4a` | testes de links, alterados, em uso, caminho fora da raiz; leitura real: 2000 elegíveis / 1,7 GB em 4,6 s | Execução real só em VM/dados de teste |
+| 3 | Programas de arranque (StartupApproved) | Windows | Testado | `f58e01d` | leitura real: 16 entradas, 331 ms | Alternância real só em VM |
+| 4 | Planos de energia (powercfg, GUID, repor, aviso de temperatura ≥ 90 °C) | Windows | Testado | `977c1b7` + ver registo | leitura real: 6 planos, 76 ms | Mudança real só em VM |
+| 5 | Diagnóstico de processos, memória e disco (só leitura) | Windows/Linux | Testado | ver registo | `optimization-engine.test.ts` (4); app 3091, desktop 735 | Validar na app instalada |
+| 6 | Adaptador Linux/NigorOS (temporários, autostart XDG, perfis de energia `powerprofilesctl`) | Linux | Pendente | — | — | — |
+| 7 | Motor central «Analisar / Otimizar agora / Automático» | Todas | Em implementação | ver registo | «Analisar» feito (só leitura, painel na página Otimizar) | Falta «Otimizar agora» e Automático, verificados no main |
+| 8 | Perfis completos + controlador de recursos (concorrência, lotes, histerese) | Todas | Pendente | — | — | Exige ligação ao serviço/scanner |
+| 9 | Consumo do próprio CyberSafe (auditoria) | Todas | Pendente | — | — | — |
+| 10 | Modo de jogo (Windows: ecrã inteiro/QUNS; Linux: GameMode existente) | Win/Linux | Pendente | — | — | — |
+
+## Segurança e motores (ordem 9–12)
+
+| # | Funcionalidade | Estado | Notas |
+|---|---|---|---|
+| 11 | ClamAV: base carregada vs. disco, bases privadas antigas (Higor), lote/daemon | Em investigação | Lote no tempo real Linux: `1b36b8c` (40 ficheiros 212 s → 19 s, lab) |
+| 12 | VirusTotal: chave por utilizador, SHA-256, quota, cache | Em investigação | Validação real **Bloqueada**: sem chave de teste autorizada |
+| 13 | Prevenção antes da execução | Bloqueado no produto | Só demonstrada em pasta de laboratório; `preventionConfirmed=false`; testes privilegiados exigem VM |
+| 14 | Wine / `nigor-exe` | Pendente | Sem acesso ao NigorOS real; laboratório Arch WSL |
+
+## Base de dados, dependências, plataformas, distribuição (ordem 13–23)
+
+| # | Item | Estado | Notas |
+|---|---|---|---|
+| 15 | SOGBD: 61 ensaios, índices de eventos recentes, histórico por conta | Testado | `a756af9`, `438a82f`; evidência em `.cybersafe-integration/auditoria-global-20261203` |
+| 16 | Dependências vulneráveis (Electron, `tar`) | Em investigação | `60dd2ee` corrigiu Vite; auditorias npm em `auditoria-global-20261203/npm-audit-*.json` |
+| 17 | Android | Pendente | Confirmar se existe edição oficial; não inventar |
+| 18 | Windows 0.2.5-rc.1 | Compilado (interno) | freeze `07b07bc`, Setup SHA-256 `b50bad0b…3a55`, sem Authenticode; **não contém** o Smart Optimization → nova candidata necessária |
+| 19 | Instalação no PC do utilizador | Pendente | Autorizada após validação; só leitura nas ações de otimização |
+
+## Regras fixas
+- Nada de ações que alteram o sistema no PC principal só para demonstrar; ensaios em VM ou dados de teste.
+- O renderer nunca envia caminhos nem comandos: o main cria o plano, o renderer confirma por id, o main volta a verificar.
+- Não declarar ganhos sem medição; não declarar `preventionConfirmed=true` sem prova.
+
+## Registo de sessões
+- 2026-12-03: commits `454a3b9`, `410be4a`, `f58e01d`, `977c1b7` na branch de integração; tracker criado.
+- 2026-12-03: motor de análise (`optimizationEngine.ts`) + painel «Analisar o computador» + aviso de plano com CPU quente.

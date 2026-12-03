@@ -7,7 +7,7 @@ import {
   ScanSearch, Power, Puzzle, DatabaseBackup,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { EngineHealth, HardwareSnapshot, OptimizationPreferences, ProtectionStatus } from "@cybersafe/shared-types"
+import type { EngineHealth, HardwareSnapshot, ProcessSnapshot, OptimizationPreferences, ProtectionStatus } from "@cybersafe/shared-types"
 import {
   describeDiskSpace,
   levelMeta,
@@ -20,6 +20,7 @@ import SmartOptimizationPanel from "@/components/SmartOptimizationPanel"
 import TempCleanupPanel from "@/components/TempCleanupPanel"
 import StartupAppsPanel from "@/components/StartupAppsPanel"
 import PowerPlanPanel from "@/components/PowerPlanPanel"
+import SmartAnalysisPanel from "@/components/SmartAnalysisPanel"
 import type { hardwarePollingPolicy } from "@/lib/smartOptimization"
 import { formatGb } from "@/lib/diskDisplay"
 import { cpuUsageDisplay } from "@/lib/cpuUsage"
@@ -217,12 +218,14 @@ export default function OtimizarPage({
   optimization,
   hardwarePolling,
   onOptimizationChange,
+  processes,
 }: {
   hardware?: HardwareSnapshot | null;
   protecao?: ProtecaoGlobal | null;
   optimization?: OptimizationPreferences | null;
   hardwarePolling?: ReturnType<typeof hardwarePollingPolicy>;
   onOptimizationChange?: (settings: OptimizationPreferences) => void;
+  processes?: ProcessSnapshot[];
 }) {
   const [cartoes, setCartoes] = useState<OptimizeCartao[]>(() => cartoesIniciais());
   const cpuUsage = cpuUsageDisplay(hardware?.cpu);
@@ -497,13 +500,15 @@ export default function OtimizarPage({
         </div>
       </header>
 
+      <SmartAnalysisPanel hardware={hardware} processes={processes} />
+
       {hardwarePolling && onOptimizationChange && (
         <SmartOptimizationPanel settings={optimization ?? null} polling={hardwarePolling} onChange={onOptimizationChange} />
       )}
 
       <TempCleanupPanel />
       <StartupAppsPanel />
-      <PowerPlanPanel />
+      <PowerPlanPanel hardware={hardware} />
 
       {/* ═══ RESUMO — três medidas REAIS, lado a lado ═══
           Todas as que aqui estão são leituras: o motor de proteção (a fonte

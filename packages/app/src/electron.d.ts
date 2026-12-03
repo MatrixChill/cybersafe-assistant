@@ -63,7 +63,7 @@ export interface ElectronAPI {
     cleanTemp: (planId: string) => Promise<import("@cybersafe/shared-types").TempCleanupResult>;
     actions: () => Promise<import("@cybersafe/shared-types").OptimizationActionRecord[]>;
     startupApps: () => Promise<import("@cybersafe/shared-types").StartupApp[]>;
-    powerPlans: () => Promise<import("@cybersafe/shared-types").PowerPlanState | null>;
+    powerPlans: (cpuTempC?: number | null) => Promise<import("@cybersafe/shared-types").PowerPlanState | null>;
     setPowerPlan: (guid: string) => Promise<import("@cybersafe/shared-types").PowerPlanState & { previousGuid: string | null }>;
     setStartupEnabled: (id: string, enable: boolean) => Promise<import("@cybersafe/shared-types").StartupApp>;
   };

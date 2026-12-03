@@ -73,7 +73,7 @@ import {
 import type { OptimizationPreferences, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
-import { readPowerPlans, setPowerPlan } from "./power-plan.js";
+import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1561,7 +1561,7 @@ function registerIpc(
   const batteryState = (): boolean | null => {
     try { return powerMonitor.isOnBatteryPower(); } catch { return null; }
   };
-  handle("app:optimization-power-get", () => (process.platform === "win32" ? readPowerPlans(batteryState()) : null));
+  handle("app:optimization-power-get", (_event, cpuTempC: unknown) => (process.platform === "win32" ? readPowerPlans(batteryState(), undefined, plausibleTemp(cpuTempC)) : null));
   handle("app:optimization-power-set", async (_event, guid: unknown) => {
     if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");
     const before = await readPowerPlans(batteryState());

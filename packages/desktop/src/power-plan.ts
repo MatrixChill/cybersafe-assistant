@@ -48,19 +48,34 @@ export function parsePlanList(text: string): { plans: PowerPlan[]; activeGuid: s
   return { plans, activeGuid };
 }
 
-export function recommendPlan(plans: PowerPlan[], activeGuid: string | null, onBattery: boolean | null): PowerPlanState["recommendation"] {
+/** Reliable CPU temperature at or above this is treated as thermal stress (typical desktop/laptop Tjmax is 95–105 °C). */
+export const HOT_CPU_C = 90;
+
+/**
+ * Advice only, never applied automatically. Balanced stays the default; a change is suggested
+ * only when there is evidence that a high-performance plan is costing something right now.
+ */
+export function recommendPlan(
+  plans: PowerPlan[], activeGuid: string | null, onBattery: boolean | null, cpuTempC: number | null = null,
+): PowerPlanState["recommendation"] {
   const active = plans.find((p) => p.guid === activeGuid);
   const balanced = plans.find((p) => p.kind === "balanced");
   if (!active || !balanced) return null;
-  if (onBattery === true && (active.kind === "high-performance" || active.kind === "ultimate")) {
-    return { guid: balanced.guid, reason: "on-battery-high-performance" };
-  }
+  const aggressive = active.kind === "high-performance" || active.kind === "ultimate";
+  if (!aggressive) return null;
+  if (onBattery === true) return { guid: balanced.guid, reason: "on-battery-high-performance" };
+  if (typeof cpuTempC === "number" && cpuTempC >= HOT_CPU_C) return { guid: balanced.guid, reason: "hot-cpu-high-performance" };
   return null;
 }
 
-export async function readPowerPlans(onBattery: boolean | null, run: Runner = runPowercfg): Promise<PowerPlanState> {
+/** Only an explicit, plausible reading from a sensor marked available is used. */
+export function plausibleTemp(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value < 130 ? value : null;
+}
+
+export async function readPowerPlans(onBattery: boolean | null, run: Runner = runPowercfg, cpuTempC: number | null = null): Promise<PowerPlanState> {
   const { plans, activeGuid } = parsePlanList(await run(["/list"]));
-  return { plans, activeGuid, onBattery, recommendation: recommendPlan(plans, activeGuid, onBattery) };
+  return { plans, activeGuid, onBattery, recommendation: recommendPlan(plans, activeGuid, onBattery, cpuTempC) };
 }
 
 export async function setPowerPlan(guid: unknown, run: Runner = runPowercfg): Promise<{ previousGuid: string | null; activeGuid: string }> {

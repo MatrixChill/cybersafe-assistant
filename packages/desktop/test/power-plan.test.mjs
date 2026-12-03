@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parsePlanList, readPowerPlans, setPowerPlan, recommendPlan } from "../src/power-plan.ts";
+import { parsePlanList, readPowerPlans, setPowerPlan, recommendPlan, plausibleTemp } from "../src/power-plan.ts";
 
 const LIST = `Esquemas de Energia Existentes (* Ativos)
 -----------------------------------
@@ -47,4 +47,16 @@ test("switching refuses bad input, unknown plans and an unconfirmed change", asy
   await assert.rejects(setPowerPlan("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", run), /não confirmou/);
   const state = await readPowerPlans(null, run);
   assert.equal(state.plans.length, 4);
+});
+
+test("heat advice needs a plausible reading at or above 90 °C and an aggressive plan", () => {
+  const { plans } = parsePlanList(LIST);
+  const high = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+  assert.equal(recommendPlan(plans, high, false, 92)?.reason, "hot-cpu-high-performance");
+  assert.equal(recommendPlan(plans, high, false, 70), null);
+  assert.equal(recommendPlan(plans, "381b4222-f694-41f0-9685-ff5bb260df2e", false, 99), null, "never pushes away from Balanced");
+  assert.equal(plausibleTemp(0), null);
+  assert.equal(plausibleTemp(400), null);
+  assert.equal(plausibleTemp("95"), null);
+  assert.equal(plausibleTemp(95), 95);
 });

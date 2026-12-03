@@ -2887,7 +2887,7 @@ export interface PowerPlanState {
   activeGuid: string | null;
   /** null when the system does not report a battery state. */
   onBattery: boolean | null;
-  recommendation: { guid: string; reason: "on-battery-high-performance" } | null;
+  recommendation: { guid: string; reason: "on-battery-high-performance" | "hot-cpu-high-performance" } | null;
 }
 
 export interface PowerPlanRecord {

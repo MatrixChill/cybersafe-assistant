@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { PowerPlan, PowerPlanState } from "@cybersafe/shared-types";
+import type { HardwareSnapshot, PowerPlan, PowerPlanState } from "@cybersafe/shared-types";
 
 const kindHint: Record<PowerPlan["kind"], string> = {
   balanced: "Recomendado pela Microsoft para a maioria dos computadores.",
@@ -9,7 +9,15 @@ const kindHint: Record<PowerPlan["kind"], string> = {
   custom: "Plano criado neste computador.",
 };
 
-export default function PowerPlanPanel() {
+/** Only a CPU temperature from a sensor marked available is passed on; otherwise heat is not considered. */
+export function reliableCpuTemp(hardware: HardwareSnapshot | null | undefined): number | null {
+  const cpu = hardware?.cpu;
+  return cpu && cpu.temperatureStatus === "available" && typeof cpu.temperature === "number" ? cpu.temperature : null;
+}
+
+export default function PowerPlanPanel({ hardware }: { hardware?: HardwareSnapshot | null }) {
+  const cpuTemp = reliableCpuTemp(hardware);
+  const hasBattery = hardware?.battery?.hasBattery === true;
   const bridge = typeof window === "undefined" ? undefined : window.electronAPI?.optimization;
   const [state, setState] = useState<PowerPlanState | null>(null);
   const [previous, setPrevious] = useState<string | null>(null);
@@ -18,10 +26,11 @@ export default function PowerPlanPanel() {
 
   useEffect(() => {
     let mounted = true;
-    void bridge?.powerPlans?.().then((s) => { if (mounted) setState(s); })
+    void bridge?.powerPlans?.(cpuTemp).then((s) => { if (mounted) setState(s); })
       .catch(() => { if (mounted) setMessage("Não foi possível ler os planos de energia."); });
     return () => { mounted = false; };
-  }, [bridge]);
+  // Re-read when the temperature crosses the threshold, not on every sample.
+  }, [bridge, cpuTemp !== null && cpuTemp >= 90]);
 
   async function choose(guid: string, undo = false) {
     if (!bridge?.setPowerPlan || busy) return;
@@ -58,7 +67,11 @@ export default function PowerPlanPanel() {
           </p>
           {state.recommendation && (
             <p className="text-sm text-foreground" role="note">
-              Estás a usar bateria com um plano de alto desempenho. O plano Equilibrado gasta menos bateria.
+              {state.recommendation.reason === "on-battery-high-performance"
+                ? "Estás a usar bateria com um plano de alto desempenho. O plano Equilibrado gasta menos bateria."
+                : `O processador está a ${Math.round(cpuTemp ?? 0)} °C com um plano de alto desempenho. O plano Equilibrado reduz calor e consumo.`}
+              {" "}
+              <button type="button" className="underline" disabled={busy} onClick={() => void choose(state.recommendation!.guid)}>Mudar para Equilibrado</button>
             </p>
           )}
           <label className="grid max-w-sm gap-1 text-sm font-medium text-foreground">
@@ -70,6 +83,7 @@ export default function PowerPlanPanel() {
             </select>
           </label>
           {active && <p className="row-meta">{kindHint[active.kind]}</p>}
+          {!state.recommendation && <p className="row-meta">Sem indícios para mudar de plano{hasBattery ? "" : " (computador sem bateria detetada)"}{cpuTemp === null ? "; a temperatura do processador não está disponível" : ""}.</p>}
           {prevPlan && (
             <button type="button" className="rounded-md border border-border px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               disabled={busy} onClick={() => void choose(prevPlan.guid, true)}>
