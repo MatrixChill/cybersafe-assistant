@@ -204,11 +204,15 @@ export function preflight(alvos = ["deb", "AppImage"]) {
   // pacote traz linux/mac/win, mas uma `node_modules` parcial (copiada de
   // outro SO) pode não o ter — e o erro do electron-builder é um ENOENT no
   // meio do build, não uma mensagem sobre dependências.
-  verificar(
-    "app-builder-bin",
-    existsSync(path.join(RAIZ, "node_modules", "app-builder-bin", "linux", "x64", "app-builder")),
-    "falta node_modules/app-builder-bin/linux/x64/app-builder; correr `npm install --no-save app-builder-bin@<versão do lockfile>` em Linux"
-  );
+  // O electron-builder 26.18 deixou de usar o app-builder-bin (só o exige
+  // quem ainda o declara).
+  if (precisaDeAppBuilderBin(RAIZ)) {
+    verificar(
+      "app-builder-bin",
+      existsSync(path.join(RAIZ, "node_modules", "app-builder-bin", "linux", "x64", "app-builder")),
+      "falta node_modules/app-builder-bin/linux/x64/app-builder; correr `npm install --no-save app-builder-bin@<versão do lockfile>` em Linux"
+    );
+  }
 
   for (const [p, ficheiro] of [
     ["packages/desktop", "dist/main.js"],
@@ -556,6 +560,16 @@ function deComEXE(resultado, rotulo) {
 // por tubos e um exit imediato pode corta-lo antes de fazer flush.
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) process.exitCode = main(process.argv.slice(2));
+
+/** O app-builder-lib instalado ainda declara o app-builder-bin? */
+export function precisaDeAppBuilderBin(raiz) {
+  try {
+    const lib = JSON.parse(readFileSync(path.join(raiz, "node_modules", "app-builder-lib", "package.json"), "utf8"));
+    return Object.hasOwn(lib.dependencies ?? {}, "app-builder-bin");
+  } catch {
+    return true;
+  }
+}
 
 export function selectLinuxTargets(argv) {
   const selected = [
