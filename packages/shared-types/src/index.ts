@@ -2900,3 +2900,37 @@ export interface PowerPlanRecord {
 }
 
 export type OptimizationActionRecord = TempCleanupRecord | StartupToggleRecord | PowerPlanRecord;
+
+/**
+ * Smart Optimization — actions the user authorised in advance. Only these run in
+ * "Otimizar agora" and in automatic mode. Startup programs, processes and services
+ * are never changed without a click per item, so they are not listed here.
+ */
+export interface AutoOptimizationPolicy {
+  /** Automatic mode: run the authorised actions periodically, when the PC is idle. */
+  automatic: boolean;
+  /** Move temporary files older than 7 days to the Recycle Bin (at most once a day in automatic mode). */
+  tempCleanup: boolean;
+  /** On battery with a high-performance plan, switch to Balanced; restore the previous plan back on AC. */
+  powerOnBattery: boolean;
+  updatedAt: string | null;
+}
+
+export type OptimizationRunStepAction = "temp-cleanup" | "power-battery" | "power-restore";
+
+export interface OptimizationRunStep {
+  action: OptimizationRunStepAction;
+  status: "done" | "skipped" | "failed";
+  /** Plain-language reason, always set (why it ran, or why not). */
+  detail: string;
+  /** Measured values, when there are any. */
+  measured?: { identifiedBytes?: number; movedToRecycleBinBytes?: number; files?: number; failed?: number; planBefore?: string | null; planAfter?: string | null };
+}
+
+export interface OptimizationRunReport {
+  id: string;
+  trigger: "manual" | "automatic" | "power-event";
+  startedAt: string;
+  finishedAt: string;
+  steps: OptimizationRunStep[];
+}

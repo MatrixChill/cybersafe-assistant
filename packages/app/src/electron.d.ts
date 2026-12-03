@@ -66,6 +66,10 @@ export interface ElectronAPI {
     powerPlans: (cpuTempC?: number | null) => Promise<import("@cybersafe/shared-types").PowerPlanState | null>;
     setPowerPlan: (guid: string) => Promise<import("@cybersafe/shared-types").PowerPlanState & { previousGuid: string | null }>;
     setStartupEnabled: (id: string, enable: boolean) => Promise<import("@cybersafe/shared-types").StartupApp>;
+    policy?: () => Promise<OptimizationPolicyState>;
+    setPolicy?: (policy: { automatic: boolean; tempCleanup: boolean; powerOnBattery: boolean }) => Promise<OptimizationPolicyState>;
+    runNow?: () => Promise<import("@cybersafe/shared-types").OptimizationRunReport>;
+    runs?: () => Promise<import("@cybersafe/shared-types").OptimizationRunReport[]>;
   };
   reputation?: {
     status: () => Promise<ReputationStatus>;
@@ -212,4 +216,10 @@ declare global {
   interface Window {
     electronAPI?: ElectronAPI;
   }
+}
+
+export interface OptimizationPolicyState {
+  policy: import("@cybersafe/shared-types").AutoOptimizationPolicy;
+  lastTempCleanupAt: string | null;
+  batterySwitch: boolean;
 }

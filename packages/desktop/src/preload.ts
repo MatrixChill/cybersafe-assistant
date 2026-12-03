@@ -231,6 +231,10 @@ contextBridge.exposeInMainWorld("electronAPI", {
     powerPlans: (cpuTempC?: unknown) => invoke("app:optimization-power-get", cpuTempC),
     setPowerPlan: (guid: unknown) => invoke("app:optimization-power-set", guid),
     setStartupEnabled: (id: unknown, enable: unknown) => invoke("app:optimization-startup-set", id, enable),
+    policy: () => invoke("app:optimization-policy-get"),
+    setPolicy: (policy: unknown) => invoke("app:optimization-policy-set", policy),
+    runNow: () => invoke("app:optimization-run"),
+    runs: () => invoke("app:optimization-runs"),
   },
   reputation: {
     status: () => invoke("reputation:status"),

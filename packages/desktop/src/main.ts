@@ -70,8 +70,9 @@ import {
   validarRespostaSaida,
   type DecisaoSaida,
 } from "./dev-windows-readonly-boundary.js";
-import type { OptimizationPreferences, SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import type { OptimizationPreferences, OptimizationRunReport, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
+import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
@@ -1501,6 +1502,19 @@ type IpcHandler = (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknow
  * num `vm` com um sandbox próprio. Sem o default, qualquer nome novo do módulo
  * rebentaria lá (`ReferenceError`) e a baseline deixaria de provar o que pode.
  */
+/** Set by registerIpc; the scheduler below only calls it. */
+let optimizationAutoTick: ((trigger: "automatic" | "power-event") => void) | null = null;
+
+/** Automatic optimization: every 15 min and on battery/AC changes. Never in the read-only dev boundary. */
+function startOptimizationScheduler(readOnly: () => boolean): void {
+  const tick = (trigger: "automatic" | "power-event") => { if (!readOnly()) optimizationAutoTick?.(trigger); };
+  setInterval(() => tick("automatic"), 15 * 60_000).unref?.();
+  try {
+    powerMonitor.on("on-battery", () => tick("power-event"));
+    powerMonitor.on("on-ac", () => tick("power-event"));
+  } catch { /* powerMonitor unavailable */ }
+}
+
 function registerIpc(
   envolverLeituraWindows: (canal: string, handler: IpcHandler) => IpcHandler = (_canal, handler) => handler,
   decidirRespostaSaida: (confirmado: unknown) => DecisaoSaida = (confirmado) => ({
@@ -1579,6 +1593,61 @@ function registerIpc(
     }
     return { ...(await readPowerPlans(batteryState())), previousGuid: result.previousGuid };
   });
+  // Smart Optimization: "Otimizar agora" and automatic mode. Decisions are made here, from the saved policy.
+  const autoStateFile = () => path.join(app.getPath("userData"), "optimization-auto.json");
+  let autoRunning: Promise<OptimizationRunReport> | null = null;
+  const runAuto = (trigger: "manual" | "automatic" | "power-event"): Promise<OptimizationRunReport> => {
+    if (autoRunning) return autoRunning;
+    autoRunning = (async () => {
+      const { state, report } = await runOptimization(readAutoState(autoStateFile()), trigger, {
+        now: () => new Date(),
+        platform: process.platform,
+        planTemp: () => planTempCleanup(app.getPath("temp")),
+        cleanTemp: async (plan) => {
+          const result = await executeTempCleanup(plan, (file) => shell.trashItem(file));
+          appendActionHistory(actionHistoryFile(), actionRecord(plan, result));
+          return result;
+        },
+        readPower: async () => (process.platform === "win32" ? readPowerPlans(batteryState()) : null),
+        setPower: async (guid) => {
+          const before = await readPowerPlans(batteryState());
+          const result = await setPowerPlan(guid);
+          const name = (g: string | null) => before.plans.find((p) => p.guid === g)?.name ?? null;
+          if (result.previousGuid !== result.activeGuid) {
+            appendActionHistory(actionHistoryFile(), {
+              id: `${Date.now()}-power`, action: "power-plan", at: new Date().toISOString(),
+              before: { guid: result.previousGuid, name: name(result.previousGuid) },
+              after: { guid: result.activeGuid, name: name(result.activeGuid) ?? result.activeGuid },
+              reversible: "previous-plan",
+            });
+          }
+          return result;
+        },
+        idleSeconds: () => { try { return powerMonitor.getSystemIdleTime(); } catch { return null; } },
+      });
+      writeAutoState(autoStateFile(), state);
+      return report;
+    })().finally(() => { autoRunning = null; });
+    return autoRunning;
+  };
+  handle("app:optimization-policy-get", () => {
+    const s = readAutoState(autoStateFile());
+    return { policy: s.policy, lastTempCleanupAt: s.lastTempCleanupAt, batterySwitch: s.batterySwitch !== null };
+  });
+  handle("app:optimization-policy-set", (_event, policy: unknown) => {
+    const s = readAutoState(autoStateFile());
+    const next = { ...s, policy: sanitizePolicy(policy) };
+    writeAutoState(autoStateFile(), next);
+    return { policy: next.policy, lastTempCleanupAt: next.lastTempCleanupAt, batterySwitch: next.batterySwitch !== null };
+  });
+  handle("app:optimization-run", () => runAuto("manual"));
+  handle("app:optimization-runs", () => readAutoState(autoStateFile()).runs);
+  const autoTick = (trigger: "automatic" | "power-event") => {
+    const s = readAutoState(autoStateFile());
+    if (!s.policy.automatic && !(trigger === "power-event" && s.batterySwitch)) return;
+    void runAuto(trigger).catch((err) => console.warn("[optimization] automatic run failed:", err));
+  };
+  optimizationAutoTick = autoTick;
   handle("app:optimization-startup-list", () => (process.platform === "win32" ? listStartupApps() : []));
   handle("app:optimization-startup-set", async (_event, id: unknown, enable: unknown) => {
     if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");
@@ -2179,6 +2248,7 @@ if (!gotTheLock) {
         registerReputationIpc(handle, createReputationStore(app.getPath("userData"), safeStorage), (url) => shell.openExternal(url));
       },
     );
+    startOptimizationScheduler(() => fronteiraLeituraWindows.activo);
     configureAutoStart();
     wireRealtimeEvents();
     createTray();
