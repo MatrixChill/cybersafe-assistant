@@ -1,36 +1,41 @@
 # Distribuições e canais oficiais
 
 Repositório único: [MatrixChill/cybersafe-assistant](https://github.com/MatrixChill/cybersafe-assistant).
-Estado confirmado em 16/11/2026. O prefixo da tag identifica a distribuição;
-o número da versão da aplicação não demonstra equivalência de capacidades.
+Estado confirmado em 03/12/2026. O prefixo da tag identifica a distribuição.
 
 | Distribuição | Tags | Formato e requisitos | Canal |
 |---|---|---|---|
 | Windows | `vX.Y.Z`, mantendo as versões históricas | Setup x64, Windows 10/11 | Updater Windows e respetivo contrato de confiança, sem alterações nesta branch. |
 | Linux / Arch | `linux-vX.Y.Z-arch-preview.N`; futuro stable `linux-vX.Y.Z` | `.pkg.tar.zst`, Arch x86_64/glibc, pacman, Node e dependências declaradas no PKGBUILD | `linux-update-channel`, `manifest-experimental.json` / `manifest-stable.json`, assinaturas destacadas `.sig`. |
-| Nigor OS atual | **Reutiliza a release e o binário Arch** | Mesmos requisitos; Secret Service/porta-chaves para «Lembrar-me»; componentes de integração incluídos | Mesmo canal Linux, identidade `arch-shared`. Não existe hoje um segundo pacote nem um canal Nigor funcionalmente distinto. |
-| Nigor OS futuro, se necessário | `nigor-vX.Y.Z-preview.N`; futuro stable `nigor-vX.Y.Z` | Apenas após existir uma diferença real de pacote/compatibilidade e validação própria | Canal dedicado proposto `nigor-update-channel`, ainda **não provisionado**; requer contrato e chaves públicas incorporados no cliente dessa edição. |
+| Nigor OS | `nigor-vX.Y.Z-preview.N` | Pacote próprio `cybersafe-assistant-nigor` para x86_64. Porta-chaves para sessões persistentes e componentes de integração Nigor. | `nigor-update-channel-v2`, identidade `nigor`, manifesto Ed25519 com assinatura destacada. |
+| Linux Lite (.deb, .AppImage) | [Percurso experimental](linux-lite/README.md) | Builds Linux x86_64 separados da receita pacman. | Sem atualização assistida por pacman. |
+| Android | Sem APK oficial no repositório | A origem de APKs divulgados por terceiros precisa de confirmação. | Sem canal oficial. |
 
 ## O que descarregar agora
 
 - [Windows v0.2.4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.4).
-- [Linux/Arch e Nigor Preview 3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-arch-preview.3):
+- [Linux/Arch Preview 3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-arch-preview.3)
   `cybersafe-assistant-linux-lite-0.2.4-3-x86_64.pkg.tar.zst`,
   `SHA256SUMS.txt`, `THIRD-PARTY-NOTICES-LINUX.tar.gz`, `SOURCE-IDENTITY` e guias.
+- [Nigor Preview 2](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.2)
+  inclui o pacote `cybersafe-assistant-nigor-0.2.4-5-x86_64.pkg.tar.zst`,
+  o SHA-256, o manifesto assinado e a proveniência. A entrega e a reversão
+  estão no [guia Nigor](nigor-handoff/LINUX-NEXT-20261203.md).
 - Os antigos `.deb` e `.AppImage` pertencem ao percurso Linux Lite documentado
   em [Linux Lite](linux-lite/README.md). Não são pacotes Arch e não são alvos
   do atualizador pacman. Não há promessa de atualização automática para todas
   as distribuições Linux. Uma futura distribuição não Arch exige um adaptador
   de instalação e ensaios próprios, reutilizando o verificador comum.
 
-A Preview 3 é distribuída para [instalação manual](nigor-handoff/PREVIEW-3.md).
-O canal público ainda aponta para a Preview 2. A próxima revisão do canal precisa
-de separar os clientes que entregam ao pacman uma cópia protegida dos antigos.
-A [edição Nigor com entrada local](nigor-handoff/EDICAO-NIGOR.md) está em preparação.
+A Preview 3 Arch é distribuída para [instalação manual](nigor-handoff/PREVIEW-3.md).
+Os manifestos públicos ainda apontam para as revisões anteriores 0.2.4-2 de
+[Arch](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-update-channel)
+e [Nigor](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-update-channel-v2).
+Para conferir a tabela do README, executa `node scripts/check-readme-downloads.mjs --online`.
 
 ## Identidade e segurança
 
-O pacote atual instala `update-channel.json` com `edition: arch-shared` e chave
+Cada pacote instala `update-channel.json` com a edição própria e a chave
 pública Ed25519. O manifesto inclui pacote, edição, canal, arquitetura, versão,
 pkgrel, URL, tamanho e SHA-256. Manifestos antigos deste mesmo canal sem `edition`
 continuam compatíveis com a identidade partilhada; uma edição desconhecida é
@@ -38,8 +43,8 @@ recusada. O cliente não escolhe uma edição a partir do nome do desktop, da co
 ou de um manifesto remoto. Isso evita trocar o produto por uma versão Nigor
 incompatível só porque a sessão mudou.
 
-O novo verificador restringe os pacotes à rota oficial de releases Linux no
-repositório acima, separa tags Stable/Preview e recusa tags Windows/Nigor distintas.
+O verificador restringe os pacotes à rota oficial do repositório, separa tags
+Stable/Preview e exige a identidade correspondente à edição instalada.
 A assinatura Ed25519 é verificada antes de confiar nos metadados; download
 retomável, tamanho e SHA-256 são verificados antes da instalação. Isto não
 dispensa a política de assinaturas do pacman. Não se desativam verificações de

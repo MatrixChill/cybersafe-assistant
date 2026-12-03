@@ -27,6 +27,8 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Prepare the pinned esbuild used by tsx
         run: node node_modules/esbuild/install.js
+      - name: Check platform downloads in the README
+        run: node scripts/check-readme-downloads.mjs
       - name: Install the classic YARA required by corpus regression tests
         run: |
           sudo apt-get update

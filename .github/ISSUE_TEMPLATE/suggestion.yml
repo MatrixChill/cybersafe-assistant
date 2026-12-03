@@ -1,0 +1,10 @@
+name: Sugestão
+description: Explica o que pretendes conseguir com o CyberSafe.
+body:
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Objetivo, edição e percurso atual
+      description: Descreve o problema sem incluir dados pessoais ou amostras.
+    validations:
+      required: true
