@@ -152,6 +152,14 @@ describe("S3 — caminho legítimo continua funcional", () => {
     assert.ok(Array.isArray(await res.json()));
   });
 
+  test("a consulta limitada dos eventos recentes usa o índice cronológico", () => {
+    const plan = getDb().prepare(
+      "EXPLAIN QUERY PLAN SELECT * FROM threat_events ORDER BY createdAt DESC LIMIT 100",
+    ).all();
+    assert.ok(plan.some(row => row.detail.includes("idx_threat_events_created_at")));
+    assert.ok(plan.every(row => !row.detail.includes("TEMP B-TREE")));
+  });
+
   test("POST + GET /api/training-score com token → 201 e leitura coerente", async () => {
     getDb().prepare(
       "INSERT INTO training_results (id, gameType, score, maxScore, completedAt) VALUES (?, ?, ?, ?, ?)",

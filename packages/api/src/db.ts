@@ -81,6 +81,8 @@ db.exec(`
     createdAt TEXT NOT NULL
   );
 
+  CREATE INDEX IF NOT EXISTS idx_threat_events_created_at ON threat_events (createdAt DESC);
+
   CREATE TABLE IF NOT EXISTS training_results (
     id TEXT PRIMARY KEY,
     userId TEXT,
