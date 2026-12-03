@@ -11,7 +11,7 @@ const messages = {
   timeout: "O VirusTotal excedeu o tempo de resposta.",
   unavailable: "Não foi possível contactar o VirusTotal.",
   "invalid-response": "A resposta do VirusTotal não pôde ser validada.",
-  unknown: "Reputação desconhecida. Não há informação de análise suficiente.",
+  unknown: "O VirusTotal não conhece este ficheiro. Isso não significa que seja seguro: vale a análise local.",
 } as const;
 
 function ReputationReport({ result }: { result: ReputationLookup }) {

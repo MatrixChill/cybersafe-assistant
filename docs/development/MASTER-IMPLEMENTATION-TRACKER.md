@@ -67,3 +67,8 @@ Com o freeze aprovado: `npm run dist --workspace packages/desktop` → verificar
 - 2026-12-03: lock com entradas opcionais `@emnapi/*` repostas (o npm do Windows removia-as e o `npm ci` do Linux falhava); validado com `npm ci --dry-run` no Arch de laboratório sem alterar a sua política `allow-remote`.
 - Teste instável conhecido: `core/test/hardware-disk-first-read.test.js` excede o tempo com a máquina sob carga; passa isolado.
 - 2026-12-03: CI verde em `78a8544`. Parado nos bloqueios 1–4 acima; todo o trabalho viável sem eles está feito e enviado.
+
+### 2026-12-03 — teste instável do disco e VirusTotal real
+- `hardware-disk-first-read`: causa medida. O teste chamava o `fsSize` real (PowerShell) contra o prazo de 4 s do produto e falhava com a máquina carregada. Agora a fonte dos volumes (`lerVolumesWindows`) e o prazo (`diskFirstReadTimeoutMs`) são seams. O teste determinístico cobre a leitura no prazo e a leitura tardia (primeiro snapshot `unavailable` com motivo, depois `ok`, sem leitura duplicada). O teste com o SO real passou para `hardware-disk-first-read.integration.js` (`npm run test:hw --workspace packages/core`, com `CYBERSAFE_HW_INTEGRATION=1`). Os prazos não foram aumentados. Core: 1243 aprovados, 0 falhas.
+- VirusTotal validado com a chave real do dono, passada só por variável de ambiente e não guardada. Resultados: hash conhecido 0/56, EICAR 65/67, a repetição veio da cache, hash aleatório `unknown`, pedido sem consentimento recusado, chave inválida `unauthorized`. A chave apareceu no chat, por isso recomenda-se rodá-la.
+- Registo de aprovadores encontrado fora do repositório (`.cybersafe-integration/cybersafe-approvals/approvers.json`, dono "Caio Amorim"). O novo freeze fica à espera de CI verde na árvore exata.

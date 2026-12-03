@@ -1859,6 +1859,14 @@ export class HardwareHealthEngine {
     return lerMontagensReais();
   }
 
+  /** Fonte Windows/macOS dos volumes. Seam sobreponível em testes, sem disco nem PowerShell reais. */
+  protected lerVolumesWindows(): Promise<Awaited<ReturnType<typeof si.fsSize>>> {
+    return runHardwareQuery('volumes', () => si.fsSize(), true);
+  }
+
+  /** Prazo da primeira leitura; sobreponível nos testes para não depender do relógio real. */
+  protected diskFirstReadTimeoutMs = DISK_FIRST_READ_TIMEOUT_MS;
+
   private async collectDisks(): Promise<void> {
     if (process.platform === "linux") {
       // O `si.fsSize()` funciona em Linux — medido em WSL2: 10 entradas em
@@ -1897,7 +1905,7 @@ export class HardwareHealthEngine {
       return;
     }
     try {
-      const fsSize = await runHardwareQuery('volumes', () => si.fsSize(), true);
+      const fsSize = await this.lerVolumesWindows();
       this.applyDiskRead(describeDiskRead(fsSize), Date.now());
     } catch (error: unknown) {
       this.applyDiskRead(
@@ -1920,7 +1928,7 @@ export class HardwareHealthEngine {
       await Promise.race([
         this.readDisksOnce(),
         new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, DISK_FIRST_READ_TIMEOUT_MS);
+          timer = setTimeout(resolve, this.diskFirstReadTimeoutMs);
         }),
       ]);
     } finally {
