@@ -1,14 +1,8 @@
 # Assinatura Ed25519 de releases — runbook
 
-Estado em 2026-10-31: **NÃO PROVISIONADO**. `packages/desktop/src/updater/release-trust.json`
-tem `enabled: false`, `publicKeyPem` vazio e `pinnedKeyFingerprint` vazio. Nenhuma
-chave foi ativada em produção e nenhum segredo foi escrito no repo,
-nos logs ou no payload. Foi gerado um par PROPOSTO fora do repo, com ACL apenas
-do utilizador; aprovação humana **PENDING**. Fingerprint SHA-256/SPKI:
-`3982C36398918D077A417DDA02E6E7FF6C1F70622684DA4FB43673652E4C8FB6`.
-Pública: `C:/Users/caioc/.cybersafe-keys/pap-r6-20261031/public.pem`.
-Não regenerar o par nem ler a privada para relatórios. Não ativar trust sem
-aprovação; freeze técnico não equivale a autorização criptográfica.
+A edição Windows v0.2.4 pública já usa o manifesto Ed25519 assinado e o feed Stable. O cliente tem `enabled: true` para descoberta e verificação e `assistedInstallationEnabled: false`. A instalação assistida depende de Authenticode e de validação específica. O fingerprint SHA-256/SPKI aprovado é `3982C36398918D077A417DDA02E6E7FF6C1F70622684DA4FB43673652E4C8FB6`. A chave pública está em `packages/desktop/src/updater/release-trust.json`.
+
+O responsável pode assinar offline. A chave privada fica fora do repositório, e a autorização de freeze de fontes não autoriza a assinatura nem a publicação. O feed Stable não aceita pré-releases.
 
 ## O que já está implementado
 
@@ -30,9 +24,9 @@ aprovação; freeze técnico não equivale a autorização criptográfica.
   ClamAV/YARA, não gera NSIS nem mede o payload. Esses gates são locais/Windows
   com o freeze aprovado.
 
-## Geração (offline, fora do repositório)
+## Geração para uma futura rotação aprovada
 
-Executar num diretório fora do repo, idealmente offline e com o mínimo de
+Somente para uma rotação aprovada, executar num diretório fora do repo e com o mínimo de
 permissões. Não colar a chave privada em chats, issues, logs ou variáveis
 persistentes.
 
@@ -53,7 +47,7 @@ o proprietário aprova, não a chave privada.
 1. O proprietário confirma o fingerprint e a origem da chave.
 2. Guardar a privada num gestor de segredos/offline; nunca no repositório
    (`*.pem` e `*.key` já estão no `.gitignore`, mas isso não é o controlo).
-3. Definir no GitHub, no environment `release-signing`:
+3. Se a assinatura em CI for aprovada, provisionar o environment protegido `release-signing` com os seguintes elementos.
    - secret `RELEASE_ED25519_PRIVATE_KEY` (PEM completo);
    - secret `RELEASE_ED25519_PUBLIC_KEY` (PEM público);
    - variable `RELEASE_ED25519_FINGERPRINT` (fingerprint aprovado).
@@ -61,7 +55,7 @@ o proprietário aprova, não a chave privada.
    `release-trust.json` com a chave pública, o fingerprint e `enabled: true`. A chave pública pode ser commitada; a
    privada nunca.
 5. Correr o workflow `release-sign` com um manifesto revisto e verificar a
-   assinatura com `--verify`. O updater continua em modo manual: a assinatura
+   assinatura com `--verify-embedded`. O updater continua em modo manual: a assinatura
    precede a disponibilidade, mas a instalação automática permanece bloqueada.
 
 ## Assinar e verificar localmente

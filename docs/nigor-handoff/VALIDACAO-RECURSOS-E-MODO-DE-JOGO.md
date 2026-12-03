@@ -1,0 +1,25 @@
+# Validação no Nigor OS: controlador de recursos, modo de jogo e otimização
+
+Testado no laboratório Arch (WSL, CyberSafeArchLab). Ainda não foi testado num Nigor OS real. Estes passos são para o Higor correr numa máquina ou VM de teste, nunca no computador pessoal de ninguém.
+
+## O que mudou
+
+- O desktop envia ao serviço o nível de recursos (`normal`, `reduced`, `minimal`). As análises agendadas usam lotes de 32, 16 ou 8 ficheiros conforme o nível. A proteção em tempo real não muda.
+- Modo de jogo automático: o desktop lê o `ClientCount` do Feral GameMode através do `busctl --user`. Só lê; nunca ativa o GameMode. Entra ao fim de 2 leituras com jogos ativos (cerca de 20 s) e sai ao fim de 3 leituras sem jogos.
+- Com o modo de jogo ativo, a análise agendada não arranca. O `cybersafe-nigor-status scheduled-scan` responde `{"accepted":false,"reason":"game-mode"}` e o próximo disparo do temporizador volta a tentar.
+- Arranque automático XDG: desligar uma entrada escreve uma cópia em `~/.config/autostart` com `Hidden=true` e `X-CyberSafe-Override=true`. Repor apaga essa cópia. As entradas de sistema e as protegidas (ClamAV, polkit, gnome-keyring, at-spi, xdg-user-dirs) nunca são tocadas.
+- Energia: `powerprofilesctl`. Com bateria e perfil `performance`, a otimização automática (se estiver autorizada) muda para `balanced` e repõe o perfil anterior quando volta a corrente, mas só se ninguém o tiver mudado entretanto.
+
+## Passos
+
+1. Confirma o SHA-256 do pacote e faz backup do perfil (`~/.config/cybersafe-assistant-linux-lite`), da quarentena e de `~/.config/autostart`.
+2. Instala o `gamemode` do repositório do Nigor, se ainda não estiver instalado. Abre a aplicação, vai a Otimizar, Recursos, e confirma que o modo de jogo aparece inativo.
+3. Corre `gamemoderun glxgears` (ou um jogo) durante 1 minuto. O painel deve passar a "ativo automaticamente" em cerca de 20 s e voltar a inativo uns 30 s depois de fechares o programa.
+4. Com o modo de jogo ativo, corre `systemctl --user start cybersafe-scan@quick.service` e depois `journalctl --user -u cybersafe-scan@quick.service -n 20`. Deve aparecer a resposta `game-mode` e nenhuma análise iniciada.
+5. Muda o perfil de otimização para Ultra Lite e corre uma análise agendada fora do modo de jogo. No journal do serviço, com `CYBERSAFE_DEBUG_SCAN=1`, aparece uma linha `PREFETCH_RESOLVE` por lote, e o valor `outcomes=` deve subir de 8 em 8 (no máximo).
+6. Desliga e volta a ligar uma entrada de arranque que não seja de segurança. Confirma com `ls ~/.config/autostart` que a cópia aparece e depois desaparece.
+7. Se houver `power-profiles-daemon` e bateria: autoriza "Energia com bateria", tira o carregador com o perfil `performance`, espera pelo evento e volta a ligar. O perfil deve ir para `balanced` e voltar a `performance`.
+
+## O que enviar de volta
+
+O resultado de cada passo (passou/falhou), as linhas do journal dos passos 4 e 5 e a versão do pacote. Não envies tokens nem ficheiros pessoais.

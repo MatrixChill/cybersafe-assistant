@@ -65,7 +65,7 @@ export function createSignalHandlers(
 
   const begin = (signal: string): Promise<number> => {
     if (inFlight) return inFlight;
-    log(`Received ${signal} — EXPECTED DEV SHUTDOWN (dev runner)`);
+    log(`Sinal ${signal} recebido. A encerrar o serviço.`);
     inFlight = (async (): Promise<number> => {
       let code = 0;
       try {

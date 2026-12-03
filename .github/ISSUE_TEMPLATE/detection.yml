@@ -1,0 +1,26 @@
+name: Falso positivo ou deteção em falta
+description: Descreve um resultado de análise sem partilhar amostras.
+body:
+  - type: markdown
+    attributes:
+      value: Mantém malware real, amostras, hashes de ficheiros privados e dados pessoais fora das issues públicas. Reproduz com EICAR ou um ficheiro benigno quando possível.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Tipo de resultado
+      options: [Falso positivo, Deteção em falta, Resultado inconclusivo]
+    validations:
+      required: true
+  - type: input
+    id: edition
+    attributes:
+      label: Edição, versão e sistema operativo
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Ensaio, motores, veredicto e tempos
+      description: Indica o formato, a origem do evento, o estado das definições e o que apareceu no histórico.
+    validations:
+      required: true

@@ -382,6 +382,12 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                   ) : null}
                 </div>
               </div>
+              {globalThis.window?.electronAPI?.reputation && threat.sha256 && SHA256_PATTERN.test(threat.sha256) && (
+                <details className="mt-4 border-t border-border pt-3">
+                  <summary className="cursor-pointer text-sm text-foreground">Reputação externa</summary>
+                  <div className="mt-2"><ReputationLookupPanel key={threat.sha256} fileHash={threat.sha256} /></div>
+                </details>
+              )}
             </div>
           ))
         ) : (
@@ -550,3 +556,4 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
     </div>
   )
 }
+import { ReputationLookupPanel } from "../components/ReputationSection";

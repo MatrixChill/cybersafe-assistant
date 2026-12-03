@@ -1,0 +1,10 @@
+[Unit]
+Description=CyberSafe Assistant scheduled %i scan
+Requires=cybersafe-linux.service
+After=cybersafe-linux.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cybersafe-nigor-status scheduled-scan --consent %i
+TimeoutStartSec=2h 1min
+NoNewPrivileges=yes

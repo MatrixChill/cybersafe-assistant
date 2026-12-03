@@ -1,5 +1,6 @@
 import {databaseReadyForUpdate} from './database-update-readiness.js';
 import Database from 'better-sqlite3';
+import { randomUUID } from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -80,6 +81,8 @@ db.exec(`
     createdAt TEXT NOT NULL
   );
 
+  CREATE INDEX IF NOT EXISTS idx_threat_events_created_at ON threat_events (createdAt DESC);
+
   CREATE TABLE IF NOT EXISTS training_results (
     id TEXT PRIMARY KEY,
     userId TEXT,
@@ -88,6 +91,9 @@ db.exec(`
     maxScore INTEGER NOT NULL,
     completedAt TEXT NOT NULL
   );
+
+  CREATE INDEX IF NOT EXISTS idx_training_results_user_completed
+    ON training_results (userId, completedAt DESC, id DESC) WHERE userId IS NOT NULL;
 `);
 
 // Migração de DBs legadas (criadas antes de existir role): ALTER TABLE é
@@ -285,27 +291,25 @@ export const prisma = {
   },
 
   trainingResult: {
-    findMany: async (args?: any) => {
-      let query = 'SELECT * FROM training_results';
-      if (args?.orderBy?.completedAt === 'desc') {
-        query += ' ORDER BY completedAt DESC';
-      }
-      if (args?.take) {
-        query += ` LIMIT ${Number(args.take)}`;
-      }
-
-      const rows = db.prepare(query).all() as any[];
+    findRecentForUser: async (userId: string) => {
+      const rows = db.prepare(`
+        SELECT id, userId, gameType, score, maxScore, completedAt
+        FROM training_results
+        WHERE userId = ?
+        ORDER BY completedAt DESC, id DESC
+        LIMIT 20
+      `).all(userId) as { id: string; userId: string; gameType: string; score: number; maxScore: number; completedAt: string }[];
       return rows.map(r => ({
         ...r,
         completedAt: new Date(r.completedAt)
       }));
     },
-    create: async ({ data }: any) => {
-      const id = `tr-${Math.random().toString(36).substring(7)}`;
+    create: async ({ data }: { data: { userId: string; gameType: string; score: number; maxScore: number } }) => {
+      const id = `tr-${randomUUID()}`;
       const completedAt = new Date().toISOString();
 
       const stmt = db.prepare('INSERT INTO training_results (id, userId, gameType, score, maxScore, completedAt) VALUES (?, ?, ?, ?, ?, ?)');
-      stmt.run(id, data.userId || null, data.gameType, data.score, data.maxScore, completedAt);
+      stmt.run(id, data.userId, data.gameType, data.score, data.maxScore, completedAt);
 
       return { ...data, id, completedAt: new Date(completedAt) };
     }

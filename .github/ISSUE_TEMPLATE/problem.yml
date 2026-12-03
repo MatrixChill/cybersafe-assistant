@@ -1,0 +1,27 @@
+name: Erro, desempenho ou compatibilidade
+description: Regista um problema com passos e medições reproduzíveis.
+body:
+  - type: markdown
+    attributes:
+      value: Remove nomes de utilizador, caminhos pessoais, chaves e tokens. Usa ficheiros benignos nos passos de reprodução.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Tipo de problema
+      options: [Erro, Desempenho, Compatibilidade]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Edição, versão, sistema operativo e arquitetura
+      placeholder: Arch 0.2.4-3, x86_64
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Passos, resultado esperado e resultado observado
+      description: Em problemas de desempenho, indica CPU, RAM, armazenamento, carga e o tempo medido.
+    validations:
+      required: true

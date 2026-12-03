@@ -16,7 +16,7 @@ import type {
   ReadingStatus,
 } from "@cybersafe/shared-types";
 import { readGraphics, readTemperature } from "./temperature.js";
-import { describeBatteryHealth, type BatteryHealth } from "./battery-health.js";
+import { describeBatteryHealth, plausibleBatteryMinutes, type BatteryHealth } from "./battery-health.js";
 import { readStorageHealth, type StorageHealth } from "./storage-health.js";
 import { readMemoryStatus, readPowerStatus } from "./win-kernel.js";
 import type { KernelMemoryStatus, KernelPowerStatus } from "./win-kernel.js";
@@ -134,7 +134,17 @@ const STORAGE_HEALTH_STALE_TTL_MS = 90_000;
 const STORAGE_HEALTH_READ_MS = 60_000;
 
 /** Provider real da leitura de bateria; nunca publicado sem leitura real. */
-const BATTERY_SOURCE = "systeminformation";
+/**
+ * Origem da leitura de bateria, dita pela plataforma que correu a leitura.
+ * Em Linux o `si.battery()` lê `/sys/class/power_supply` (a mesma fonte do
+ * UPower). Fora de Linux mantém-se o valor histórico (contrato Windows
+ * inalterado). Nunca se diz «Windows» numa máquina Linux.
+ */
+export function batterySourceFor(platform: NodeJS.Platform = process.platform): string {
+  if (platform === "linux") return "linux:sysfs-power_supply";
+  return "systeminformation";
+}
+const BATTERY_SOURCE = batterySourceFor();
 
 /**
  * Prazo da PRIMEIRA leitura do armazenamento (ms).
@@ -1026,8 +1036,13 @@ export class HardwareHealthEngine {
     this.staticMetrics.batteryPercent =
       typeof b.percent === "number" && Number.isFinite(b.percent) ? b.percent : 0;
     this.staticMetrics.isCharging = b.isCharging === true;
-    this.staticMetrics.timeRemaining =
-      typeof b.timeRemaining === "number" && b.timeRemaining > 0 ? b.timeRemaining : null;
+    // Estimativa só quando é plausível: em Linux a autonomia vem de
+    // energy_now/power_now e um power_now ~0 dá valores absurdos (216 h).
+    this.staticMetrics.timeRemaining = plausibleBatteryMinutes({
+      minutes: b.timeRemaining,
+      percent: b.percent,
+      isCharging: b.isCharging,
+    });
     this.batteryState = {
       updatedAt: now,
       status: this.staticMetrics.hasBattery ? "present" : "absent",
@@ -1844,6 +1859,14 @@ export class HardwareHealthEngine {
     return lerMontagensReais();
   }
 
+  /** Fonte Windows/macOS dos volumes. Seam sobreponível em testes, sem disco nem PowerShell reais. */
+  protected lerVolumesWindows(): Promise<Awaited<ReturnType<typeof si.fsSize>>> {
+    return runHardwareQuery('volumes', () => si.fsSize(), true);
+  }
+
+  /** Prazo da primeira leitura; sobreponível nos testes para não depender do relógio real. */
+  protected diskFirstReadTimeoutMs = DISK_FIRST_READ_TIMEOUT_MS;
+
   private async collectDisks(): Promise<void> {
     if (process.platform === "linux") {
       // O `si.fsSize()` funciona em Linux — medido em WSL2: 10 entradas em
@@ -1882,7 +1905,7 @@ export class HardwareHealthEngine {
       return;
     }
     try {
-      const fsSize = await runHardwareQuery('volumes', () => si.fsSize(), true);
+      const fsSize = await this.lerVolumesWindows();
       this.applyDiskRead(describeDiskRead(fsSize), Date.now());
     } catch (error: unknown) {
       this.applyDiskRead(
@@ -1905,7 +1928,7 @@ export class HardwareHealthEngine {
       await Promise.race([
         this.readDisksOnce(),
         new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, DISK_FIRST_READ_TIMEOUT_MS);
+          timer = setTimeout(resolve, this.diskFirstReadTimeoutMs);
         }),
       ]);
     } finally {

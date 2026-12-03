@@ -87,6 +87,10 @@ else()
   target_compile_options(scan-engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+if(WIN32)
+  target_link_libraries(scan-engine PRIVATE shell32)
+endif()
+
 if(MINGW)
   target_link_options(scan-engine PRIVATE -static-libgcc -static-libstdc++)
 endif()

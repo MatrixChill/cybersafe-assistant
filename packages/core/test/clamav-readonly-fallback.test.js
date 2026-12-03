@@ -15,7 +15,10 @@ async function setup() {
   await fs.mkdir(fallback, { recursive: true });
   await fs.writeFile(path.join(fallback, 'fixture.ndb'), 'Fixture:0:*:616263646566');
   let checks = 0;
-  const bridge = new ClamavBridge({ definitionsDir, fallbackDatabaseDir: async () => { checks++; return fallback; } });
+  const bridge = new ClamavBridge({
+    definitionsDir, databaseManagement: async () => ({ mode: 'application' }),
+    fallbackDatabaseDir: async () => { checks++; return fallback; },
+  });
   // No binary/network/host DB: exercise the real candidate collector with isolated paths.
   bridge.clamconfDatabaseDirs = async () => [];
   const collect = async () => (await bridge.collectDatabaseCandidates()).filter(c => c.source !== 'platform-default');
@@ -29,7 +32,7 @@ test('first run selects packaged DB read-only without creating a mutable databas
   assert.equal(candidates.at(-1).dir, x.fallback);
   assert.equal(candidates.at(-1).state, 'ready');
   assert.equal(x.checks(), 1);
-  assert.equal(candidates.at(-1).newestMtimeMs, 1, 'unknown daily publication age cannot become fresh');
+  assert.equal(candidates.at(-1).dailyPublishedAtMs, null, 'unknown daily publication age cannot become fresh');
   await assert.rejects(fs.stat(x.definitionsDir), { code: 'ENOENT' });
 });
 
@@ -65,12 +68,13 @@ test('unreadable mutable database is not an empty first run', async () => {
 test('daily header age, not install mtime, controls fallback freshness', async () => {
   const x = await setup();
   const epoch = Math.floor((Date.now() - 9 * 86400000) / 1000);
-  await fs.writeFile(path.join(x.fallback, 'daily.cld'), `ClamAV-VDB:date:1:1:90:X:X:publisher:${epoch}`);
+  await fs.writeFile(path.join(x.fallback, 'daily.cld'), `ClamAV-VDB:date:1:1:90:X:X:publisher:${epoch}`.padEnd(512));
   const candidates = await x.collect();
-  assert.equal(candidates.at(-1).newestMtimeMs, epoch * 1000);
+  assert.equal(candidates.at(-1).dailyPublishedAtMs, epoch * 1000);
   const health = classifyClamavHealth({ versionOutput: 'ClamAV 1.5.4', dbDir: null, dbFiles: null, candidates });
   assert.equal(health.available, false);
   assert.equal(health.health.status, 'degraded');
+  assert.equal(health.health.reason, 'definitions-stale');
 });
 
 test('rejected fallback leaves truthful missing state and no side effects', async () => {

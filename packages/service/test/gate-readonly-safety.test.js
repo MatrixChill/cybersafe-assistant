@@ -137,6 +137,7 @@ async function dispositivo(t, politica) {
 
   const service = Object.assign(Object.create(ProtectionEngineService.prototype), {
     analyzer,
+    clamav: { isProbeArtifact: () => false },
     exclusions: { exclusionReason: () => null },
     vt: { isEnabled: () => true, scanHash: async () => null },
     eventBus: { publish: (type, severity, message, data) => eventos.push({ type, severity, data }) },

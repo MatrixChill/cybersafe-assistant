@@ -1,6 +1,8 @@
 import type {
   AnalysisResult,
   AppUpdateBridge,
+  ReputationLookup,
+  ReputationStatus,
   ConnectionSnapshot,
   DefinitionsUpdateResult,
   DefinitionsStatus,
@@ -53,6 +55,40 @@ export interface AiCredentialsResultado extends Partial<AiCredentialsEstado> {
 }
 
 export interface ElectronAPI {
+  optimization?: {
+    get: () => Promise<import("@cybersafe/shared-types").OptimizationPreferences>;
+    set: (profile: import("@cybersafe/shared-types").OptimizationProfile) => Promise<import("@cybersafe/shared-types").OptimizationPreferences>;
+    undo: () => Promise<import("@cybersafe/shared-types").OptimizationPreferences>;
+    planTempCleanup: () => Promise<import("@cybersafe/shared-types").TempCleanupPlan>;
+    cleanTemp: (planId: string) => Promise<import("@cybersafe/shared-types").TempCleanupResult>;
+    actions: () => Promise<import("@cybersafe/shared-types").OptimizationActionRecord[]>;
+    startupApps: () => Promise<import("@cybersafe/shared-types").StartupApp[]>;
+    powerPlans: (cpuTempC?: number | null) => Promise<import("@cybersafe/shared-types").PowerPlanState | null>;
+    setPowerPlan: (guid: string) => Promise<import("@cybersafe/shared-types").PowerPlanState & { previousGuid: string | null }>;
+    setStartupEnabled: (id: string, enable: boolean) => Promise<import("@cybersafe/shared-types").StartupApp>;
+    policy?: () => Promise<OptimizationPolicyState>;
+    setPolicy?: (policy: { automatic: boolean; tempCleanup: boolean; powerOnBattery: boolean }) => Promise<OptimizationPolicyState>;
+    runNow?: () => Promise<import("@cybersafe/shared-types").OptimizationRunReport>;
+    runs?: () => Promise<import("@cybersafe/shared-types").OptimizationRunReport[]>;
+    resources?: () => Promise<import("@cybersafe/shared-types").ResourceControllerState>;
+    setGameMode?: (minutes: number) => Promise<import("@cybersafe/shared-types").ResourceControllerState>;
+  };
+  reputation?: {
+    status: () => Promise<ReputationStatus>;
+    save: (key: string, perMinute: number, consent: boolean) => Promise<boolean>;
+    enable: (enabled: boolean, consent: boolean) => Promise<boolean>;
+    clear: () => Promise<boolean>;
+    verify: (consent: boolean) => Promise<ReputationLookup>;
+    lookup: (hash: string, consent: boolean) => Promise<ReputationLookup>;
+    open: (target: "key" | "terms" | "report", hash?: string) => Promise<void>;
+  };
+  getAccountPolicy?: () => Promise<import("./lib/accountEntryPolicy").AccountPolicy | null>;
+  /** Só presente em Linux: atualizações do pacote Arch (cybersafe-linux-update). */
+  linuxUpdate?: {
+    check: () => Promise<import("./lib/linuxUpdateModel").LinuxUpdateWire>;
+    download: () => Promise<import("./lib/linuxUpdateModel").LinuxUpdateWire>;
+    install: (consent: boolean, sha256: string) => Promise<import("./lib/linuxUpdateModel").LinuxUpdateWire>;
+  };
   getServiceConnectionState: () => Promise<{ connected: boolean }>;
   onServiceConnectionState: (callback: (state: { connected: boolean }) => void) => () => void;
   authSession: { read: () => Promise<string | null>; write: (token: string, remember: boolean) => Promise<void>; clear: () => Promise<void> };
@@ -182,4 +218,10 @@ declare global {
   interface Window {
     electronAPI?: ElectronAPI;
   }
+}
+
+export interface OptimizationPolicyState {
+  policy: import("@cybersafe/shared-types").AutoOptimizationPolicy;
+  lastTempCleanupAt: string | null;
+  batterySwitch: boolean;
 }

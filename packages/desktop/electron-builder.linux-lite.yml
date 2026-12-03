@@ -34,9 +34,11 @@ files:
 asarUnpack:
   - "**/*.node"
   - "**/node_modules/better-sqlite3/**"
-# Em Linux o ClamAV é dependência de sistema (`clamscan`/`clamd` no PATH),
-# não um recurso copiado para dentro do pacote. Lista vazia = nada extraído.
-extraResources: []
+# ClamAV é uma dependência de sistema. O motor próprio é o binário ELF
+# produzido pelo CMake e usado pelo serviço a partir de resources.
+extraResources:
+  - from: ../native-engine/build/Release/scan-engine
+    to: scan-engine
 # As dependências de produção são preparadas fora do electron-builder neste
 # projeto (workspace npm: o `appDir` packages/desktop não tem node_modules
 # próprio). Sem esta linha, o electron-builder corre `npm install --production`

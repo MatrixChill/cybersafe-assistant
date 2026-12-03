@@ -2,6 +2,7 @@
   "name": "@cybersafe/desktop",
   "version": "0.1.2",
   "private": true,
+  "license": "MIT",
   "description": "CyberSafe Assistant desktop shell",
   "author": "CyberSafe Team",
   "main": "dist/main.js",
@@ -75,16 +76,16 @@
   },
   "dependencies": {
     "@cybersafe/core": "0.1.1",
-    "@cybersafe/shared-types": "0.1.1",
     "@cybersafe/service": "0.1.1",
+    "@cybersafe/shared-types": "0.1.1",
     "api": "0.1.1"
   },
   "devDependencies": {
     "@types/node": "^24.12.0",
-    "electron": "33.4.11",
-    "electron-builder": "^25.0.0",
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.9.3",
-    "vite": "^8.0.1",
+    "vite": "8.1.7",
     "vite-plugin-electron": "^0.29.0",
     "vite-plugin-electron-renderer": "^0.14.6"
   }

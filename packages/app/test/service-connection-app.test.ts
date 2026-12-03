@@ -1,3 +1,4 @@
+import type { OptimizationProfile } from "@cybersafe/shared-types";
 import { DEFAULT_VISUAL_EFFECTS } from "../src/v2/theme";
 import * as progressiveReadReal from "../src/lib/progressiveRead";
 import * as batteryDisplayReal from "../src/lib/batteryDisplay";
@@ -8,6 +9,7 @@ import * as toastCopyReal from "../src/lib/toastCopy";
 import * as serviceSyncStatusReal from "../src/lib/serviceSyncStatus";
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { hardwarePollingPolicy } from "../src/lib/smartOptimization";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
@@ -29,12 +31,13 @@ import { normalizeProcessListResult } from "@cybersafe/shared-types";
 // DOM/Electron. Só as fronteiras (IPC, relógio e componentes filhos) são stubs.
 // Remover a subscrição, setProtection(null), a guarda de geração ou a guarda
 // do poll no App deve fazer falhar este teste, mesmo que o helper passe.
-function appHarness(transformSource: (source: string) => string = (source) => source) {
+function appHarness(transformSource: (source: string) => string = (source) => source, profile?: OptimizationProfile) {
   const cells: any[] = [];
   let cursor = 0, dirty = true, tree: any;
   const effects: (() => void)[] = [];
   const timers = new Map<number, () => void>();
   const intervals = new Map<number, () => unknown>();
+  const intervalPeriods = new Map<number, number>();
   let timerId = 0;
   const listeners = new Set<(state: { connected: boolean }) => void>();
   let securityListener: ((event: any) => void) | undefined;
@@ -93,6 +96,7 @@ function appHarness(transformSource: (source: string) => string = (source) => so
     return connected ? Promise.resolve(value()) : Promise.reject(new Error("disconnected"));
   };
   const api = {
+    optimization: profile ? { get: async () => ({ profile, history: [] }) } : undefined,
     getServiceConnectionState: async () => ({ connected }),
     onServiceConnectionState: (listener: (state: { connected: boolean }) => void) => {
       listeners.add(listener); return () => listeners.delete(listener);
@@ -152,6 +156,7 @@ function appHarness(transformSource: (source: string) => string = (source) => so
     "./lib/batteryDisplay": batteryDisplayReal,
     "./lib/cpuUsage": cpuUsageReal,
     "./lib/ramUsageDisplay": ramUsageReal,
+    "./lib/smartOptimization": { hardwarePollingPolicy },
     "./lib/networkReadings": networkReadingsReal,
     "./lib/toastCopy": toastCopyReal,
     "./lib/serviceSyncStatus": serviceSyncStatusReal,
@@ -200,8 +205,8 @@ function appHarness(transformSource: (source: string) => string = (source) => so
     document: { visibilityState: "visible" }, console,
     setTimeout: (fn: () => void) => { timers.set(++timerId, fn); return timerId; },
     clearTimeout: (id: number) => timers.delete(id),
-    setInterval: (fn: () => unknown) => { intervals.set(++timerId, fn); return timerId; },
-    clearInterval: (id: number) => intervals.delete(id),
+    setInterval: (fn: () => unknown, delay: number) => { intervals.set(++timerId, fn); intervalPeriods.set(timerId, delay); return timerId; },
+    clearInterval: (id: number) => { intervals.delete(id); intervalPeriods.delete(id); },
   });
   async function flush() {
     for (let i = 0; i < 8; i++) {
@@ -217,6 +222,16 @@ function appHarness(transformSource: (source: string) => string = (source) => so
   };
   return {
     calls, flush,
+    async tickHardware(durationMs: number) {
+      assert.equal(intervals.size, 1, "dashboard only has one hardware interval");
+      const [id, period] = [...intervalPeriods][0];
+      const start = calls.length;
+      for (let elapsed = period; elapsed <= durationMs; elapsed += period) {
+        intervals.get(id)?.();
+        await flush();
+      }
+      return calls.slice(start).filter((call) => call === "hardware").length;
+    },
     recusa(...nomes: string[]) { nomes.forEach((nome) => recusados.add(nome)); },
     falhaReal(...nomes: string[]) { nomes.forEach((nome) => falhasReais.add(nome)); },
     // Recuperação comprovada só existe se o ciclo voltar a pedir e a resposta
@@ -663,4 +678,12 @@ test("Scanner receives the real current engine snapshot and loses it offline", a
     assert.equal(app.scanner().serviceConnected, false);
     assert.equal(app.scanner().engineHealth, undefined);
   } finally { app.dispose(); }
+});
+
+test("loaded optimization preferences change real renderer calls without starting a second hardware poller", async () => {
+  for (const [profile, expected] of [["balanced", 30], ["economical", 10], ["ultra-lite", 5]] as const) {
+    const app = appHarness(undefined, profile);
+    await app.boot();
+    assert.equal(await app.tickHardware(60_000), expected, profile);
+  }
 });

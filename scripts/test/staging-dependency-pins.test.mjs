@@ -60,7 +60,7 @@ function installPackage(appDir, name, version, extra = {}) {
 describe("pins de staging — fonte única é o lock", () => {
   it("lê as versões exactas do lock do repositório", () => {
     const versions = readLockedVersions({ lockFile: LOCK });
-    assert.equal(versions["better-sqlite3"], "12.10.0");
+    assert.equal(versions["better-sqlite3"], "13.2.0");
   });
 
   it("o lock já não declara o binding YARA-X removido", () => {
@@ -106,7 +106,7 @@ describe("manifestos dos workspaces — versão exacta, sem intervalo", () => {
     assert.deepEqual(report.problems, []);
     assert.equal(report.ok, true);
     const byName = Object.fromEntries(report.checks.map((check) => [check.name, check]));
-    assert.equal(byName["better-sqlite3"].spec, "12.10.0");
+    assert.equal(byName["better-sqlite3"].spec, "13.2.0");
     for (const check of report.checks) {
       assert.ok(!/^[\^~]/.test(check.spec), `${check.name}: spec "${check.spec}" não é exacta`);
     }
@@ -136,7 +136,7 @@ describe("verificação da árvore instalada", () => {
     const expected = expectedStagingVersions({ lockFile: LOCK, platform: "win32", arch: "x64" });
     const appDir = tempDir();
     try {
-      installPackage(appDir, "better-sqlite3", "12.10.0");
+      installPackage(appDir, "better-sqlite3", "13.2.0");
       const report = verifyStagedVersions(appDir, expected);
       assert.deepEqual(report.drift, []);
       assert.equal(report.ok, true);
@@ -155,7 +155,7 @@ describe("verificação da árvore instalada", () => {
       assert.equal(report.ok, false);
       assert.equal(report.drift.length, 1);
       assert.equal(report.drift[0].name, "better-sqlite3");
-      assert.match(describeStagingDrift(report), /better-sqlite3: esperado 12\.10\.0, instalado 12\.11\.1/);
+      assert.match(describeStagingDrift(report), /better-sqlite3: esperado 13\.2\.0, instalado 12\.11\.1/);
     } finally {
       fs.rmSync(appDir, { recursive: true, force: true });
     }

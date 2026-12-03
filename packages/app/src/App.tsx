@@ -13,9 +13,11 @@ import type {
   SecurityEvent,
   ThreatEvent,
   HardwareSnapshot,
+  OptimizationPreferences,
 } from "@cybersafe/shared-types";
 import { normalizeProcessListResult } from "@cybersafe/shared-types";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { accountEntrySurface, type AccountPolicy } from "./lib/accountEntryPolicy";
 import { AppearanceProvider, useAppearance } from "./contexts/AppearanceContext";
 import { deriveProtectionLevel } from "./lib/protectionHealth";
 import { protectionOverview } from "./lib/protectionOverview";
@@ -57,6 +59,7 @@ import { hasSeenOnboarding } from "./lib/onboarding";
 import { toastTypeLabel } from "./lib/toastCopy";
 import { cpuUsageDisplay } from "./lib/cpuUsage";
 import { ramUsageDisplay } from "./lib/ramUsageDisplay";
+import { hardwarePollingPolicy } from "./lib/smartOptimization";
 import { networkTelemetrySample } from "./lib/networkReadings";
 import { pcCenterDataOrigin } from "./lib/batteryDisplay";
 import { AlertCircle, Bell, ChevronRight, Loader2, Lock, ShieldCheck } from "lucide-react";
@@ -165,7 +168,7 @@ function buildDashboard(protection: ProtectionState | null, threats: ThreatEvent
   };
 }
 
-function AuthenticatedApp() {
+function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}) {
   const { user, logout } = useAuth();
   const { identity, effects } = useAppearance();
   const [page, setPage] = useState<Page>("dashboard");
@@ -203,6 +206,11 @@ function AuthenticatedApp() {
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
   const [quarantineReadState, setQuarantineReadState] = useState<"confirmado" | "a_ler" | "falhou">("a_ler");
   const [hardware, setHardware] = useState<HardwareSnapshot | null>(null);
+  const [optimization, setOptimization] = useState<OptimizationPreferences | null>(null);
+  const hardwareReadInFlight = useRef(false);
+  const hardwarePollingStarted = useRef(false);
+  const hardwarePolling = useMemo(() => hardwarePollingPolicy(optimization?.profile ?? "balanced", hardware, Date.now()), [optimization?.profile, hardware]);
+  const hardwareInterval = hardwarePolling.intervalMs;
   const [pcState, setPcState] = useState<PcState | null>(null);
   // Última leitura REAL de hardware. Sobrevive à queda do serviço (que põe `hardware`
   // a null) para o PC Center mostrar CACHED em vez de nada. Nunca recebe fixtures.
@@ -642,17 +650,24 @@ function AuthenticatedApp() {
   }, [fetchSnapshot, scheduleProcessesRefresh]);
 
   useEffect(() => {
+    let mounted = true;
+    void window.electronAPI?.optimization?.get().then((settings) => {
+      if (mounted && !isAppShuttingDown()) setOptimization(settings);
+    }).catch(() => { /* Keep the existing cadence if the preference cannot be read. */ });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
     const api = window.electronAPI;
     if (!api) return;
 
-    // Hardware snapshot — CPU/RAM/network every ~2s for real-time feel.
-    // Backend already handles different cadences internally (CPU/RAM: 1s, disk/temperatures: 10s).
-    // IPC returns latest cached snapshot, so this is cheap.
+    // The preference only controls hardware telemetry. Keep antivirus and threat event cadence independent.
     const hardwarePoll = { run: singleFlight(async () => {
       if (serviceConnectionRef.current === false) return;
       const generation = connectionGeneration.current;
       if (document.visibilityState !== 'visible') return;
-      if (isAppShuttingDown()) return;
+      if (isAppShuttingDown() || hardwareReadInFlight.current) return;
+      hardwareReadInFlight.current = true;
       try {
         const snap = await api.getHardwareSnapshot();
         // Snapshot que chega depois do shutdown começar é descartado.
@@ -678,11 +693,15 @@ function AuthenticatedApp() {
           addTelemetrySample("net-tx", netSample.txSec);
         }
       } catch { /* silencioso por desenho: poller de telemetria */ }
+      finally { hardwareReadInFlight.current = false; }
     }) };
-    const interval = setInterval(() => { void hardwarePoll.run(); }, 2_000);
+    const interval = setInterval(() => { void hardwarePoll.run(); }, hardwareInterval);
 
-    // Initial fetch
-    void hardwarePoll.run();
+    // A profile change should not issue a second immediate hardware request.
+    if (!hardwarePollingStarted.current) {
+      hardwarePollingStarted.current = true;
+      void hardwarePoll.run();
+    }
 
     // O timer pára no instante em que o utilizador confirma a saída.
     const stopOnShutdown = onAppShutdown(() => clearInterval(interval));
@@ -690,7 +709,7 @@ function AuthenticatedApp() {
       stopOnShutdown();
       clearInterval(interval);
     };
-  }, []);
+  }, [hardwareInterval]);
 
   async function handleClear() {
     setIsClearing(true);
@@ -889,6 +908,10 @@ function AuthenticatedApp() {
         return (
           <OtimizarPage
             hardware={hardware}
+            optimization={optimization}
+            hardwarePolling={hardwarePolling}
+            onOptimizationChange={setOptimization}
+            processes={processes}
             protecao={{
               /* A fonte é o motor de proteção, lido pelo servico — o MESMO
                  objeto que alimenta o Painel. Nada aqui é uma nova leitura nem
@@ -1076,9 +1099,13 @@ function AuthenticatedApp() {
               <Bell size={18} aria-hidden />
               {toasts.length > 0 && <i aria-hidden />}
             </button>
-            <span className="user-avatar" title={user?.name ?? "Sem sessão"} aria-hidden>
-              {(user?.name ?? "?").trim().charAt(0).toUpperCase()}
-            </span>
+            {!user && onOpenAccount ? (
+              <button type="button" className="rounded-md border border-border px-3 py-1 text-sm" onClick={onOpenAccount}>Iniciar sessão</button>
+            ) : (
+              <span className="user-avatar" title={user?.name ?? "Sem sessão"} aria-hidden>
+                {(user?.name ?? "?").trim().charAt(0).toUpperCase()}
+              </span>
+            )}
           </div>
         </div>
 
@@ -1235,16 +1262,28 @@ function AuthLoadingScreen() {
 
 function AppContent() {
   const { isAuthenticated, isLoading } = useAuth();
-  const [authPage, setAuthPage] = useState<AuthPage>("login");
+  const [authPage, setAuthPage] = useState<AuthPage | null>(null);
+  const [policy, setPolicy] = useState<AccountPolicy>("required");
+  useEffect(() => {
+    let active = true;
+    void window.electronAPI?.getAccountPolicy?.().then(value => {
+      if (active && value === "local-optional") setPolicy(value);
+    }).catch(() => { /* The account requirement stays in force. */ });
+    return () => { active = false; };
+  }, []);
 
-  if (isLoading) return <AuthLoadingScreen />;
-  if (!isAuthenticated) {
-    return authPage === "login"
-      ? <LoginPage onSwitchToRegister={() => setAuthPage("register")} />
-      : <RegisterPage onSwitchToLogin={() => setAuthPage("login")} />;
+  const localAllowed = policy === "local-optional";
+  const closeAccount = () => setAuthPage(null);
+  const surface = accountEntrySurface(policy, isLoading, isAuthenticated, authPage !== null);
+  if (surface === "loading") return <AuthLoadingScreen />;
+  if (surface === "account") {
+    const onUseLocal = localAllowed ? closeAccount : undefined;
+    return authPage === "register"
+      ? <RegisterPage onSwitchToLogin={() => setAuthPage("login")} onUseLocal={onUseLocal} onAuthenticated={closeAccount} />
+      : <LoginPage onSwitchToRegister={() => setAuthPage("register")} onUseLocal={onUseLocal} onAuthenticated={closeAccount} />;
   }
 
-  return <AuthenticatedApp />;
+  return <AuthenticatedApp onOpenAccount={localAllowed ? () => setAuthPage("login") : undefined} />;
 }
 
 export default function App() {

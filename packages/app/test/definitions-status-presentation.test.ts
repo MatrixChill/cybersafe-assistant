@@ -32,6 +32,18 @@ function fonte(overrides: Record<string, unknown> = {}) {
 }
 
 describe("estado das definições por fonte", () => {
+  it("distingue o disco, a última carga e o daemon em atraso", () => {
+    const linha = linhaDasDefinicoes(fonte({
+      gestao: { state: "managed", unit: "freshclam.service" },
+      ultimaBemSucedidaAtMs: null, ultimaTentativaAtMs: null, proximaVerificacaoAtMs: 0,
+      clamavDatabase: {
+        source: "platform-default", diskVersion: "28199", loadedVersion: "28199", daemonVersion: "28185",
+        publishedAtMs: AGORA - 86400000, checkedAtMs: AGORA, reloadPending: true, engineStatus: "active",
+      },
+    }), AGORA);
+    assert.match(linha.texto, /geridas pelo sistema.*versão no disco 28199.*última carga confirmada 28199.*clamd carrega 28185 e aguarda recarga/);
+    assert.doesNotMatch(linha.texto, /próxima verificação|sem atualização bem sucedida/);
+  });
   it("cinco estados com rótulos PT-PT distintos, sem colapsar eixos", () => {
     const rotulos = ["actualizado", "desactualizado", "degradado", "indisponivel", "nunca_verificado"].map(
       (estado) => linhaDasDefinicoes(fonte({ estado }), AGORA).rotulo,

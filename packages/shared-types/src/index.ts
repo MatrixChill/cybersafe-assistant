@@ -417,9 +417,25 @@ export type EngineSubsystemStatus = "active" | "degraded" | "unavailable" | "err
  */
 export type EngineSubsystemCoverage = "normal" | "limited" | "unknown";
 
+/**
+ * Motivo ESTRUTURADO de um estado não ativo, para a UI principal não ter de
+ * ler o `detail` técnico. Opcional: serviços antigos não o enviam e a UI cai
+ * numa classificação conservadora do `detail` (`engineUserReason`).
+ *  - `not-installed`   o executável do motor não existe nesta plataforma;
+ *  - `no-definitions`  instalado, mas sem bases/regras utilizáveis;
+ *  - `exec-failed`     instalado, mas falhou ao executar;
+ *  - `starting`        primeira verificação ainda em curso.
+ */
+export type EngineSubsystemReason =
+  | "not-installed" | "no-definitions" | "exec-failed" | "starting"
+  | "definitions-unreadable" | "definitions-incomplete" | "definitions-age-unknown"
+  | "definitions-stale" | "load-failed" | "timeout" | "termination-unconfirmed";
+
 export interface EngineSubsystemHealth {
   status: EngineSubsystemStatus;
   detail?: string;
+  /** Motivo estruturado (ver `EngineSubsystemReason`); ausente em serviços antigos. */
+  reason?: EngineSubsystemReason;
   /**
    * Prova de carga adiada por o motor estar ocupado, sem falha observada.
    * `status` mantém a última confirmação; `busy` impede que a ocupação seja
@@ -944,6 +960,12 @@ export interface FileScanResult {
   sha256?: string;
 }
 
+export type ExecutableInspectionResult = { launchAuthorised: false } & (
+  | { verdict: "no-indicator" | "threat" | "suspicious"; sha256: string; size: number }
+  | { verdict: "inconclusive"; reason: "invalid-target" | "input-unavailable" | "source-changed" |
+      "snapshot-unverified" | "coverage-incomplete" | "timeout" | "busy" | "excluded" }
+);
+
 export interface FileScanResponse {
   results: FileScanResult[];
   totalFiles: number;
@@ -1038,7 +1060,25 @@ export type DefinitionsSourceState =
   | "indisponivel"
   | "nunca_verificado";
 
+/** Snapshot de diagnóstico sem caminhos absolutos ou pormenores de processos. */
+export interface ClamavDatabaseStatus {
+  source: "explicit" | "app-definitions" | "clamconf" | "platform-default" | "system-config" | "packaged-fallback" | null;
+  diskVersion: string | null;
+  publishedAtMs: number | null;
+  archiveCount: number | null;
+  loadedVersion: string | null;
+  loadedAtMs: number | null;
+  daemonVersion: string | null;
+  reloadPending: boolean | null;
+  checkedAtMs: number;
+  engineStatus: EngineSubsystemHealth["status"];
+  engineReason?: EngineSubsystemHealth["reason"];
+}
+
 export interface DefinitionsSourceStatus {
+  /** Quem gere o ciclo ClamAV; ausência = ainda não observado nesta sessão. */
+  gestao?: {state: "none" | "unknown"} | {state: "managed"; unit: string};
+  clamavDatabase?: ClamavDatabaseStatus;
   fonte: "clamav" | "yara" | "hashes";
   estado: DefinitionsSourceState;
   /** Epoch ms do último SUCESSO; `null` se nunca houve um. */
@@ -1055,6 +1095,8 @@ export interface DefinitionsSourceStatus {
   cadenciaMs: number;
   /** Versão/identificador da base, quando a fonte o publica (ex.: daily 28171). */
   identificadorBase: string | null;
+  /** Época publicada pela base diária ClamAV, quando conhecida. */
+  basePublicadaAtMs?: number;
   /** Quantidade efetivamente carregada, quando mensurável; `null` = não medido. */
   itensCarregados: number | null;
   /**
@@ -1083,6 +1125,7 @@ export interface ServiceCommandMap {
   "quarantine.policy.set": QuarantinePolicyUpdate;
   "events.clear": undefined;
   "scan.artifact": { path: string };
+  "scan.inspectExecutable": { path: string; consent: true };
   "scan.fullSystem": undefined;
   "monitor.start": { paths?: string[] } | undefined;
   "monitor.stop": undefined;
@@ -1120,7 +1163,9 @@ export interface ServiceCommandMap {
   "pcstate.get": undefined;
   "exclusions.get": undefined;
   "exclusions.update": { rules: ExclusionRule[] };
-  "scan.start": { type: ScanType; targetPath?: string };
+  "scan.start": { type: ScanType; targetPath?: string; scheduled?: true };
+  /** Nível do controlador de recursos do desktop. Só afeta trabalho agendado; o tempo real nunca é reduzido. */
+  "resources.setLevel": { level: ResourceLevel; gameMode: boolean };
   /** Estado da análise ativa (ressincronização da UI após remount/navegação). */
   "scan.getActive": undefined;
   "update.acquireScanLease": undefined;
@@ -1212,6 +1257,7 @@ export interface ServiceResponseMap {
   "quarantine.policy.set": QuarantinePolicyResult;
   "events.clear": { success: boolean };
   "scan.artifact": FileScanResponse | null;
+  "scan.inspectExecutable": ExecutableInspectionResult;
   "scan.fullSystem": { success: boolean };
   "monitor.start": ProtectionStartResult;
   "monitor.stop": ProtectionStopResult;
@@ -1237,7 +1283,13 @@ export interface ServiceResponseMap {
   "pcstate.get": PcState;
   "exclusions.get": ExclusionConfig;
   "exclusions.update": { success: boolean; error?: string };
-  "scan.start": { id: string; success: boolean; error?: string };
+  "resources.setLevel": { level: ResourceLevel; gameMode: boolean; scheduledBatch: number };
+  "scan.start": {
+    id: string;
+    success: boolean;
+    error?: string;
+    deferred?: "service-starting" | "clamav-starting" | "definitions-updating" | "game-mode";
+  };
   "scan.getActive": ScanState | null;
   "update.acquireScanLease": {token:string|null};
   "update.renewScanLease": {ok:boolean};
@@ -1259,6 +1311,18 @@ export interface VirusTotalEngine {
   name: string;
   detected: boolean;
   result: string | null;
+}
+
+export type ReputationLookup =
+  | { state: "known"; indicators: number; evaluated: number; analysisDate: string | null; checkedAt: string; cached: boolean }
+  | { state: "unknown"; cached: boolean }
+  | { state: "disabled" | "invalid-request" | "unauthorized" | "rate-limited" | "timeout" | "unavailable" | "invalid-response" };
+
+export interface ReputationStatus {
+  secureStorage: boolean;
+  configured: boolean;
+  enabled: boolean;
+  perMinute: number;
 }
 
 export interface VirusTotalResult {
@@ -2727,7 +2791,8 @@ export {
 } from "./finding-guidance.js";
 export type { FindingGuidance } from "./finding-guidance.js";
 export type { ProcessIntelligenceContext } from "./process-intelligence.js";
-export { engineContextCopy, engineStatusPt } from "./engine-context.js";
+export { engineContextCopy, engineStatusPt, engineUserReason, engineUserSummary } from "./engine-context.js";
+export { plausibleBatteryMinutes, BATTERY_ESTIMATE_MAX_MINUTES } from "./battery-estimate.js";
 export type { EngineContextCopy } from "./engine-context.js";
 
 // Validação de formato de email partilhada entre a app e a API (16/10/2026):
@@ -2738,3 +2803,157 @@ export { isValidEmailFormat } from "./email-format.js";
 // Contrato do updater de aplicação (TP-UPDATE): única exportação destes tipos —
 // evita cópias que divergem. Não há mais nada de app-update aqui de propósito.
 export * from "./app-update.js";
+
+export type OptimizationProfile = "balanced" | "automatic" | "economical" | "ultra-lite";
+
+export interface OptimizationProfileChange {
+  from: OptimizationProfile;
+  to: OptimizationProfile;
+  kind: "selection" | "undo";
+  at: string;
+}
+
+export interface OptimizationPreferences {
+  profile: OptimizationProfile;
+  history: OptimizationProfileChange[];
+}
+
+/** Old files in the user's temp folder that the optimizer would move to the Recycle Bin. */
+export interface TempCleanupPlan {
+  id: string;
+  root: string;
+  createdAt: string;
+  minAgeDays: number;
+  eligibleFiles: number;
+  eligibleBytes: number;
+  recentFilesKept: number;
+  unreadableEntries: number;
+  truncated: boolean;
+}
+
+export interface TempCleanupResult {
+  planId: string;
+  finishedAt: string;
+  movedFiles: number;
+  movedBytes: number;
+  /** Files that changed, vanished or turned into links after the plan was made. */
+  changedSkipped: number;
+  /** Files the system refused to move, usually because they are in use. */
+  failed: number;
+}
+
+export interface TempCleanupRecord {
+  id: string;
+  action: "temp-cleanup";
+  at: string;
+  problem: string;
+  change: string;
+  justification: string;
+  before: { files: number; bytes: number };
+  after: { files: number; bytes: number; skipped: number; failed: number };
+  reversible: "recycle-bin";
+}
+
+export type StartupSource = "user-run" | "user-folder" | "machine-run" | "machine-run32" | "machine-folder" | "xdg-user" | "xdg-system";
+
+export interface StartupApp {
+  /** `${source}:${name}` — stable while the entry exists. */
+  id: string;
+  name: string;
+  command: string;
+  source: StartupSource;
+  enabled: boolean;
+  /** Only the signed-in user's entries, and never security software. */
+  canToggle: boolean;
+  reason?: "needs-admin" | "protected";
+}
+
+export interface StartupToggleRecord {
+  id: string;
+  action: "startup-disable" | "startup-enable";
+  at: string;
+  target: { id: string; name: string; command: string };
+  before: { enabled: boolean };
+  after: { enabled: boolean };
+  reversible: "toggle";
+}
+
+export interface PowerPlan {
+  guid: string;
+  /** Localized name as Windows reports it. */
+  name: string;
+  kind: "balanced" | "high-performance" | "power-saver" | "ultimate" | "custom";
+}
+
+export interface PowerPlanState {
+  plans: PowerPlan[];
+  activeGuid: string | null;
+  /** null when the system does not report a battery state. */
+  onBattery: boolean | null;
+  recommendation: { guid: string; reason: "on-battery-high-performance" | "hot-cpu-high-performance" } | null;
+}
+
+export interface PowerPlanRecord {
+  id: string;
+  action: "power-plan";
+  at: string;
+  before: { guid: string | null; name: string | null };
+  after: { guid: string; name: string };
+  reversible: "previous-plan";
+}
+
+export type OptimizationActionRecord = TempCleanupRecord | StartupToggleRecord | PowerPlanRecord;
+
+/**
+ * Smart Optimization — actions the user authorised in advance. Only these run in
+ * "Otimizar agora" and in automatic mode. Startup programs, processes and services
+ * are never changed without a click per item, so they are not listed here.
+ */
+export interface AutoOptimizationPolicy {
+  /** Automatic mode: run the authorised actions periodically, when the PC is idle. */
+  automatic: boolean;
+  /** Move temporary files older than 7 days to the Recycle Bin (at most once a day in automatic mode). */
+  tempCleanup: boolean;
+  /** On battery with a high-performance plan, switch to Balanced; restore the previous plan back on AC. */
+  powerOnBattery: boolean;
+  updatedAt: string | null;
+}
+
+export type OptimizationRunStepAction = "temp-cleanup" | "power-battery" | "power-restore";
+
+export interface OptimizationRunStep {
+  action: OptimizationRunStepAction;
+  status: "done" | "skipped" | "failed";
+  /** Plain-language reason, always set (why it ran, or why not). */
+  detail: string;
+  /** Measured values, when there are any. */
+  measured?: { identifiedBytes?: number; movedToRecycleBinBytes?: number; files?: number; failed?: number; planBefore?: string | null; planAfter?: string | null };
+}
+
+export interface OptimizationRunReport {
+  id: string;
+  trigger: "manual" | "automatic" | "power-event";
+  startedAt: string;
+  finishedAt: string;
+  steps: OptimizationRunStep[];
+}
+
+/** Resource controller: how much CyberSafe lets its own background work use. Security never turns off. */
+export type ResourceLevel = "normal" | "reduced" | "minimal";
+export type ResourceReason = "profile-economical" | "profile-ultra-lite" | "weak-machine" | "system-pressure" | "game-mode" | "on-battery";
+
+export interface SelfUsageProcess { pid: number; role: "interface" | "gpu" | "utility" | "service" | "api" | "other"; cpuPercent: number | null; memoryMb: number | null }
+
+export interface ResourceControllerState {
+  level: ResourceLevel;
+  reasons: ResourceReason[];
+  machine: { totalRamGb: number; logicalCpus: number; weak: boolean };
+  system: { cpuPercent: number | null; availableRamFraction: number };
+  /** Manual game mode; ends by itself at `until`. */
+  /** `automatic`: ativado por deteção de ecrã inteiro (Windows), não pelo utilizador. */
+  gameMode: { active: boolean; until: string | null; automatic: boolean };
+  /** OS priority applied to CyberSafe's own background processes (service, API). */
+  backgroundPriority: "normal" | "below-normal" | "low";
+  self: SelfUsageProcess[];
+  sampledAt: string;
+}

@@ -1,5 +1,36 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
+## 0.2.5-rc.2 — candidata Windows (substitui a rc.1, que não é reutilizada)
+
+- Otimizar agora, otimização automática opcional com histórico e reversão, e diagnóstico ordenado por benefício e risco.
+- Controlador de recursos com perfis Automático, Ultra Lite, Económico e Equilibrado. As análises agendadas usam lotes mais pequenos quando o computador está apertado. A proteção em tempo real não é reduzida.
+- Modo de jogo manual e automático (ecrã inteiro no Windows, Feral GameMode no Linux). Adia as análises agendadas e baixa a prioridade dos processos de fundo.
+- Electron 45.6.1 e better-sqlite3 13.2.0. O Prisma, que não era usado, foi removido. Os avisos restantes estão em `docs/security/DEPENDENCY-ADVISORIES-2026-12.md`.
+- Reputação VirusTotal a pedido, com chave pessoal e consulta por SHA-256. "Desconhecido" deixa de sugerir que o ficheiro é seguro.
+- Inclui as correções da base de dados da rc.1: histórico do Simulador limitado à conta e índices dos eventos recentes.
+
+## Alterações em revisão local
+
+- O Simulador passa a guardar e consultar os resultados por conta autenticada.
+  Resultados antigos sem proprietário são preservados na base.
+- A API usa índices para consultar resultados recentes do Simulador e eventos de
+  segurança. As bases anteriores recebem as alterações sem reescrever registos.
+- O README passa a listar os pacotes públicos atuais de Windows, Arch, Nigor OS
+  e Linux Lite. Consulta [distribuições e canais](docs/distribution-channels.md).
+
+## Assinaturas ClamAV — candidatas locais de 03/12/2026
+
+- Em modo gerido pelo sistema, o scanner utiliza o diretório do sistema identificado
+  pela configuração ClamAV. Uma base privada fica fora da seleção desse modo.
+- O estado das definições usa a publicação e a saúde da base selecionada.
+  A versão no disco, a última carga confirmada, a versão do daemon e o histórico
+  do updater passam a ser dados distintos.
+- As edições desktop verificam publicação no cabeçalho diário. Uma revisão nova
+  invalida resultados ClamAV que o Scanner ainda tinha em cache.
+- Verificação passiva Linux com a interface fechada. Se o daemon ainda carregar
+  uma versão diferente, o scanner usa a base escolhida por `clamscan`.
+  [Validação no Nigor OS](docs/nigor-handoff/VALIDACAO-BASE-CLAMAV.md).
+
 **Para que serve este ficheiro.** O relatório da PAP foi entregue ao professor (Word e PDF) antes
 das correções descritas aqui. Este changelog é a **adenda técnica posterior à entrega**: regista o
 que mudou no produto depois disso e, com o mesmo rigor, o que **ainda não foi construído nem

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   ShieldCheck, HardDrive, RefreshCw,
   Info, Globe,
@@ -7,7 +7,7 @@ import {
   ScanSearch, Power, Puzzle, DatabaseBackup,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import type { EngineHealth, HardwareSnapshot, ProtectionStatus } from "@cybersafe/shared-types"
+import type { EngineHealth, HardwareSnapshot, ProcessSnapshot, OptimizationPreferences, ProtectionStatus } from "@cybersafe/shared-types"
 import {
   describeDiskSpace,
   levelMeta,
@@ -16,14 +16,19 @@ import {
   type RealtimeProtectionInfo,
 } from "@/lib/protectionHealth"
 import ProtectionDetails from "@/components/ProtectionDetails"
+import SmartOptimizationPanel from "@/components/SmartOptimizationPanel"
+import TempCleanupPanel from "@/components/TempCleanupPanel"
+import StartupAppsPanel from "@/components/StartupAppsPanel"
+import PowerPlanPanel from "@/components/PowerPlanPanel"
+import SmartAnalysisPanel from "@/components/SmartAnalysisPanel"
+import OptimizeNowPanel from "@/components/OptimizeNowPanel"
+import ResourcesPanel from "@/components/ResourcesPanel"
+import type { hardwarePollingPolicy } from "@/lib/smartOptimization"
 import { formatGb } from "@/lib/diskDisplay"
 import { cpuUsageDisplay } from "@/lib/cpuUsage"
 import { ramUsageDisplay } from "@/lib/ramUsageDisplay";
 import { definitionUpdateCard } from "@/lib/definitionUpdateResult"
-import {
-  linhasDasDefinicoes,
-  type LinhaDefinicoes,
-} from "@/lib/definitionsStatusPresentation"
+import { useDefinitionsStatus } from "@/lib/useDefinitionsStatus"
 import {
   AUDITORIA_BOTOES,
   aplicarDesfecho,
@@ -212,9 +217,17 @@ export function desfechoVerificacaoDisco(
 export default function OtimizarPage({
   hardware,
   protecao: protecaoGlobal,
+  optimization,
+  hardwarePolling,
+  onOptimizationChange,
+  processes,
 }: {
   hardware?: HardwareSnapshot | null;
   protecao?: ProtecaoGlobal | null;
+  optimization?: OptimizationPreferences | null;
+  hardwarePolling?: ReturnType<typeof hardwarePollingPolicy>;
+  onOptimizationChange?: (settings: OptimizationPreferences) => void;
+  processes?: ProcessSnapshot[];
 }) {
   const [cartoes, setCartoes] = useState<OptimizeCartao[]>(() => cartoesIniciais());
   const cpuUsage = cpuUsageDisplay(hardware?.cpu);
@@ -230,24 +243,7 @@ export default function OtimizarPage({
      disponível» — não é «nenhuma base» nem «tudo atualizado». É relido quando o
      motor ou a base mudam, para uma recuperação/atualização aparecer sem
      obrigar o utilizador a sair e voltar a esta página. */
-  const [fontesDefinicoes, setFontesDefinicoes] = useState<LinhaDefinicoes[] | null>(null);
-
-  const lerDefinicoes = useCallback(async (): Promise<LinhaDefinicoes[]> => {
-    // Preload sem este canal: sem leitura, a página não afirma nada sobre as bases.
-    if (typeof window.electronAPI?.getDefinitionsStatus !== "function") return [];
-    try {
-      const linhas = linhasDasDefinicoes(await window.electronAPI.getDefinitionsStatus());
-      setFontesDefinicoes(linhas.length > 0 ? linhas : null);
-      return linhas;
-    } catch {
-      setFontesDefinicoes(null);
-      return [];
-    }
-  }, []);
-
-  useEffect(() => {
-    void lerDefinicoes();
-  }, [lerDefinicoes]);
+  const { lines: fontesDefinicoes, refresh: lerDefinicoes } = useDefinitionsStatus();
 
   /* As três perguntas separam-se, cada uma com o seu estado de leitura, e
      nenhuma se soma às outras: o chip é o nível GLOBAL (fonte: motor de
@@ -505,6 +501,18 @@ export default function OtimizarPage({
           </div>
         </div>
       </header>
+
+      <SmartAnalysisPanel hardware={hardware} processes={processes} />
+      <OptimizeNowPanel />
+      <ResourcesPanel processes={processes} />
+
+      {hardwarePolling && onOptimizationChange && (
+        <SmartOptimizationPanel settings={optimization ?? null} polling={hardwarePolling} onChange={onOptimizationChange} />
+      )}
+
+      <TempCleanupPanel />
+      <StartupAppsPanel />
+      <PowerPlanPanel hardware={hardware} />
 
       {/* ═══ RESUMO — três medidas REAIS, lado a lado ═══
           Todas as que aqui estão são leituras: o motor de proteção (a fonte

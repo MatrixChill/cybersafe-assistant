@@ -84,7 +84,7 @@ function safeInspect(value: unknown): string {
 }
 
 /** Cabeçalho de sessão, escrito uma vez por arranque. */
-bootDebug.write(`[${new Date().toISOString()}] BOOT INICIADO EM: ${process.cwd()}`);
+bootDebug.write(`[${new Date().toISOString()}] A iniciar o serviço CyberSafe.`);
 
 import { ProtectionEngineService } from "./engine.js";
 import { DefinitionUpdater } from "./updater.js";

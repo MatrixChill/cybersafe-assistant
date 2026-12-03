@@ -1,0 +1,86 @@
+# Master implementation tracker
+
+Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
+Branch de integração: `codex/cross-platform-20261203` (PR #6, rascunho). Main pública: v0.2.4.
+
+Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
+Validado em execução · Bloqueado · Não aplicável · Concluído.
+«Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
+
+## Próxima ação exata
+Ver a última linha «Em implementação» da tabela; se não houver, a primeira «Pendente» pela ordem.
+
+## Otimização (ordem 1–8)
+
+| # | Funcionalidade | Plataforma | Estado | Commits | Evidência / testes | Bloqueio / próxima ação |
+|---|---|---|---|---|---|---|
+| 1 | Perfis de telemetria (Equilibrado/Automático/Económico/Ultra Lite) | Todas | Testado | `454a3b9` | app 3086, desktop 721 | Só controla a cadência do PC Center; perfis completos em #6 |
+| 2 | Limpeza de temporários antigos → Reciclagem | Windows (Electron `trashItem`; Linux usa o lixo do ambiente) | Testado | `410be4a` | testes de links, alterados, em uso, caminho fora da raiz; leitura real: 2000 elegíveis / 1,7 GB em 4,6 s | Execução real só em VM/dados de teste |
+| 3 | Programas de arranque (StartupApproved) | Windows | Testado | `f58e01d` | leitura real: 16 entradas, 331 ms | Alternância real só em VM |
+| 4 | Planos de energia (powercfg, GUID, repor, aviso de temperatura ≥ 90 °C) | Windows | Testado | `977c1b7` + ver registo | leitura real: 6 planos, 76 ms | Mudança real só em VM |
+| 5 | Diagnóstico de processos, memória e disco (só leitura) | Windows/Linux | Testado | ver registo | `optimization-engine.test.ts` (4); app 3091, desktop 735 | Validar na app instalada |
+| 6 | Adaptador Linux/NigorOS (temporários, autostart XDG, perfis de energia `powerprofilesctl`) | Linux | Testado | ver registo | `linux-optimize.ts`; 11 testes; /tmp só ficheiros do próprio uid; ficheiros de sistema nunca editados (cópia do utilizador com `Hidden=true`, marcada e removida ao reativar) | Execução real pendente: WSL de laboratório sem Node nem power-profiles-daemon; validar em NigorOS/Arch real |
+| 7 | Motor central «Analisar / Otimizar agora / Automático» | Todas | Testado | ver registo | `auto-optimize.ts` no main: política validada (3 booleanos), temporários ≤ 1×/dia só com PC parado ≥ 5 min, plano Equilibrado em bateria e reposição na corrente (respeita mudança manual), histórico de 30 execuções; desativado na fronteira só-leitura; 10 testes | Validar na app instalada; execução real só em VM |
+| 8 | Perfis completos + controlador de recursos (histerese, PCs fracos) | Todas | Testado | ver registo | `resource-controller.ts`: entra com 3 amostras quentes (CPU ≥ 85 % ou RAM livre ≤ 10 %), sai com 5 calmas; PC fraco ≤ 4 GB ou ≤ 2 CPUs; nível → prioridade SO do serviço/API (normal/abaixo/baixa); 8 testes | Lotes do scanner ainda fixos (32 no agendado): ligar ao nível exige RPC novo no serviço → próxima iteração |
+| 9 | Consumo do próprio CyberSafe (auditoria) | Todas | Testado | ver registo | `app.getAppMetrics()` + serviço/API pelo pid na lista de processos; sem número inventado quando não medido | Medir na app instalada |
+| 10 | Modo de jogo | Win/Linux | Testado (manual) | ver registo | Manual, 1–4 h, termina sozinho; adia manutenção automática e baixa prioridade do serviço; proteção mantém-se | Deteção automática de ecrã inteiro (QUNS / GameMode Linux) pendente: exige ponte nativa leve, PowerShell por sondagem custaria mais do que poupa |
+
+## Segurança e motores (ordem 9–12)
+
+| # | Funcionalidade | Estado | Notas |
+|---|---|---|---|
+| 11 | ClamAV: base carregada vs. disco, bases privadas antigas (Higor), lote/daemon | Implementado (base) · Bloqueado (Higor) | `ClamavDatabaseStatus` já distingue `diskVersion`/`loadedVersion`/`reloadPending` (serviço + apresentação na app); lote Linux `1b36b8c`. Bases privadas do Higor: exige acesso ao NigorOS real → patch preparado só com autorização |
+| 12 | VirusTotal: chave por utilizador, SHA-256, quota, cache | Testado (simulado) · Bloqueado (real) | Revisto: só `GET /api/v3/files/{sha256}`, exige consentimento explícito, hash validado `^[0-9a-f]{64}$`, chave cifrada com `safeStorage`; sem envio de ficheiros. Validação real bloqueada: sem chave de teste autorizada |
+| 13 | Prevenção antes da execução | Bloqueado no produto | Só demonstrada em pasta de laboratório; `preventionConfirmed=false`; testes privilegiados exigem VM |
+| 14 | Wine / `nigor-exe` | Bloqueado | Sem acesso ao NigorOS real; WSL de laboratório sem Wine nem Node. Não se altera o repositório do Higor sem autorização |
+
+## Base de dados, dependências, plataformas, distribuição (ordem 13–23)
+
+| # | Item | Estado | Notas |
+|---|---|---|---|
+| 15 | SOGBD: 61 ensaios, índices de eventos recentes, histórico por conta | Testado | `a756af9`, `438a82f`; evidência em `.cybersafe-integration/auditoria-global-20261203` |
+| 16 | Dependências vulneráveis (Electron, `tar`) | Testado (sem pacote) | Correções sem major `0b17b8d` (40 → 24); Electron 33.4.11 → 45.6.1 + electron-builder 26 + better-sqlite3 13.2.0 `cc72ad8` (24 → 14; Electron sem avisos). better-sqlite3 12.x não compila contra o V8 do Electron 45 (verificado), 13.2.0 recompilado para ABI 150 e carregado com ELECTRON_RUN_AS_NODE. Restam: `tar`/`glob`/`minimatch` só no electron-builder (build), Prisma CLI só dev e excluído do instalador, esbuild dev. Pacote não gerado: freeze sem registo de aprovadores |
+| 17 | Android | Não aplicável | Confirmado: não existe edição Android; README e `docs/distribution-channels.md` já o dizem. Nada a anunciar |
+| 18 | Windows 0.2.5-rc.1 (e nova candidata) | Compilado (interno) · nova candidata **Bloqueada** | freeze `07b07bc`, Setup SHA-256 `b50bad0b…3a55`, sem Authenticode; **não contém** o Smart Optimization → nova candidata necessária |
+| 19 | Instalação no PC do utilizador | Bloqueado | Depende da nova candidata: o `package-windows.mjs` recusa construir sem `CYBERSAFE_APPROVERS_FILE` (registo de aprovadores fora do repo, com o dono) e sem `.approved.json` assinado por um aprovador desse registo. Não se fabrica aprovação. O rc.1 não serve: não tem o Smart Optimization |
+
+## Bloqueios que só o dono resolve (agrupados)
+1. **Integração na main**: PR #6 com CI verde (`78a8544`: verify + Linux), mas sem revisão independente. A main não tem proteção de ramo; não se faz merge sem aprovação.
+2. **Nova candidata Windows**: criar o registo de aprovadores fora do repositório (`CYBERSAFE_APPROVERS_FILE`, schema em `scripts/source-freeze.mjs`) e aprovar o freeze (`node scripts/source-freeze.mjs --write --approval <ficheiro>`). Só depois: empacotar, SHA-256, instalar e validar.
+3. **VirusTotal real**: chave de teste fornecida pelo utilizador.
+4. **NigorOS real / VM**: acesso para validar Linux, Wine, bases privadas do ClamAV e prevenção.
+
+## Próxima ação exata
+Com o freeze aprovado: `npm run dist --workspace packages/desktop` → verificar SHA-256 → instalar por cima da 0.2.4 com cópia de `%APPDATA%/CyberSafe*` → validar página Otimizar em modo só leitura.
+
+## Regras fixas
+- Nada de ações que alteram o sistema no PC principal só para demonstrar; ensaios em VM ou dados de teste.
+- O renderer nunca envia caminhos nem comandos: o main cria o plano, o renderer confirma por id, o main volta a verificar.
+- Não declarar ganhos sem medição; não declarar `preventionConfirmed=true` sem prova.
+
+## Registo de sessões
+- 2026-12-03: commits `454a3b9`, `410be4a`, `f58e01d`, `977c1b7` na branch de integração; tracker criado.
+- 2026-12-03: motor de análise (`optimizationEngine.ts`) + painel «Analisar o computador» + aviso de plano com CPU quente.
+- 2026-12-03: «Otimizar agora» + modo automático decididos no main (`auto-optimize.ts`), canais `optimization-policy-get/-set/-run/-runs`, painel `OptimizeNowPanel`.
+- 2026-12-03: adaptador Linux (XDG autostart, power-profiles-daemon, /tmp por uid) ligado aos mesmos canais e ao modo automático.
+- 2026-12-03: controlador de recursos com histerese, consumo próprio e modo de jogo manual (`app:optimization-resources`, `app:optimization-game-mode`).
+- 2026-12-03: lock com entradas opcionais `@emnapi/*` repostas (o npm do Windows removia-as e o `npm ci` do Linux falhava); validado com `npm ci --dry-run` no Arch de laboratório sem alterar a sua política `allow-remote`.
+- Teste instável conhecido: `core/test/hardware-disk-first-read.test.js` excede o tempo com a máquina sob carga; passa isolado.
+- 2026-12-03: CI verde em `78a8544`. Parado nos bloqueios 1–4 acima; todo o trabalho viável sem eles está feito e enviado.
+
+### 2026-12-03 — teste instável do disco e VirusTotal real
+- `hardware-disk-first-read`: causa medida. O teste chamava o `fsSize` real (PowerShell) contra o prazo de 4 s do produto e falhava com a máquina carregada. Agora a fonte dos volumes (`lerVolumesWindows`) e o prazo (`diskFirstReadTimeoutMs`) são seams. O teste determinístico cobre a leitura no prazo e a leitura tardia (primeiro snapshot `unavailable` com motivo, depois `ok`, sem leitura duplicada). O teste com o SO real passou para `hardware-disk-first-read.integration.js` (`npm run test:hw --workspace packages/core`, com `CYBERSAFE_HW_INTEGRATION=1`). Os prazos não foram aumentados. Core: 1243 aprovados, 0 falhas.
+- VirusTotal validado com a chave real do dono, passada só por variável de ambiente e não guardada. Resultados: hash conhecido 0/56, EICAR 65/67, a repetição veio da cache, hash aleatório `unknown`, pedido sem consentimento recusado, chave inválida `unauthorized`. A chave apareceu no chat, por isso recomenda-se rodá-la.
+- Registo de aprovadores encontrado fora do repositório (`.cybersafe-integration/cybersafe-approvals/approvers.json`, dono "Caio Amorim"). O novo freeze fica à espera de CI verde na árvore exata.
+
+### 2026-12-03 — controlador ligado ao scanner, modo de jogo automático, dependências, laboratório Arch
+- **Controlador → serviço** (`0f5d527`): nova RPC `resources.setLevel`. Lote das análises agendadas: 32/16/8 por nível. Com o modo de jogo ativo, as análises agendadas são adiadas, ficam no log e o temporizador volta a tentar. O tempo real não muda (lote 32, cobertura igual). A RPC é recusada na lane read-only. Testes do serviço: 1027 + teste novo.
+- **Modo de jogo automático:** no Windows usa `scan-engine --focus-state` (SHQueryUserNotificationState, só leitura). No Linux usa o `ClientCount` do Feral GameMode via busctl. Histerese: entra com 2 leituras, sai com 3. O modo manual mantém-se. Medido nesta máquina: `{"ok":true,"state":5}` (normal). A deteção com um jogo real em ecrã inteiro ficou por medir.
+- **Smart Optimization** (`45537d7`): achados ordenados por benefício e risco. A limpeza automática de temporários recua (1/2/4/8 dias) quando encontra pouco e volta a 1 dia depois de uma limpeza útil.
+- **Dependências** (`513d7ce`): o Prisma, que não era usado, saiu da API; avisos 14 → 10. Os 10 restantes são de build ou desenvolvimento e estão justificados em `docs/security/DEPENDENCY-ADVISORIES-2026-12.md`.
+- **Laboratório Arch (CyberSafeArchLab, Node 24.22.3)**, num HOME descartável:
+  - XDG: as entradas protegidas (at-spi, gnome-keyring) ficam bloqueadas. Desligar uma entrada cria a cópia do utilizador com `Hidden=true`; repor apaga essa cópia. `/etc/xdg/autostart` ficou intacto.
+  - Energia: instalado o `power-profiles-daemon` 0.30-1 (pacote oficial do Arch) e o `python-gobject`. Leitura `balanced`; mudança para `power-saver` e reposição de `balanced`, ambas verificadas.
+  - Temporários: só o ficheiro antigo do próprio utilizador ficou elegível.
+  - Testes Linux Lite: 56/56.
+- Ficaram por fazer: medição com hardware fraco real, FPS com um jogo real, validação no NigorOS real (a cargo do Higor).

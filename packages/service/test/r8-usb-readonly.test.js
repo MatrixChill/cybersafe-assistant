@@ -98,6 +98,7 @@ async function dispositivo(t) {
 
   const service = Object.assign(Object.create(ProtectionEngineService.prototype), {
     analyzer,
+    clamav: { isProbeArtifact: () => false },
     exclusions: { exclusionReason: () => null },
     vt: {
       isEnabled: () => true,
@@ -129,6 +130,9 @@ async function dispositivo(t) {
     protectionGeneration: 1,
     realtimeQueue: new RealtimeFileQueue(),
     realtimeRecovery: new RealtimeRecovery(),
+    realtimeTargets: new Map(),
+    realtimeClamavCache: new Map(),
+    realtimeBatchSeq: 0,
     fileObservationReads: 0,
     logHistory: async () => {},
     actionsLog: { write: async () => {} },
@@ -190,6 +194,7 @@ for (const type of ["quick", "full", "custom"]) {
   test(`YARA nativo com regra benigna de teste chega ao motor no modo ${type}`, async (t) => {
     const { scanRoot, service, eventos } = await dispositivo(t);
     const manager = new ScanManager(service);
+    service.scanManager = manager;
     manager.resolvePathsForScan = async () => [scanRoot];
 
     const id = await manager.startScan(type, type === "custom" ? scanRoot : undefined);
@@ -216,6 +221,7 @@ test("scan personalizado deteta subpastas e respeita uma exclusão descendente",
   await fs.writeFile(excludedTarget, MARCADOR);
   service.isExcluded = (filePath) => filePath === excludedTarget;
   const manager = new ScanManager(service);
+  service.scanManager = manager;
   manager.resolvePathsForScan = async () => [scanRoot];
 
   const id = await manager.startScan("custom", scanRoot);

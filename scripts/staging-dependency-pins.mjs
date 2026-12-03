@@ -35,7 +35,7 @@ export const STAGING_VERSION_PINS = [
   {
     name: "better-sqlite3",
     ownerManifest: "packages/api/package.json",
-    reason: "QA1 instalou 12.11.1 a partir de `^12.10.0` sem lock no staging; o lock e a verificação de ABI usam 12.10.0",
+    reason: "QA1 instalou 12.11.1 a partir de `^12.10.0` sem lock no staging; o lock e a verificação de ABI usam a versão exacta do manifesto (13.2.0 desde o Electron 45: a 12.x não compila contra o V8 do Electron 45)",
     candidates: ["node_modules/better-sqlite3/package.json"],
   },
 ];

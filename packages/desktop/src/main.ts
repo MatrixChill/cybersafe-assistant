@@ -11,7 +11,11 @@ import { configureAiChild } from "./ai-api-channel.js";
 import { windowsAppIdentity } from "./app-identity.js";
 import { createAuthSessionStore } from "./auth-session-store.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
-import { app, shell, BrowserWindow, dialog, ipcMain, Menu, Notification, Tray, nativeImage, nativeTheme, screen, safeStorage } from "electron";
+import { createReputationStore, registerReputationIpc } from "./reputation.js";
+import { configureLinuxSecretStore } from "./linux-secret-store.js";
+import { isNigorInstall, resolveAccountPolicy } from "./nigor-account-policy.js";
+import { app, shell, powerMonitor, BrowserWindow, dialog, ipcMain, Menu, Notification, Tray, nativeImage, nativeTheme, screen, safeStorage } from "electron";
+configureLinuxSecretStore(app);
 import path from "node:path";
 import os from "node:os";
 import fs from "node:fs";
@@ -54,6 +58,7 @@ import {
 } from "./updater/bridge.js";
 import { runAutomaticCheck, startAutomaticChecks } from "./updater/automatic-checks.js";
 import { createProductionUpdater } from "./updater/production.js";
+import { runLinuxUpdate } from "./linux-updates.js";
 import type { Updater } from "./updater/updater.js";
 import type { UpdaterResult } from "./updater/index.js";
 import { PIPE_NAME, CLAMAV_BINARY_ENV, stripDevIsolationEnv } from "@cybersafe/core";
@@ -65,7 +70,15 @@ import {
   validarRespostaSaida,
   type DecisaoSaida,
 } from "./dev-windows-readonly-boundary.js";
-import type { SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import type { OptimizationPreferences, OptimizationRunReport, ResourceControllerState, SelfUsageProcess, SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
+import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
+import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
+import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
+import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
+import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
+import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
+import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /**
@@ -146,7 +159,7 @@ const DEBOUNCE_TIME = 15000; // 15 segundos de silêncio para o mesmo arquivo
 // fundo sólido de sempre. Só um pedido explícito (ex.: um toggle futuro nas
 // Definições) liga o backdrop nativo — e mesmo assim apenas quando o
 // `window-material` confirmar que o sistema o suporta.
-let preferences: { notificationsEnabled: boolean; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial } = {
+let preferences: { notificationsEnabled: boolean; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences } = {
   notificationsEnabled: true,
   automaticUpdateCheckEnabled: false,
 };
@@ -167,6 +180,7 @@ function loadPreferences() {
     }
     const raw = fs.readFileSync(path, "utf8");
     const parsed = JSON.parse(raw);
+    preferences.optimization = optimizationPreference(parsed.optimization);
     if (typeof parsed.notificationsEnabled === "boolean") {
       preferences.notificationsEnabled = parsed.notificationsEnabled;
     }
@@ -342,6 +356,9 @@ function createWindow() {
     requested: preferences.windowMaterial ?? null,
   });
 
+  const apiBase = process.env?.CYBERSAFE_API_BASE;
+  const preloadArguments = apiBase ? [`--cybersafe-api-base=${apiBase}`] : [];
+  if (process.env?.CYBERSAFE_DEBUG_SCAN === "1") preloadArguments.push("--cybersafe-debug-scan");
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 820,
@@ -368,7 +385,8 @@ function createWindow() {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: process.platform === "linux",
+      additionalArguments: preloadArguments,
     },
   });
 
@@ -444,10 +462,11 @@ function createWindow() {
   });
 }
 
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 
 let isServiceRunning = false;
 let serviceProcess: ChildProcess | null = null;
+let externalLinuxService = false;
 let statusInterval: ReturnType<typeof setInterval> | null = null;
 
 // API local empacotada (P0 — instalador). É AUXILIAR: se falhar, a proteção, a
@@ -552,6 +571,7 @@ async function startServiceProcess(): Promise<ServiceStartOutcome> {
     log: (message) => console.log(message),
   });
   if (reuse.status === "reused") {
+    externalLinuxService = process.platform === "linux";
     console.log("[Electron] Serviço existente autenticado.");
     return { status: "connected" };
   }
@@ -975,9 +995,13 @@ async function quitCyberSafe() {
   tray?.setToolTip("Encerrando CyberSafe...");
 
   console.log("[Electron] Electron shutdown requested");
-  console.log("[Electron] Enviando comando de shutdown ao serviço...");
-  await client.requestShutdown().catch((err) =>
-    console.error("[Electron] Shutdown request falhou:", err));
+  if (externalLinuxService) {
+    client.disconnect();
+  } else {
+    console.log("[Electron] Enviando comando de shutdown ao serviço...");
+    await client.requestShutdown().catch((err) =>
+      console.error("[Electron] Shutdown request falhou:", err));
+  }
   console.log("[Electron] Ligação ao serviço fechada; a terminar o Electron.");
   logExitEvent("quit-app-quit");
 
@@ -1481,6 +1505,123 @@ type IpcHandler = (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknow
  * num `vm` com um sandbox próprio. Sem o default, qualquer nome novo do módulo
  * rebentaria lá (`ReferenceError`) e a baseline deixaria de provar o que pode.
  */
+// ---- Resource controller: CyberSafe's own background work adapts; protection never stops. ----
+let controllerMemory: ControllerMemory = INITIAL_MEMORY;
+let controllerState: ResourceControllerState | null = null;
+let gameModeUntilIso: string | null = null;
+let autoGame: AutoGameMemory = AUTO_GAME_IDLE;
+let focusProbeRunning = false;
+function focusEnginePath(): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "scan-engine.exe")
+    : path.resolve(__dirname, "../../native-engine/build/Release/scan-engine.exe");
+}
+/** Lê o estado de ecrã inteiro (só Windows) e atualiza a histerese; falhas não mudam nada. */
+function probeFocusState(): void {
+  if (focusProbeRunning) return;
+  if (process.platform === "linux") {
+    // Sem GameMode instalado ou sem sessão D-Bus: erro → leitura nula → nada muda.
+    focusProbeRunning = true;
+    execFile("/usr/bin/busctl", GAMEMODE_BUSCTL_ARGS, { timeout: 2_000, maxBuffer: 1024 }, (error, stdout) => {
+      focusProbeRunning = false;
+      autoGame = updateAutoGame(autoGame, error ? null : focusStateFromGameMode(String(stdout)));
+    });
+    return;
+  }
+  if (process.platform !== "win32") return;
+  const exe = focusEnginePath();
+  if (!fs.existsSync(exe)) return;
+  focusProbeRunning = true;
+  execFile(exe, ["--focus-state"], { timeout: 2_000, windowsHide: true }, (error, stdout) => {
+    focusProbeRunning = false;
+    autoGame = updateAutoGame(autoGame, error ? null : parseFocusState(String(stdout)));
+  });
+}
+let appliedPriority: { pid: number; p: string }[] = [];
+let lastCpus = os.cpus();
+
+function selfUsage(): SelfUsageProcess[] {
+  const out: SelfUsageProcess[] = [];
+  try {
+    for (const m of app.getAppMetrics()) {
+      const role: SelfUsageProcess["role"] = m.type === "Browser" || m.type === "Tab" ? "interface" : m.type === "GPU" ? "gpu" : m.type === "Utility" ? "utility" : "other";
+      out.push({ pid: m.pid, role, cpuPercent: Number.isFinite(m.cpu?.percentCPUUsage) ? Math.round(m.cpu.percentCPUUsage * 10) / 10 : null, memoryMb: Number.isFinite(m.memory?.workingSetSize) ? Math.round(m.memory.workingSetSize / 1024) : null });
+    }
+  } catch { /* metrics unavailable */ }
+  // Child Node processes are not in getAppMetrics: listed by pid, measured by the Monitor's process list.
+  if (serviceProcess?.pid) out.push({ pid: serviceProcess.pid, role: "service", cpuPercent: null, memoryMb: null });
+  const apiPid = apiRuntime?.child?.pid;
+  if (apiPid) out.push({ pid: apiPid, role: "api", cpuPercent: null, memoryMb: null });
+  return out;
+}
+
+let sentServiceLevel: string | null = null;
+/** Envia o nível ao serviço (lotes e adiamento das análises agendadas). Falha → tenta no próximo tick. */
+function syncServiceResourceLevel(level: ResourceControllerState["level"], gameMode: boolean): void {
+  const key = `${level}:${gameMode}`;
+  if (key === sentServiceLevel) return;
+  sentServiceLevel = key;
+  client.request("resources.setLevel", { level, gameMode }).catch(() => {
+    if (sentServiceLevel === key) sentServiceLevel = null;
+  });
+}
+
+function controllerTick(): ResourceControllerState {
+  const now = Date.now();
+  if (gameModeUntilIso && Date.parse(gameModeUntilIso) <= now) gameModeUntilIso = null;
+  probeFocusState();
+  const gameActive = gameModeUntilIso !== null || autoGame.active;
+  const cpus = os.cpus();
+  const cpuPercent = cpuPercentBetween(lastCpus, cpus);
+  lastCpus = cpus;
+  const total = os.totalmem();
+  const availableRamFraction = total > 0 ? os.freemem() / total : 1;
+  let onBattery: boolean | null = null;
+  try { onBattery = powerMonitor.isOnBatteryPower(); } catch { /* unknown */ }
+  controllerMemory = updatePressure(controllerMemory, { cpuPercent, availableRamFraction, onBattery });
+  const totalRamGb = Math.round((total / 1024 ** 3) * 10) / 10;
+  const weak = isWeakMachine(totalRamGb, cpus.length);
+  const profile = (preferences.optimization ?? optimizationPreference(undefined)).profile;
+  const { level, reasons } = decideLevel({ profile, weak, pressure: controllerMemory.pressure, gameMode: gameActive, onBattery });
+  const backgroundPriority = priorityFor(level);
+  const pids = [serviceProcess?.pid, apiRuntime?.child?.pid].filter((p): p is number => typeof p === "number");
+  const want = pids.map((pid) => ({ pid, p: backgroundPriority }));
+  if (JSON.stringify(want) !== JSON.stringify(appliedPriority)) {
+    for (const { pid } of want) { try { os.setPriority(pid, osPriority(backgroundPriority)); } catch { /* process gone or not ours */ } }
+    appliedPriority = want;
+  }
+  syncServiceResourceLevel(level, gameActive);
+  controllerState = {
+    level, reasons, machine: { totalRamGb, logicalCpus: cpus.length, weak },
+    system: { cpuPercent, availableRamFraction: Math.round(availableRamFraction * 1000) / 1000 },
+    gameMode: { active: gameActive, until: gameModeUntilIso, automatic: gameModeUntilIso === null && autoGame.active },
+    backgroundPriority, self: selfUsage(), sampledAt: new Date(now).toISOString(),
+  };
+  return controllerState;
+}
+
+function startResourceController(): void {
+  setInterval(() => { try { controllerTick(); } catch (err) { console.warn("[resources] tick failed:", err); } }, 10_000).unref?.();
+}
+
+/** Set by registerIpc; the scheduler below only calls it. */
+let optimizationAutoTick: ((trigger: "automatic" | "power-event") => void) | null = null;
+
+/** Automatic optimization: every 15 min and on battery/AC changes. Never in the read-only dev boundary. */
+function startOptimizationScheduler(readOnly: () => boolean): void {
+  const tick = (trigger: "automatic" | "power-event") => {
+    if (readOnly()) return;
+    // Game mode / minimal level: maintenance waits; battery/AC plan changes still apply.
+    if (trigger === "automatic" && controllerState?.level === "minimal") return;
+    optimizationAutoTick?.(trigger);
+  };
+  setInterval(() => tick("automatic"), 15 * 60_000).unref?.();
+  try {
+    powerMonitor.on("on-battery", () => tick("power-event"));
+    powerMonitor.on("on-ac", () => tick("power-event"));
+  } catch { /* powerMonitor unavailable */ }
+}
+
 function registerIpc(
   envolverLeituraWindows: (canal: string, handler: IpcHandler) => IpcHandler = (_canal, handler) => handler,
   decidirRespostaSaida: (confirmado: unknown) => DecisaoSaida = (confirmado) => ({
@@ -1506,6 +1647,142 @@ function registerIpc(
       envolverLeituraWindows(channel, handler),
     ));
   registerSession(handle);
+  handle("app:optimization-get", () => preferences.optimization ?? optimizationPreference(undefined));
+  const updateOptimization = (profile: unknown, undo: boolean) => {
+    const previous = preferences.optimization;
+    const current = previous ?? optimizationPreference(undefined);
+    const next = changeOptimizationPreference(current, profile, undo);
+    if (next === current) return current;
+    preferences.optimization = next;
+    if (!savePreferences()) {
+      preferences.optimization = previous;
+      throw new Error("Não foi possível guardar o perfil de otimização.");
+    }
+    return next;
+  };
+  handle("app:optimization-set", (_event, profile: unknown) => updateOptimization(profile, false));
+  handle("app:optimization-undo", () => updateOptimization(undefined, true));
+  // Temp cleanup: main owns the plan; the renderer only confirms it by id.
+  const actionHistoryFile = () => path.join(app.getPath("userData"), "optimization-actions.json");
+  let pendingTempPlan: InternalPlan | null = null;
+  handle("app:optimization-temp-plan", async () => {
+    pendingTempPlan = await planTempCleanup(app.getPath("temp"));
+    return publicPlan(pendingTempPlan);
+  });
+  handle("app:optimization-temp-clean", async (_event, planId: unknown) => {
+    const plan = pendingTempPlan;
+    if (!plan || typeof planId !== "string" || plan.id !== planId) throw new Error("A análise expirou. Analise de novo antes de limpar.");
+    if (Date.now() - Date.parse(plan.createdAt) > 10 * 60_000) { pendingTempPlan = null; throw new Error("A análise expirou. Analise de novo antes de limpar."); }
+    pendingTempPlan = null;
+    const result = await executeTempCleanup(plan, (file) => shell.trashItem(file));
+    appendActionHistory(actionHistoryFile(), actionRecord(plan, result));
+    return result;
+  });
+  handle("app:optimization-actions", () => readActionHistory(actionHistoryFile()));
+  const batteryState = (): boolean | null => {
+    try { return powerMonitor.isOnBatteryPower(); } catch { return null; }
+  };
+  const readPowerAny = (cpuTempC: number | null = null) => (process.platform === "win32" ? readPowerPlans(batteryState(), undefined, cpuTempC) : process.platform === "linux" ? readLinuxPower(batteryState()) : Promise.resolve(null));
+  const setPowerAny = (guid: unknown) => (process.platform === "win32" ? setPowerPlan(guid) : setLinuxPower(guid));
+  handle("app:optimization-power-get", (_event, cpuTempC: unknown) => readPowerAny(plausibleTemp(cpuTempC)));
+  handle("app:optimization-power-set", async (_event, guid: unknown) => {
+    if (process.platform !== "win32" && process.platform !== "linux") throw new Error("Não disponível neste sistema.");
+    const before = await readPowerAny();
+    if (!before) throw new Error("Os perfis de energia não estão disponíveis neste sistema.");
+    const result = await setPowerAny(guid);
+    if (result.previousGuid !== result.activeGuid) {
+      const name = (g: string | null) => before.plans.find((p) => p.guid === g)?.name ?? null;
+      appendActionHistory(actionHistoryFile(), {
+        id: `${Date.now()}-power`,
+        action: "power-plan",
+        at: new Date().toISOString(),
+        before: { guid: result.previousGuid, name: name(result.previousGuid) },
+        after: { guid: result.activeGuid, name: name(result.activeGuid) ?? result.activeGuid },
+        reversible: "previous-plan",
+      });
+    }
+    return { ...(await readPowerAny()), previousGuid: result.previousGuid };
+  });
+  // Smart Optimization: "Otimizar agora" and automatic mode. Decisions are made here, from the saved policy.
+  const autoStateFile = () => path.join(app.getPath("userData"), "optimization-auto.json");
+  let autoRunning: Promise<OptimizationRunReport> | null = null;
+  const runAuto = (trigger: "manual" | "automatic" | "power-event"): Promise<OptimizationRunReport> => {
+    if (autoRunning) return autoRunning;
+    autoRunning = (async () => {
+      const { state, report } = await runOptimization(readAutoState(autoStateFile()), trigger, {
+        now: () => new Date(),
+        platform: process.platform,
+        planTemp: () => planTempCleanup(app.getPath("temp")),
+        cleanTemp: async (plan) => {
+          const result = await executeTempCleanup(plan, (file) => shell.trashItem(file));
+          appendActionHistory(actionHistoryFile(), actionRecord(plan, result));
+          return result;
+        },
+        readPower: () => readPowerAny(),
+        setPower: async (guid) => {
+          const before = await readPowerAny();
+          const result = await setPowerAny(guid);
+          const name = (g: string | null) => before?.plans.find((p) => p.guid === g)?.name ?? null;
+          if (result.previousGuid !== result.activeGuid) {
+            appendActionHistory(actionHistoryFile(), {
+              id: `${Date.now()}-power`, action: "power-plan", at: new Date().toISOString(),
+              before: { guid: result.previousGuid, name: name(result.previousGuid) },
+              after: { guid: result.activeGuid, name: name(result.activeGuid) ?? result.activeGuid },
+              reversible: "previous-plan",
+            });
+          }
+          return result;
+        },
+        idleSeconds: () => { try { return powerMonitor.getSystemIdleTime(); } catch { return null; } },
+      });
+      writeAutoState(autoStateFile(), state);
+      return report;
+    })().finally(() => { autoRunning = null; });
+    return autoRunning;
+  };
+  handle("app:optimization-policy-get", () => {
+    const s = readAutoState(autoStateFile());
+    return { policy: s.policy, lastTempCleanupAt: s.lastTempCleanupAt, batterySwitch: s.batterySwitch !== null };
+  });
+  handle("app:optimization-policy-set", (_event, policy: unknown) => {
+    const s = readAutoState(autoStateFile());
+    const next = { ...s, policy: sanitizePolicy(policy) };
+    writeAutoState(autoStateFile(), next);
+    return { policy: next.policy, lastTempCleanupAt: next.lastTempCleanupAt, batterySwitch: next.batterySwitch !== null };
+  });
+  handle("app:optimization-run", () => runAuto("manual"));
+  handle("app:optimization-resources", () => controllerState ?? controllerTick());
+  handle("app:optimization-game-mode", (_event, minutes: unknown) => {
+    gameModeUntilIso = gameModeUntil(minutes, Date.now());
+    return controllerTick();
+  });
+  handle("app:optimization-runs", () => readAutoState(autoStateFile()).runs);
+  const autoTick = (trigger: "automatic" | "power-event") => {
+    const s = readAutoState(autoStateFile());
+    if (!s.policy.automatic && !(trigger === "power-event" && s.batterySwitch)) return;
+    void runAuto(trigger).catch((err) => console.warn("[optimization] automatic run failed:", err));
+  };
+  optimizationAutoTick = autoTick;
+  handle("app:optimization-startup-list", () => (process.platform === "win32" ? listStartupApps() : process.platform === "linux" ? listXdgAutostart() : []));
+  handle("app:optimization-startup-set", async (_event, id: unknown, enable: unknown) => {
+    if (process.platform !== "win32" && process.platform !== "linux") throw new Error("Não disponível neste sistema.");
+    if (typeof enable !== "boolean") throw new Error("Pedido inválido.");
+    const { before, after } = process.platform === "win32" ? await setStartupEnabled(id, enable) : setXdgAutostart(id, enable);
+    if (before.enabled !== after.enabled) {
+      appendActionHistory(actionHistoryFile(), {
+        id: `${Date.now()}-${after.id}`,
+        action: enable ? "startup-enable" : "startup-disable",
+        at: new Date().toISOString(),
+        target: { id: after.id, name: after.name, command: after.command },
+        before: { enabled: before.enabled },
+        after: { enabled: after.enabled },
+        reversible: "toggle",
+      });
+    }
+    return after;
+  });
+  const editionRuntime = () => ({ platform: process.platform, packaged: app.isPackaged, resourcesPath: process.resourcesPath });
+  handle("app:account-policy", () => resolveAccountPolicy(editionRuntime()));
   registerAiCredentialsIpc(handle, currentAiStore, async (store) => {
     const child = apiRuntime?.child ?? null;
     const applied = await configureAiChild(child, store);
@@ -1536,6 +1813,12 @@ function registerIpc(
   };
   handle("app:update-get-snapshot", async () =>
     appUpdater ? toAppUpdateSnapshot(appUpdater.snapshotCopy()) : failureSnapshot("unconfigured", updateVersion(), "updater não inicializado"));
+  // Atualizações Linux (pacote Arch): canal próprio, nunca o updater Windows.
+  handle("linux-update:run", (_event, command: unknown, consent: unknown, sha256: unknown) => {
+    return command === "check" || command === "download" || command === "install"
+      ? runLinuxUpdate(command, consent === true, undefined, undefined, sha256, isNigorInstall(editionRuntime()) ? "nigor" : "arch-shared")
+      : { ok: false, result: null, error: "invalid-response" };
+  });
   handle("app:update-check", () => withUpdater((u) => u.check()));
   handle("app:update-download", () => withUpdater((u) => u.download()));
   handle("app:update-reveal", () => withUpdater((u) => u.revealVerifiedDownload((file) => shell.showItemInFolder(file))));
@@ -2075,8 +2358,13 @@ if (!gotTheLock) {
     registerIpc(
       (canal, handler) => comPoliticaLeituraWindows(canal, () => fronteiraLeituraWindows.activo, handler),
       (confirmado) => validarRespostaSaida(confirmado, fronteiraLeituraWindows.activo),
-      (handle) => registerAuthSessionIpc(handle, () => createAuthSessionStore(app.getPath("userData"), safeStorage)),
+      (handle) => {
+        registerAuthSessionIpc(handle, () => createAuthSessionStore(app.getPath("userData"), safeStorage));
+        registerReputationIpc(handle, createReputationStore(app.getPath("userData"), safeStorage), (url) => shell.openExternal(url));
+      },
     );
+    startOptimizationScheduler(() => fronteiraLeituraWindows.activo);
+    startResourceController();
     configureAutoStart();
     wireRealtimeEvents();
     createTray();

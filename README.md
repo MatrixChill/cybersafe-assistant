@@ -10,9 +10,19 @@
 <img alt="React 19 e TypeScript" src="https://img.shields.io/badge/React%2019-TypeScript-3178c6">
 </p>
 
-<p align="center"><a href="https://github.com/MatrixChill/cybersafe-assistant/releases/latest"><b>Descarregar para Windows</b></a> · <a href="docs/README.md">Documentação</a> · <a href="https://github.com/MatrixChill/cybersafe-assistant/tree/experimental/linux-lite">Linux Lite experimental</a></p>
+## Downloads oficiais
 
-O **CyberSafe Assistant** é uma aplicação desktop de segurança para Windows. Reúne análise de ficheiros com quatro motores, monitorização do sistema, quarentena e assistência MATRIX numa interface comum.
+| Sistema | Download | Verificação e instalação |
+|---|---|---|
+| **Windows 10/11 x64** | [Setup v0.2.4 (.exe)](https://github.com/MatrixChill/cybersafe-assistant/releases/download/v0.2.4/CyberSafe-Assistant-Setup-0.2.4.exe) · [Release estável](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.4) | [SHA-256](https://github.com/MatrixChill/cybersafe-assistant/releases/download/v0.2.4/SHA256SUMS.txt) · [Guia Windows](docs/installation.md). Setup sem Authenticode. |
+| **Arch Linux x86_64** | [Pacote 0.2.4-11](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-arch-preview.4/cybersafe-assistant-linux-lite-0.2.4-11-x86_64.pkg.tar.zst) · [Preview 4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-arch-preview.4) | [SHA-256](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-arch-preview.4/SHA256SUMS.txt). Requer pacman, glibc e sessão gráfica. |
+| **Nigor OS x86_64** | [Pacote Nigor 0.2.4-8](https://github.com/MatrixChill/cybersafe-assistant/releases/download/nigor-v0.2.4-preview.3/cybersafe-assistant-nigor-0.2.4-8-x86_64.pkg.tar.zst) · [Preview 3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.3) | [SHA-256](https://github.com/MatrixChill/cybersafe-assistant/releases/download/nigor-v0.2.4-preview.3/SHA256SUMS.txt) · [Validação e reversão](docs/nigor-handoff/VALIDACAO-BASE-CLAMAV.md). Pacote próprio com entrada local. |
+| **Linux Lite x86_64** | [DEB](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-lite-preview.1/CyberSafe-Assistant-Linux-Lite-0.2.4-amd64.deb) · [AppImage](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-lite-preview.1/CyberSafe-Assistant-Linux-Lite-0.2.4-x86_64.AppImage) | [SHA-256](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-lite-preview.1/SHA256SUMS.txt) · [Preview experimental](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-lite-preview.1). Instalação manual. |
+| **Android, macOS e ARM** | Sem edição oficial distribuída neste repositório. | Confirma a origem de qualquer APK divulgado em nome do CyberSafe. |
+
+Arch e Nigor têm canais Experimental independentes com manifestos Ed25519. A opção «Lembrar-me» e a chave pessoal do VirusTotal exigem uma carteira de segredos compatível e desbloqueada em Linux. [Distribuições e canais](docs/distribution-channels.md) · [Configurar VirusTotal](docs/reputacao-externa.md).
+
+O **CyberSafe Assistant** é uma aplicação desktop de segurança para Windows com edições experimentais Linux. Reúne análise de ficheiros, monitorização do sistema, quarentena e assistência MATRIX.
 
 Criado por **Caio Amorim** no âmbito da **Prova de Aptidão Profissional**, explora a integração entre software desktop, componentes nativos e decisões de segurança explicáveis. É um projeto académico: complementa as proteções do Windows e apresenta limitações quando uma análise não pode ser concluída.
 
@@ -26,8 +36,8 @@ Criado por **Caio Amorim** no âmbito da **Prova de Aptidão Profissional**, exp
 | **Quarentena** | Isolamento e restauro controlado, com metadados e verificações de identidade e destino. |
 | **MATRIX** | Diagnóstico local e explicação de processos; IA online opcional com configuração e consentimento. |
 | **PC Center e Gestor de Tarefas** | Métricas disponíveis do sistema e terminação individual protegida no Windows. |
-| **USB e ferramentas** | Análise de dispositivos autorizados, recomendações e operações de otimização. |
-| **Atualizações** | Descoberta de versões no GitHub e verificação Ed25519/SHA-256. Instalação manual enquanto não existir Authenticode. |
+| **Otimizar e USB** | Diagnóstico de espaço livre, verificação do firewall e da saúde do Windows, atualização das definições e análises a pedido. Inclui recomendações manuais para o arranque e análise USB nas plataformas suportadas. |
+| **Atualizações** | Manifestos assinados e verificação SHA-256. O Windows público usa instalação manual. Os canais Linux têm requisitos próprios de autorização e compatibilidade. |
 
 ## Ver a aplicação
 
@@ -92,7 +102,7 @@ Não é uma proteção antivírus infalível nem substitui o Microsoft Defender.
 
 ## Documentação e PAP
 
-[Índice técnico](docs/README.md) · [Motores](docs/engines.md) · [MATRIX](docs/matrix.md) · [Atualizações](docs/updates.md) · [Evidências da PAP](PAP-EVIDENCIAS-TECNICAS/README.md) · [Changelog](CHANGELOG.md)
+[Índice técnico](docs/README.md) · [Persistência](docs/persistencia.md) · [Motores](docs/engines.md) · [MATRIX](docs/matrix.md) · [Atualizações](docs/updates.md) · [Evidências da PAP](PAP-EVIDENCIAS-TECNICAS/README.md) · [Changelog](CHANGELOG.md)
 
 A [branch Linux Lite](https://github.com/MatrixChill/cybersafe-assistant/tree/experimental/linux-lite) é experimental e não implica equivalência com a edição Windows. As capturas, relatórios e decisões históricas mantêm a versão e o contexto originais.
 

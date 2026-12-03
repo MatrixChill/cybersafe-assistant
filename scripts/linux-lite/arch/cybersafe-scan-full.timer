@@ -1,0 +1,10 @@
+[Unit]
+Description=CyberSafe Assistant weekly full scan
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00
+RandomizedDelaySec=30min
+Unit=cybersafe-scan@full.service
+
+[Install]
+WantedBy=timers.target

@@ -24,3 +24,10 @@ test("só o caminho registado pela bridge é reconhecido como fixture", () => {
   assert.equal(bridge.isProbeArtifact(""), false);
   assert.equal(bridge.isProbeArtifact("C:/Temp/outro.txt"), false);
 });
+
+test("Linux distingue maiúsculas em caminhos de probes ativos", { skip: process.platform !== "linux" }, () => {
+  const bridge = new ClamavBridge({});
+  bridge.activeProbePaths.add("/tmp/probe-test.txt");
+  assert.equal(bridge.isProbeArtifact("/tmp/probe-test.txt"), true);
+  assert.equal(bridge.isProbeArtifact("/tmp/Probe-test.txt"), false);
+});
