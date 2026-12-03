@@ -32,12 +32,46 @@ test('motivo do motor é exposto sem o detalhe técnico; desconhecido fica null'
   assert.doesNotMatch(JSON.stringify(s), /ENOENT|clamscan/);
 });
 
+test('Nigor transmite causas conhecidas de degradação ClamAV sem caminhos nem mensagens do processo', () => {
+  for (const reason of ['definitions-stale', 'definitions-unreadable', 'definitions-age-unknown', 'definitions-incomplete', 'load-failed', 'timeout', 'termination-unconfirmed']) {
+    const snapshot = projectNigorStatus(base([], {
+      clamav: { status: 'degraded', reason, detail: '/private/signatures/daily.cvd' },
+    }));
+    assert.equal(snapshot.engineReasons.clamav, reason);
+    assert.doesNotMatch(JSON.stringify(snapshot), /private|daily\.cvd/);
+  }
+});
+
 test('ameaça no histórico sem alertas é explicada pelo âmbito dos alertas', () => {
   const s = projectNigorStatus(base([ev(1, 'scan.completed')]));
   assert.equal(s.latestScan.threatsFound, 1);
   assert.equal(s.latestScan.filesInconclusive, 1);
   assert.deepEqual(s.alerts, []);
   assert.equal(s.alertsScope, 'service-session');
+});
+
+test('diagnóstico Nigor mantém as definições e o histórico úteis sem publicar detalhes privados', () => {
+  const source = base([], { monitoredPaths: ['/private/root'] });
+  source.protection.protectionEnabled = false;
+  source.protection.stats = { quarantinedCount: 2 };
+  source.scans.entries[0].type = 'quick';
+  source.definitions = { fontes: [{
+    fonte: 'clamav', estado: 'desactualizado', gestao: { state: 'managed', unit: '/private/unit' },
+    identificadorBase: '28185', ultimaBemSucedidaAtMs: 2000, ultimaTentativaAtMs: 3000,
+    proximaVerificacaoAtMs: 4000, ultimoErro: '/private/binary',
+  }] };
+  const s = projectNigorStatus(source);
+  assert.equal(s.monitoring.mode, 'disabled');
+  assert.equal(s.monitoring.preventionConfirmed, false);
+  assert.equal(s.definitions.clamav.databaseVersion, '28185');
+  assert.equal(s.definitions.clamav.management, 'managed');
+  assert.equal(s.definitions.clamav.lastSuccessAt, new Date(2000).toISOString());
+  assert.equal(s.definitions.clamav.lastAttemptAt, new Date(3000).toISOString());
+  assert.equal(s.definitions.clamav.nextCheckAt, new Date(4000).toISOString());
+  assert.equal(s.recentScans.quick, s.latestScan);
+  assert.equal(s.recentScans.full, null);
+  assert.equal(s.quarantine.count, 2);
+  assert.doesNotMatch(JSON.stringify(s), /private/);
 });
 
 test('Nigor distinguishes quarantine outcomes and reports post-write coverage without paths',()=>{

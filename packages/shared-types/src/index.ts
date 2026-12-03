@@ -426,7 +426,10 @@ export type EngineSubsystemCoverage = "normal" | "limited" | "unknown";
  *  - `exec-failed`     instalado, mas falhou ao executar;
  *  - `starting`        primeira verificação ainda em curso.
  */
-export type EngineSubsystemReason = "not-installed" | "no-definitions" | "exec-failed" | "starting";
+export type EngineSubsystemReason =
+  | "not-installed" | "no-definitions" | "exec-failed" | "starting"
+  | "definitions-unreadable" | "definitions-incomplete" | "definitions-age-unknown"
+  | "definitions-stale" | "load-failed" | "timeout" | "termination-unconfirmed";
 
 export interface EngineSubsystemHealth {
   status: EngineSubsystemStatus;

@@ -21,13 +21,14 @@ async function withClient<T>(
 
 export async function readNigorStatus(pipeName: string | undefined, token: string, timeoutMs = 5000) {
   return withClient(pipeName, token, async (client) => {
-    const [protection, scans, events, hardware] = await Promise.all([
+    const [protection, scans, events, hardware, definitions] = await Promise.all([
       client.request("protection.getState", undefined),
       client.request("scan.history", { limit: 5 }),
       client.request("events.list", { limit: 250 }),
       client.request("hardware.snapshot", undefined),
+      client.request("definitions.status", undefined).catch(() => undefined),
     ]);
-    return projectNigorStatus({ protection, scans, events, hardware });
+    return projectNigorStatus({ protection, scans, events, hardware, definitions });
   }, timeoutMs);
 }
 

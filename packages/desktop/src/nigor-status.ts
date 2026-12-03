@@ -5,12 +5,20 @@ type Snapshot = {
   scans: ServiceResponseMap["scan.history"];
   events: ServiceResponseMap["events.list"];
   hardware: ServiceResponseMap["hardware.snapshot"];
+  definitions?: ServiceResponseMap["definitions.status"];
 };
 
 const engineStates = new Set(["active", "degraded", "unavailable", "error"]);
-const engineReasons = new Set(["not-installed", "no-definitions", "exec-failed", "starting"]);
+const engineReasons = new Set([
+  "not-installed", "no-definitions", "exec-failed", "starting", "definitions-unreadable",
+  "definitions-incomplete", "definitions-age-unknown", "definitions-stale", "load-failed",
+  "timeout", "termination-unconfirmed",
+]);
 const protectionStates = new Set(["safe", "attention", "critical", "degraded"]);
 const scanStates = new Set(["completed", "cancelled", "failed"]);
+const scanTypes = new Set(["quick", "full", "custom"]);
+const definitionStates = new Set(["actualizado", "desactualizado", "degradado", "indisponivel", "nunca_verificado"]);
+const managers = new Set(["managed", "none", "unknown"]);
 const alertTypes = new Set(["threat.detected", "quarantine.added", "quarantine.failed", "process.blocked"]);
 const alertSeverities = new Set(["low", "medium", "high", "critical"]);
 
@@ -27,6 +35,12 @@ function timestamp(value: string | undefined) {
 function count(value: number | undefined) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
+
+function epoch(value: number | null | undefined) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
 function identifier(value: string | undefined) {
   return typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(value) ? value : null;
 }
@@ -42,11 +56,6 @@ function percent(value: number | null | undefined, status: string | undefined) {
  */
 export function projectNigorProcesses(result: ServiceResponseMap["processes.list"]) {
   const nonnegative = (value: number) => Number.isFinite(value) && value >= 0 ? value : null;
-  const epoch = (value: number | null) => {
-    if (value === null || !Number.isFinite(value)) return null;
-    const date = new Date(value);
-    return Number.isFinite(date.getTime()) ? date.toISOString() : null;
-  };
   return {
     version: 1,
     state: known(result.truth.state, new Set(["never", "in-progress", "ok", "failed", "unreported"])),
@@ -62,10 +71,13 @@ export function projectNigorProcesses(result: ServiceResponseMap["processes.list
   };
 }
 
-export function projectNigorStatus({ protection, scans, events, hardware }: Snapshot) {
+export function projectNigorStatus({ protection, scans, events, hardware, definitions }: Snapshot) {
   const { engine } = protection;
+  const enabled = typeof protection.protectionEnabled === "boolean" ? protection.protectionEnabled : null;
+  const clamavDefinitions = definitions?.fontes.find(({ fonte }) => fonte === "clamav");
   const history = scans.entries.slice(0, 5).map((scan) => ({
     id: identifier(scan.id),
+    type: known(scan.type, scanTypes),
     status: known(scan.status, scanStates),
     endedAt: timestamp(scan.endedAt),
     filesAnalyzed: count(scan.filesAnalyzed),
@@ -79,12 +91,12 @@ export function projectNigorStatus({ protection, scans, events, hardware }: Snap
     serviceRunning: engine.serviceRunning === true,
     protection: {
       status: known(protection.status, protectionStates),
-      enabled: typeof protection.protectionEnabled === "boolean" ? protection.protectionEnabled : null,
+      enabled,
     },
     // Additive v1 capability facts; no filenames, root paths or invented
     // percentage. A file watch is post-write, never a permission gate.
     monitoring: {
-      mode: "post-write",
+      mode: enabled === true ? "post-write" : enabled === false ? "disabled" : "unknown",
       preventionConfirmed: false,
       queueDepth: count(engine.realtimeQueueDepth),
       rootCount: Array.isArray(engine.monitoredPaths) ? engine.monitoredPaths.length : null,
@@ -105,6 +117,22 @@ export function projectNigorStatus({ protection, scans, events, hardware }: Snap
     },
     latestScan: history[0] ?? null,
     history,
+    recentScans: {
+      quick: history.find((scan) => scan.type === "quick") ?? null,
+      full: history.find((scan) => scan.type === "full") ?? null,
+    },
+    quarantine: { count: count(protection.stats?.quarantinedCount) },
+    definitions: {
+      clamav: clamavDefinitions ? {
+        state: known(clamavDefinitions.estado, definitionStates),
+        management: known(clamavDefinitions.gestao?.state, managers),
+        databaseVersion: /^\d{1,12}$/.test(clamavDefinitions.identificadorBase ?? "")
+          ? clamavDefinitions.identificadorBase : null,
+        lastSuccessAt: epoch(clamavDefinitions.ultimaBemSucedidaAtMs),
+        lastAttemptAt: epoch(clamavDefinitions.ultimaTentativaAtMs),
+        nextCheckAt: epoch(clamavDefinitions.proximaVerificacaoAtMs),
+      } : null,
+    },
     // O replay chega do mais antigo para o mais recente: os alertas são os
     // cinco MAIS RECENTES (antes eram os cinco mais antigos da janela).
     alerts: events.filter(({ type }) => alertTypes.has(type)).reverse().slice(0, 5).map((event) => ({

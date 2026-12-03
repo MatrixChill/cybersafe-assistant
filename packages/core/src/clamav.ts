@@ -1,7 +1,7 @@
 import { execFile, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { open, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { constants, existsSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import * as path from "node:path";
 import * as os from "node:os";
@@ -534,12 +534,13 @@ function clamavStatusFrom(
   if (dbBroken) {
     return {
       status: "degraded",
+      reason: "load-failed",
       detail: `ClamAV não conseguiu carregar a base de assinaturas: ${firstLineOf(stderr)}`,
     };
   }
   const timedOut = outcomes.some((f) => f.reason === "timeout");
   if (timedOut) {
-    return { status: "degraded", detail: "Um scan do ClamAV excedeu o tempo limite e foi terminado." };
+    return { status: "degraded", reason: "timeout", detail: "Um scan do ClamAV excedeu o tempo limite e foi terminado." };
   }
   // Um clamscan que sai sem conseguir identificar um ficheiro está a
   // contradizer-se a si próprio. Anunciar o motor como `active` enquanto a
@@ -550,6 +551,7 @@ function clamavStatusFrom(
   if (outcomes.some((f) => f.reason === "inconsistent-exit")) {
     return {
       status: "degraded",
+      reason: "exec-failed",
       detail: `O ClamAV devolveu uma saída inconsistente (código ${code ?? "desconhecido"}) sem identificar nenhum ficheiro.`,
     };
   }
@@ -559,6 +561,7 @@ function clamavStatusFrom(
   if (code === null) {
     return {
       status: "degraded",
+      reason: "exec-failed",
       detail: `O ClamAV terminou sem código de saída${firstLineOf(stderr) ? `: ${firstLineOf(stderr)}` : ""}.`,
     };
   }
@@ -2500,6 +2503,8 @@ export interface ClamavDbCandidate {
   signatureFiles: string[];
   /** mtime do ficheiro de assinaturas mais recente; 0 quando desconhecido. */
   newestMtimeMs: number;
+  /** Época no cabeçalho diário Linux; null quando não demonstrada e ausente no percurso legado. */
+  dailyPublishedAtMs?: number | null;
   error?: string;
 }
 
@@ -2553,6 +2558,7 @@ const DB_FILE_PATTERN = /\.(cvd|cld|cuv|cud|ndb|hdb|hsb|ldb|cdb|sdb|mdb|msb)$/i;
  * faz o motor ANALISAR, mas não é a cobertura de produção — é `degraded`.
  */
 const DB_ARCHIVE_PATTERN = /\.(cvd|cld|cuv|cud)$/i;
+const DAILY_ARCHIVE_PATTERN = /^daily\.(cvd|cld)$/i;
 
 /** Definições com mais de 7 dias estão mortas na prática (o ClamAV actualiza daily). */
 export const SIGNATURE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -2609,6 +2615,7 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
       available: false,
       health: {
         status: "degraded",
+        reason: "no-definitions",
         detail: "ClamAV instalado mas nenhum directório de base de assinaturas pôde ser resolvido",
       },
     };
@@ -2618,7 +2625,7 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
   if (!chosen) {
     return {
       available: false,
-      health: { status: "degraded", detail: "ClamAV instalado mas sem directório de base de assinaturas" },
+      health: { status: "degraded", reason: "no-definitions", detail: "ClamAV instalado mas sem directório de base de assinaturas" },
     };
   }
 
@@ -2627,6 +2634,7 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
       available: false,
       health: {
         status: "degraded",
+        reason: "definitions-unreadable",
         detail: `ClamAV instalado mas a base de assinaturas não é legível: ${chosen.dir} (${chosen.error ?? "permissões"})`,
       },
     };
@@ -2640,6 +2648,7 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
       available: false,
       health: {
         status: "degraded",
+        reason: "no-definitions",
         detail: `ClamAV instalado mas sem base de assinaturas — ${chosen.dir} ${because} (verificados: ${tried}); corre freshclam`,
       },
     };
@@ -2656,6 +2665,7 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
       available: false,
       health: {
         status: "degraded",
+        reason: "no-definitions",
         detail: `ClamAV instalado mas sem base de assinaturas — ${chosen.dir} não tem ficheiros .cvd/.cld (verificados: ${tried}); corre freshclam`,
       },
     };
@@ -2668,16 +2678,20 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
       available: true,
       health: {
         status: "degraded",
+        reason: "definitions-incomplete",
         detail: `ClamAV carrega ${count} assinatura(s) local(is) em ${chosen.dir}, sem base oficial (.cvd/.cld) — o motor analisa, a cobertura é limitada; corre freshclam`,
       },
     };
   }
-  if (chosen.newestMtimeMs > 0 && now - chosen.newestMtimeMs > maxAge) {
+  const linuxPublication = chosen.dailyPublishedAtMs !== undefined;
+  const freshness = linuxPublication ? chosen.dailyPublishedAtMs : chosen.newestMtimeMs;
+  if (typeof freshness === "number" && freshness > 0 && now - freshness > maxAge) {
     return {
-      available: false,
+      available: linuxPublication,
       health: {
         status: "degraded",
-        detail: `ClamAV com ${count} signature database file(s) em ${chosen.dir} mas as definições têm ${ageInDays(now - chosen.newestMtimeMs)} dia(s) — corra freshclam`,
+        reason: "definitions-stale",
+        detail: `ClamAV com ${count} signature database file(s) em ${chosen.dir} mas as definições têm ${ageInDays(now - freshness)} dia(s) — corra freshclam`,
       },
     };
   }
@@ -2686,17 +2700,30 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
   // freshclam interrompida deixa `main.cvd` e perde o `daily.cvd`. `archives>0`
   // com data fresca NÃO é cobertura — é a contagem de ficheiros a voltar a
   // passar por saúde. Sem diária falta quase toda a assinatura recente.
-  const temDiaria = chosen.signatureFiles.some((name) => /^(daily|nightly)[-.]/i.test(name));
+  const temDiaria = chosen.signatureFiles.some((name) =>
+    linuxPublication ? DAILY_ARCHIVE_PATTERN.test(name) : /^(daily|nightly)[-.]/i.test(name),
+  );
   if (!temDiaria) {
     return {
       available: true,
       health: {
         status: "degraded",
+        reason: "definitions-incomplete",
         detail: `ClamAV carrega ${count} assinatura(s) em ${chosen.dir}, mas falta a base diária (daily/nightly) — assinatura recente em falta até correr freshclam`,
       },
     };
   }
 
+  if (freshness === null) {
+    return {
+      available: true,
+      health: {
+        status: "degraded",
+        reason: "definitions-age-unknown",
+        detail: "Não foi possível determinar a data de publicação da base diária do ClamAV.",
+      },
+    };
+  }
   return {
     available: true,
     health: { status: "active", detail: `ClamAV binary available (${count} signature database file(s))` },
@@ -2991,15 +3018,19 @@ export function applyClamavLoadProof(
       health: {
         status: "unavailable",
         busy: true,
+        reason: "starting",
         detail: `A verificar o motor ClamAV — prova de carga adiada (${why}); ainda sem carga comprovada.`,
       },
     };
   }
   if (outcome.health.status !== "active" || !chosen) return outcome;
   if (clamavLoadConfirmed(proof)) return outcome;
+  const error = proof.error ?? "";
+  const reason = /vaga envenenada|morte não confirmada/i.test(error) ? "termination-unconfirmed"
+    : /^timeout/i.test(error) ? "timeout" : "load-failed";
   return {
     available: false,
-    health: { status: "degraded", detail: clamavLoadProofFailureDetail(chosen.dir, proof) },
+    health: { status: "degraded", reason, detail: clamavLoadProofFailureDetail(chosen.dir, proof) },
   };
 }
 
@@ -3066,6 +3097,34 @@ function firstLine(value: unknown): string {
  * Sonda um directório candidato. Nunca lança: qualquer falha de I/O vira um
  * estado (`missing`/`unreadable`) em vez de uma excepção.
  */
+async function dailyPublicationTime(dir: string, files: string[]): Promise<number | null> {
+  const dates: number[] = [];
+  for (const name of files.filter((file) => DAILY_ARCHIVE_PATTERN.test(file))) {
+    try {
+      const handle = await open(path.join(dir, name), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      try {
+        if (!(await handle.stat()).isFile()) return null;
+        const header = Buffer.alloc(512);
+        const { bytesRead } = await handle.read(header, 0, header.length, 0);
+        if (bytesRead !== header.length) return null;
+        const fields = header.toString("ascii").trimEnd().split(":");
+        // libclamav/cvd.c reads the publication epoch at index 8. This
+        // metadata is for diagnostic freshness, not signature validation.
+        const epoch = fields[8] ?? "";
+        if (fields[0] !== "ClamAV-VDB" || fields.length !== 9 || !/^\d+$/.test(epoch)) return null;
+        const ms = Number(epoch) * 1000;
+        if (!Number.isSafeInteger(ms) || ms <= 0 || ms > Date.now()) return null;
+        dates.push(ms);
+      } finally {
+        await handle.close();
+      }
+    } catch {
+      return null;
+    }
+  }
+  return dates.length > 0 ? Math.min(...dates) : null;
+}
+
 export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Promise<ClamavDbCandidate> {
   const base: ClamavDbCandidate = { dir, source, state: "missing", signatureFiles: [], newestMtimeMs: 0 };
   let entries;
@@ -3101,6 +3160,7 @@ export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Pro
     state: signatureFiles.length > 0 ? "ready" : "empty",
     signatureFiles,
     newestMtimeMs,
+    ...(process.platform === "linux" ? { dailyPublishedAtMs: await dailyPublicationTime(dir, signatureFiles) } : {}),
   };
 }
 
@@ -4302,8 +4362,9 @@ export class ClamavBridge {
       }
       for (const file of files.slice(outcomes.length)) outcomes.push({ file, verdict: "error", reason: "aborted" });
       const errorCount = outcomes.filter(f => f.verdict === "error").length;
+      const reason = outcomes.some((outcome) => outcome.reason === "timeout") ? "timeout" : undefined;
       const status: EngineSubsystemHealth = errorCount
-        ? { status: "degraded", detail: "ClamAV persistente: análise incompleta; aguarde a recuperação do motor." }
+        ? { status: "degraded", reason, detail: "ClamAV persistente: análise incompleta; aguarde a recuperação do motor." }
         : { ...(this._databaseHealth ?? this._health), detail: `${(this._databaseHealth ?? this._health).detail ?? "ClamAV"} · backend persistente clamd` };
       this._health = status;
       const timing = { backend: "clamd" as const, queueMs: admitted - started, executionMs: Date.now() - admitted };
@@ -4668,8 +4729,8 @@ export class ClamavBridge {
         const detail =
           "Análise não concluída: foi pedido o fim do ClamAV mas a terminação não foi confirmada. " +
           "O motor fica indisponível até haver prova de morte, para não arrancar um segundo clamscan.";
-        this._health = { status: "unavailable", detail };
-        return { ...batch, status: { status: "unavailable", detail } };
+        this._health = { status: "unavailable", reason: "termination-unconfirmed", detail };
+        return { ...batch, status: this._health };
       }
       return batch;
     } finally {
