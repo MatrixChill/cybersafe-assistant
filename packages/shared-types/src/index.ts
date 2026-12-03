@@ -2814,3 +2814,39 @@ export interface OptimizationPreferences {
   profile: OptimizationProfile;
   history: OptimizationProfileChange[];
 }
+
+/** Old files in the user's temp folder that the optimizer would move to the Recycle Bin. */
+export interface TempCleanupPlan {
+  id: string;
+  root: string;
+  createdAt: string;
+  minAgeDays: number;
+  eligibleFiles: number;
+  eligibleBytes: number;
+  recentFilesKept: number;
+  unreadableEntries: number;
+  truncated: boolean;
+}
+
+export interface TempCleanupResult {
+  planId: string;
+  finishedAt: string;
+  movedFiles: number;
+  movedBytes: number;
+  /** Files that changed, vanished or turned into links after the plan was made. */
+  changedSkipped: number;
+  /** Files the system refused to move, usually because they are in use. */
+  failed: number;
+}
+
+export interface OptimizationActionRecord {
+  id: string;
+  action: "temp-cleanup";
+  at: string;
+  problem: string;
+  change: string;
+  justification: string;
+  before: { files: number; bytes: number };
+  after: { files: number; bytes: number; skipped: number; failed: number };
+  reversible: "recycle-bin";
+}

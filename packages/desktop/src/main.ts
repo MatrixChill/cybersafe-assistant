@@ -72,6 +72,7 @@ import {
 } from "./dev-windows-readonly-boundary.js";
 import type { OptimizationPreferences, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
+import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /**
@@ -1538,6 +1539,23 @@ function registerIpc(
   };
   handle("app:optimization-set", (_event, profile: unknown) => updateOptimization(profile, false));
   handle("app:optimization-undo", () => updateOptimization(undefined, true));
+  // Temp cleanup: main owns the plan; the renderer only confirms it by id.
+  const actionHistoryFile = () => path.join(app.getPath("userData"), "optimization-actions.json");
+  let pendingTempPlan: InternalPlan | null = null;
+  handle("app:optimization-temp-plan", async () => {
+    pendingTempPlan = await planTempCleanup(app.getPath("temp"));
+    return publicPlan(pendingTempPlan);
+  });
+  handle("app:optimization-temp-clean", async (_event, planId: unknown) => {
+    const plan = pendingTempPlan;
+    if (!plan || typeof planId !== "string" || plan.id !== planId) throw new Error("A análise expirou. Analise de novo antes de limpar.");
+    if (Date.now() - Date.parse(plan.createdAt) > 10 * 60_000) { pendingTempPlan = null; throw new Error("A análise expirou. Analise de novo antes de limpar."); }
+    pendingTempPlan = null;
+    const result = await executeTempCleanup(plan, (file) => shell.trashItem(file));
+    appendActionHistory(actionHistoryFile(), actionRecord(plan, result));
+    return result;
+  });
+  handle("app:optimization-actions", () => readActionHistory(actionHistoryFile()));
   const editionRuntime = () => ({ platform: process.platform, packaged: app.isPackaged, resourcesPath: process.resourcesPath });
   handle("app:account-policy", () => resolveAccountPolicy(editionRuntime()));
   registerAiCredentialsIpc(handle, currentAiStore, async (store) => {

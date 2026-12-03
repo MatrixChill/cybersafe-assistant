@@ -224,6 +224,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
     get: () => invoke("app:optimization-get"),
     set: (profile: unknown) => invoke("app:optimization-set", profile),
     undo: () => invoke("app:optimization-undo"),
+    planTempCleanup: () => invoke("app:optimization-temp-plan"),
+    cleanTemp: (planId: unknown) => invoke("app:optimization-temp-clean", planId),
+    actions: () => invoke("app:optimization-actions"),
   },
   reputation: {
     status: () => invoke("reputation:status"),

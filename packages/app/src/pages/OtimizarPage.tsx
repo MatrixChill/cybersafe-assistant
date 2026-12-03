@@ -17,6 +17,7 @@ import {
 } from "@/lib/protectionHealth"
 import ProtectionDetails from "@/components/ProtectionDetails"
 import SmartOptimizationPanel from "@/components/SmartOptimizationPanel"
+import TempCleanupPanel from "@/components/TempCleanupPanel"
 import type { hardwarePollingPolicy } from "@/lib/smartOptimization"
 import { formatGb } from "@/lib/diskDisplay"
 import { cpuUsageDisplay } from "@/lib/cpuUsage"
@@ -497,6 +498,8 @@ export default function OtimizarPage({
       {hardwarePolling && onOptimizationChange && (
         <SmartOptimizationPanel settings={optimization ?? null} polling={hardwarePolling} onChange={onOptimizationChange} />
       )}
+
+      <TempCleanupPanel />
 
       {/* ═══ RESUMO — três medidas REAIS, lado a lado ═══
           Todas as que aqui estão são leituras: o motor de proteção (a fonte
