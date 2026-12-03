@@ -75,6 +75,7 @@ import { changeOptimizationPreference, optimizationPreference } from "./optimiza
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
 import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
+import { hiddenReleaseDelayMs, shouldReleaseHiddenWindow } from "./window-release.js";
 import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
@@ -439,6 +440,10 @@ function createWindow() {
       mainWindow?.hide();
     }
   });
+  // The window-test sandbox evaluates createWindow alone; the release helpers exist in the real process.
+  const win = mainWindow;
+  win.on("hide", () => { if (typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win); });
+  win.on("show", () => { if (typeof cancelHiddenRelease === "function") cancelHiddenRelease(); });
 
   // Um renderer morto deixava uma página em branco que nunca mais se pintava:
   // a janela ficava "branca" de forma permanente, sem forma de a recuperar.
@@ -1235,6 +1240,28 @@ function prepareMainWindow(): BrowserWindow | null {
   const win = mainWindow;
   if (!win || win.isDestroyed()) return null;
   return win;
+}
+
+let hiddenReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+function cancelHiddenRelease(): void {
+  if (hiddenReleaseTimer) clearTimeout(hiddenReleaseTimer);
+  hiddenReleaseTimer = null;
+}
+/** A hidden window keeps its renderer and GPU surfaces; after a while it is destroyed and recreated on demand. */
+function scheduleHiddenRelease(win: BrowserWindow): void {
+  cancelHiddenRelease();
+  const delayMs = hiddenReleaseDelayMs(controllerState?.level);
+  hiddenReleaseTimer = setTimeout(() => {
+    hiddenReleaseTimer = null;
+    if (win.isDestroyed() || mainWindow !== win) return;
+    if (!shouldReleaseHiddenWindow({ visible: win.isVisible(), quitting: isQuitting, awaitingRenderer: exitConfirmResolve !== null })) return;
+    logExitEvent("window-released", { delayMs, level: controllerState?.level ?? null });
+    initialWindowPresentation?.dispose();
+    initialWindowPresentation = null;
+    mainWindow = null;
+    win.destroy();
+  }, delayMs);
+  hiddenReleaseTimer.unref?.();
 }
 
 /** Traz a janela para a frente (restaura se minimizada, mostra se escondida). */
@@ -2263,6 +2290,10 @@ if (!gotTheLock) {
     requestMainWindowForeground();
   });
 
+  // The window is released while hidden (window-release.ts); CyberSafe stays in the tray.
+  app.on("window-all-closed", () => {
+    if (isQuitting) app.quit();
+  });
   app.whenReady().then(async () => {
     logStartup("electron-ready", { pid: process.pid, port: perfil.apiPort });
     loadPreferences();
