@@ -1,5 +1,6 @@
 import { lstat } from "node:fs/promises";
 import { isAbsolute } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { ServiceClient } from "./service-client";
 import { projectNigorStatus, projectNigorProcesses } from "./nigor-status";
 
@@ -73,9 +74,15 @@ export async function startNigorScheduledScan(
     throw new Error("É necessário consentimento e um tipo de análise agendada válido.");
   }
   return withClient(pipeName, token, async (client) => {
-    const result = await client.request("scan.start", { type, scheduled: true });
-    return { version: 1, accepted: result.success === true, scanId: result.id };
-  });
+    const deadline = performance.now() + 45_000;
+    while (performance.now() < deadline) {
+      const result = await client.request("scan.start", { type, scheduled: true });
+      if (result.success && result.id) return { version: 1, accepted: true, scanId: result.id };
+      if (!result.deferred) throw new Error("Análise agendada recusada pelo serviço.");
+      await delay(750);
+    }
+    return { version: 1, accepted: false, reason: "readiness-deadline" };
+  }, 50_000);
 }
 
 export async function inspectNigorExecutable(
@@ -115,6 +122,7 @@ if (process.env.CYBERSAFE_NIGOR_STATUS === "1") {
         if ("launchAuthorised" in snapshot) {
           process.exitCode = snapshot.verdict === "no-indicator" ? 0 : snapshot.verdict === "threat" ? 1 : 2;
         }
+        if ("accepted" in snapshot && snapshot.accepted === false) process.exitCode = 1;
       },
       () => { console.error("Não foi possível concluir a operação CyberSafe. Consulte o estado antes de repetir."); process.exitCode = inspection ? 3 : 1; },
     );

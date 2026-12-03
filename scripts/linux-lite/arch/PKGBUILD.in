@@ -1,13 +1,13 @@
 # Generated recipe inputs are filled by prepare-recipe.sh from a Git commit.
 pkgname=cybersafe-assistant-linux-lite
 pkgver=@VERSION@
-pkgrel=6
+pkgrel=7
 pkgdesc='Academic desktop security and diagnostics for Linux (experimental)'
 _edition=@EDITION@
 conflicts=('cybersafe-assistant-nigor')
 if [[ $_edition == nigor ]]; then
   pkgname=cybersafe-assistant-nigor
-  pkgrel=3
+  pkgrel=4
   pkgdesc='CyberSafe Assistant Nigor OS Edition with optional account (experimental)'
   conflicts=('cybersafe-assistant-linux-lite')
 fi

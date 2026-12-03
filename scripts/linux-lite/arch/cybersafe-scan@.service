@@ -6,5 +6,5 @@ After=cybersafe-linux.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/cybersafe-nigor-status scheduled-scan --consent %i
-TimeoutStartSec=20
+TimeoutStartSec=60
 NoNewPrivileges=yes

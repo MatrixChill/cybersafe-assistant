@@ -5534,7 +5534,7 @@ if (processInfo.path) {
     method: keyof ServiceCommandMap,
     payload: ServiceCommandMap[keyof ServiceCommandMap],
   ): Promise<any> {
-    await this.gateMethodDuringStartup(method as string);
+    if (method !== "scan.start") await this.gateMethodDuringStartup(method as string);
     // Durante o shutdown deixamos de aceitar trabalho novo (scans, updates,
     // ligar proteção). O pedido de shutdown em si continua a ser atendido.
     if (this.isShuttingDown && SHUTDOWN_BLOCKED_METHODS.has(method as string)) {
@@ -5708,6 +5708,17 @@ if (processInfo.path) {
         if (scheduled !== undefined && (scheduled !== true || process.platform !== "linux" ||
           targetPath !== undefined || (type !== "quick" && type !== "full"))) {
           throw new Error("O agendamento Linux só admite análises rápidas ou completas no destino predefinido.");
+        }
+        if (scheduled && this.startupStateValue === "starting") {
+          return { id: "", success: false, deferred: "service-starting" };
+        }
+        await this.gateMethodDuringStartup(method);
+        if (this.isShuttingDown) throw new Error("Serviço a encerrar. A análise não foi iniciada.");
+        if (scheduled && this.clamav.health.reason === "starting") {
+          return { id: "", success: false, deferred: "clamav-starting" };
+        }
+        if (scheduled && this.updater.operationInProgress) {
+          return { id: "", success: false, deferred: "definitions-updating" };
         }
         const id = await this.scanManager.startScan(type, targetPath, scheduled ? { scheduled } : undefined);
         if (!id) {

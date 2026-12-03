@@ -1265,7 +1265,12 @@ export interface ServiceResponseMap {
   "pcstate.get": PcState;
   "exclusions.get": ExclusionConfig;
   "exclusions.update": { success: boolean; error?: string };
-  "scan.start": { id: string; success: boolean; error?: string };
+  "scan.start": {
+    id: string;
+    success: boolean;
+    error?: string;
+    deferred?: "service-starting" | "clamav-starting" | "definitions-updating";
+  };
   "scan.getActive": ScanState | null;
   "update.acquireScanLease": {token:string|null};
   "update.renewScanLease": {ok:boolean};
