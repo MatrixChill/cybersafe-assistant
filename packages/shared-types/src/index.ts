@@ -2851,7 +2851,7 @@ export interface TempCleanupRecord {
   reversible: "recycle-bin";
 }
 
-export type StartupSource = "user-run" | "user-folder" | "machine-run" | "machine-run32" | "machine-folder";
+export type StartupSource = "user-run" | "user-folder" | "machine-run" | "machine-run32" | "machine-folder" | "xdg-user" | "xdg-system";
 
 export interface StartupApp {
   /** `${source}:${name}` — stable while the entry exists. */

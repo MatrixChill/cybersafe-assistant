@@ -73,6 +73,7 @@ import {
 import type { OptimizationPreferences, OptimizationRunReport, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
+import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
@@ -1575,11 +1576,14 @@ function registerIpc(
   const batteryState = (): boolean | null => {
     try { return powerMonitor.isOnBatteryPower(); } catch { return null; }
   };
-  handle("app:optimization-power-get", (_event, cpuTempC: unknown) => (process.platform === "win32" ? readPowerPlans(batteryState(), undefined, plausibleTemp(cpuTempC)) : null));
+  const readPowerAny = (cpuTempC: number | null = null) => (process.platform === "win32" ? readPowerPlans(batteryState(), undefined, cpuTempC) : process.platform === "linux" ? readLinuxPower(batteryState()) : Promise.resolve(null));
+  const setPowerAny = (guid: unknown) => (process.platform === "win32" ? setPowerPlan(guid) : setLinuxPower(guid));
+  handle("app:optimization-power-get", (_event, cpuTempC: unknown) => readPowerAny(plausibleTemp(cpuTempC)));
   handle("app:optimization-power-set", async (_event, guid: unknown) => {
-    if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");
-    const before = await readPowerPlans(batteryState());
-    const result = await setPowerPlan(guid);
+    if (process.platform !== "win32" && process.platform !== "linux") throw new Error("Não disponível neste sistema.");
+    const before = await readPowerAny();
+    if (!before) throw new Error("Os perfis de energia não estão disponíveis neste sistema.");
+    const result = await setPowerAny(guid);
     if (result.previousGuid !== result.activeGuid) {
       const name = (g: string | null) => before.plans.find((p) => p.guid === g)?.name ?? null;
       appendActionHistory(actionHistoryFile(), {
@@ -1591,7 +1595,7 @@ function registerIpc(
         reversible: "previous-plan",
       });
     }
-    return { ...(await readPowerPlans(batteryState())), previousGuid: result.previousGuid };
+    return { ...(await readPowerAny()), previousGuid: result.previousGuid };
   });
   // Smart Optimization: "Otimizar agora" and automatic mode. Decisions are made here, from the saved policy.
   const autoStateFile = () => path.join(app.getPath("userData"), "optimization-auto.json");
@@ -1608,11 +1612,11 @@ function registerIpc(
           appendActionHistory(actionHistoryFile(), actionRecord(plan, result));
           return result;
         },
-        readPower: async () => (process.platform === "win32" ? readPowerPlans(batteryState()) : null),
+        readPower: () => readPowerAny(),
         setPower: async (guid) => {
-          const before = await readPowerPlans(batteryState());
-          const result = await setPowerPlan(guid);
-          const name = (g: string | null) => before.plans.find((p) => p.guid === g)?.name ?? null;
+          const before = await readPowerAny();
+          const result = await setPowerAny(guid);
+          const name = (g: string | null) => before?.plans.find((p) => p.guid === g)?.name ?? null;
           if (result.previousGuid !== result.activeGuid) {
             appendActionHistory(actionHistoryFile(), {
               id: `${Date.now()}-power`, action: "power-plan", at: new Date().toISOString(),
@@ -1648,11 +1652,11 @@ function registerIpc(
     void runAuto(trigger).catch((err) => console.warn("[optimization] automatic run failed:", err));
   };
   optimizationAutoTick = autoTick;
-  handle("app:optimization-startup-list", () => (process.platform === "win32" ? listStartupApps() : []));
+  handle("app:optimization-startup-list", () => (process.platform === "win32" ? listStartupApps() : process.platform === "linux" ? listXdgAutostart() : []));
   handle("app:optimization-startup-set", async (_event, id: unknown, enable: unknown) => {
-    if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");
+    if (process.platform !== "win32" && process.platform !== "linux") throw new Error("Não disponível neste sistema.");
     if (typeof enable !== "boolean") throw new Error("Pedido inválido.");
-    const { before, after } = await setStartupEnabled(id, enable);
+    const { before, after } = process.platform === "win32" ? await setStartupEnabled(id, enable) : setXdgAutostart(id, enable);
     if (before.enabled !== after.enabled) {
       appendActionHistory(actionHistoryFile(), {
         id: `${Date.now()}-${after.id}`,

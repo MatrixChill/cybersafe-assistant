@@ -19,7 +19,7 @@ Ver a última linha «Em implementação» da tabela; se não houver, a primeira
 | 3 | Programas de arranque (StartupApproved) | Windows | Testado | `f58e01d` | leitura real: 16 entradas, 331 ms | Alternância real só em VM |
 | 4 | Planos de energia (powercfg, GUID, repor, aviso de temperatura ≥ 90 °C) | Windows | Testado | `977c1b7` + ver registo | leitura real: 6 planos, 76 ms | Mudança real só em VM |
 | 5 | Diagnóstico de processos, memória e disco (só leitura) | Windows/Linux | Testado | ver registo | `optimization-engine.test.ts` (4); app 3091, desktop 735 | Validar na app instalada |
-| 6 | Adaptador Linux/NigorOS (temporários, autostart XDG, perfis de energia `powerprofilesctl`) | Linux | Pendente | — | — | — |
+| 6 | Adaptador Linux/NigorOS (temporários, autostart XDG, perfis de energia `powerprofilesctl`) | Linux | Testado | ver registo | `linux-optimize.ts`; 11 testes; /tmp só ficheiros do próprio uid; ficheiros de sistema nunca editados (cópia do utilizador com `Hidden=true`, marcada e removida ao reativar) | Execução real pendente: WSL de laboratório sem Node nem power-profiles-daemon; validar em NigorOS/Arch real |
 | 7 | Motor central «Analisar / Otimizar agora / Automático» | Todas | Testado | ver registo | `auto-optimize.ts` no main: política validada (3 booleanos), temporários ≤ 1×/dia só com PC parado ≥ 5 min, plano Equilibrado em bateria e reposição na corrente (respeita mudança manual), histórico de 30 execuções; desativado na fronteira só-leitura; 10 testes | Validar na app instalada; execução real só em VM |
 | 8 | Perfis completos + controlador de recursos (concorrência, lotes, histerese) | Todas | Pendente | — | — | Exige ligação ao serviço/scanner |
 | 9 | Consumo do próprio CyberSafe (auditoria) | Todas | Pendente | — | — | — |
@@ -53,3 +53,4 @@ Ver a última linha «Em implementação» da tabela; se não houver, a primeira
 - 2026-12-03: commits `454a3b9`, `410be4a`, `f58e01d`, `977c1b7` na branch de integração; tracker criado.
 - 2026-12-03: motor de análise (`optimizationEngine.ts`) + painel «Analisar o computador» + aviso de plano com CPU quente.
 - 2026-12-03: «Otimizar agora» + modo automático decididos no main (`auto-optimize.ts`), canais `optimization-policy-get/-set/-run/-runs`, painel `OptimizeNowPanel`.
+- 2026-12-03: adaptador Linux (XDG autostart, power-profiles-daemon, /tmp por uid) ligado aos mesmos canais e ao modo automático.

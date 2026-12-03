@@ -55,7 +55,7 @@ export default function PowerPlanPanel({ hardware }: { hardware?: HardwareSnapsh
       <div>
         <h2 id="power-plan-title" className="text-base font-semibold text-foreground">Plano de energia</h2>
         <p className="row-meta mt-1">
-          Muda o plano do Windows com a ferramenta oficial (powercfg). O CyberSafe não altera as definições dentro de cada plano
+          Muda o plano com a ferramenta oficial do sistema (powercfg no Windows, powerprofilesctl no Linux). O CyberSafe não altera as definições dentro de cada plano
           {state?.onBattery === null ? " e este computador não indica se está a usar bateria." : "."}
         </p>
       </div>

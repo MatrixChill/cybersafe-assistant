@@ -7,6 +7,8 @@ const sourceLabel: Record<StartupApp["source"], string> = {
   "machine-run": "Todo o computador",
   "machine-run32": "Todo o computador (32 bits)",
   "machine-folder": "Pasta Arranque de todos",
+  "xdg-user": "Arranque automático da tua conta",
+  "xdg-system": "Arranque automático do sistema (desativado só na tua conta)",
 };
 
 export default function StartupAppsPanel() {
@@ -30,7 +32,7 @@ export default function StartupAppsPanel() {
     try {
       const updated = await bridge.setStartupEnabled(app.id, !app.enabled);
       setApps((list) => list?.map((a) => (a.id === updated.id ? updated : a)) ?? null);
-      setMessage(updated.enabled ? `${updated.name} volta a iniciar com o Windows.` : `${updated.name} deixa de iniciar com o Windows. Podes reativá-lo aqui.`);
+      setMessage(updated.enabled ? `${updated.name} volta a iniciar com a sessão.` : `${updated.name} deixa de iniciar com a sessão. Podes reativá-lo aqui.`);
     } catch (e) {
       setMessage(e instanceof Error && e.message ? e.message : "A alteração falhou.");
       void load();

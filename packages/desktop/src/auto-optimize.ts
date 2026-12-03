@@ -43,7 +43,7 @@ export interface AutoState {
 
 export const EMPTY_STATE: AutoState = { policy: DEFAULT_POLICY, lastTempCleanupAt: null, batterySwitch: null, runs: [] };
 const RUN_LIMIT = 30;
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const GUID = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|power-saver|balanced|performance)$/;
 
 export function readAutoState(file: string): AutoState {
   try {
@@ -122,8 +122,8 @@ export async function runOptimization(state: AutoState, trigger: Trigger, deps: 
   }
 
   // 2. Power plan on battery (Windows only)
-  if (deps.platform !== "win32") {
-    if (trigger === "manual" && policy.powerOnBattery) steps.push({ action: "power-battery", status: "skipped", detail: "Planos de energia geridos assim só no Windows." });
+  if (deps.platform !== "win32" && deps.platform !== "linux") {
+    if (trigger === "manual" && policy.powerOnBattery) steps.push({ action: "power-battery", status: "skipped", detail: "Planos de energia não suportados neste sistema." });
   } else if (!policy.powerOnBattery) {
     if (trigger === "manual") steps.push({ action: "power-battery", status: "skipped", detail: "Não autorizado nas definições de otimização." });
   } else {
@@ -132,7 +132,7 @@ export async function runOptimization(state: AutoState, trigger: Trigger, deps: 
       const active = power?.plans.find((p) => p.guid === power.activeGuid) ?? null;
       const balanced = power?.plans.find((p) => p.kind === "balanced") ?? null;
       if (!power || !active) {
-        steps.push({ action: "power-battery", status: "skipped", detail: "Não foi possível ler o plano ativo." });
+        steps.push({ action: "power-battery", status: "skipped", detail: deps.platform === "linux" ? "power-profiles-daemon não está disponível." : "Não foi possível ler o plano ativo." });
       } else if (power.onBattery === true && power.recommendation?.reason === "on-battery-high-performance" && balanced) {
         const r = await deps.setPower(balanced.guid);
         next = { ...next, batterySwitch: { previousGuid: active.guid, setGuid: r.activeGuid, at: deps.now().toISOString() } };

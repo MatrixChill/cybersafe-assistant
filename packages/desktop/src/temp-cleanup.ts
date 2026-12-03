@@ -18,11 +18,17 @@ const HISTORY_LIMIT = 50;
 export interface TempFile { path: string; size: number; mtimeMs: number }
 export interface InternalPlan extends TempCleanupPlan { files: TempFile[] }
 
-type Stat = Pick<fs.Stats, "isFile" | "isDirectory" | "isSymbolicLink" | "size" | "mtimeMs">;
+type Stat = Pick<fs.Stats, "isFile" | "isDirectory" | "isSymbolicLink" | "size" | "mtimeMs"> & { uid?: number };
 type Lstat = (p: string) => Stat | Promise<Stat>;
 type Readdir = (p: string) => string[] | Promise<string[]>;
 
-export interface PlanDeps { lstat?: Lstat; readdir?: Readdir; now?: number; minAgeMs?: number; maxFiles?: number }
+export interface PlanDeps {
+  lstat?: Lstat; readdir?: Readdir; now?: number; minAgeMs?: number; maxFiles?: number;
+  /** On Linux/macOS the temp folder (/tmp) is shared: only files owned by this uid are eligible. */
+  ownerUid?: number | null;
+}
+
+const currentUid = (): number | null => (typeof process.getuid === "function" ? process.getuid() : null);
 
 function inside(root: string, candidate: string): boolean {
   const rel = path.relative(root, candidate);
@@ -36,6 +42,8 @@ export async function planTempCleanup(root: string, deps: PlanDeps = {}): Promis
   const now = deps.now ?? Date.now();
   const cutoff = now - (deps.minAgeMs ?? TEMP_MIN_AGE_MS);
   const maxFiles = deps.maxFiles ?? MAX_FILES;
+  // Injected stats (tests) carry no uid unless they say so.
+  const ownerUid = deps.ownerUid !== undefined ? deps.ownerUid : deps.lstat ? null : currentUid();
   const base = path.resolve(root);
   const files: TempFile[] = [];
   let visited = 0;
@@ -55,6 +63,7 @@ export async function planTempCleanup(root: string, deps: PlanDeps = {}): Promis
       // Links and junctions can point outside the temp folder: never follow them.
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) { stack.push(full); continue; }
+      if (ownerUid !== null && st.uid !== ownerUid) continue; // never another user's or the system's files
       if (!st.isFile()) continue;
       if (st.mtimeMs > cutoff) { recentFiles += 1; continue; }
       if (files.length >= maxFiles) { truncated = true; continue; }
@@ -84,16 +93,17 @@ export function publicPlan(plan: InternalPlan): TempCleanupPlan {
 export async function executeTempCleanup(
   plan: InternalPlan,
   trash: (p: string) => Promise<void>,
-  deps: { lstat?: Lstat; now?: number } = {},
+  deps: { lstat?: Lstat; now?: number; ownerUid?: number | null } = {},
 ): Promise<TempCleanupResult> {
   const lstat: Lstat = deps.lstat ?? ((p) => fs.promises.lstat(p));
+  const ownerUid = deps.ownerUid !== undefined ? deps.ownerUid : deps.lstat ? null : currentUid();
   let movedFiles = 0, movedBytes = 0, changedSkipped = 0, failed = 0;
   for (const file of plan.files) {
     // Re-check right before acting: the file must still be the same old regular file inside the root.
     if (!inside(plan.root, path.resolve(file.path))) { changedSkipped += 1; continue; }
     let st;
     try { st = await lstat(file.path); } catch { changedSkipped += 1; continue; }
-    if (st.isSymbolicLink() || !st.isFile() || st.mtimeMs !== file.mtimeMs || st.size !== file.size) {
+    if (st.isSymbolicLink() || !st.isFile() || st.mtimeMs !== file.mtimeMs || st.size !== file.size || (ownerUid !== null && st.uid !== ownerUid)) {
       changedSkipped += 1;
       continue;
     }

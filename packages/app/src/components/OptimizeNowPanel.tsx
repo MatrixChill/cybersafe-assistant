@@ -80,7 +80,7 @@ export default function OptimizeNowPanel() {
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">
             <input type="checkbox" checked={policy.powerOnBattery} onChange={(e) => void toggle("powerOnBattery", e.target.checked)} />
-            <span>Em bateria, trocar um plano de alto desempenho por Equilibrado e repor o anterior na corrente (Windows)</span>
+            <span>Em bateria, trocar um plano de alto desempenho por Equilibrado e repor o anterior na corrente (Windows; Linux com power-profiles-daemon)</span>
           </label>
           <label className="flex items-start gap-2 text-sm text-foreground">
             <input type="checkbox" checked={policy.automatic} disabled={!!nothingAuthorised && !policy.automatic} onChange={(e) => void toggle("automatic", e.target.checked)} />
