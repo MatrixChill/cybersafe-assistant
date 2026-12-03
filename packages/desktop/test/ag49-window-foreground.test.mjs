@@ -30,6 +30,7 @@ function fixture({hidden=false,synchronousReady=false}={}) {
   installNavigationPolicy,pathToFileURL,
   BrowserWindow:Window,preferences:{},path,__dirname:"C:/fixture",process:{platform:"win32"},os:{release:()=>"10.0.22631"},
   app:{isPackaged:true,isReady:()=>false},console:{log(){},error(){},warn(){}},logExitEvent(){},
+  pendingRelease:null,scheduleHiddenRelease(win){ctx.pendingRelease=win},cancelHiddenRelease(){ctx.pendingRelease=null},
   resolveWindowMaterial:()=>({options:{},reason:"fixture"}),resolveWindowIconPath:()=>"",titleBarOverlayWindowOptions:()=>({}),
   setTimeout:fn=>{const id=++serial;timers.set(id,fn);return id},clearTimeout:id=>timers.delete(id)};
  ctx.trayDouble=()=>{throw new Error("native double-click not wired")};
@@ -49,6 +50,21 @@ test("missing ready-to-show cannot strand an explicit launch indefinitely",()=>{
 test("listeners precede loadFile, including a renderer that signals synchronously",()=>{const f=fixture({synchronousReady:true});f.create();assert.deepEqual(f.calls,["show","focus"]);f.flush();assert.equal(f.calls.length,2)});
 test("did-finish-load is a one-shot reveal fallback; reload does not steal focus",()=>{const f=fixture();f.create();f.windows[0].webContents.emit("did-finish-load");assert.deepEqual(f.calls,["show","focus"]);f.windows[0].webContents.emit("did-finish-load");f.flush();assert.equal(f.calls.length,2)});
 test("hidden autostart stays hidden, even if a later hidden launch arrives",()=>{const f=fixture({hidden:true});f.create();f.windows[0].emit("ready-to-show");f.windows[0].webContents.emit("did-finish-load");f.flush();f.ctx.second({},["cybersafe.exe","--hidden"]);assert.deepEqual(f.calls,[])});
+
+test("hidden autostart schedules release without a hide event and reopening cancels it", () => {
+  const f = fixture({ hidden: true });
+  f.create();
+  assert.equal(f.ctx.pendingRelease, f.windows[0]);
+  f.ctx.second({}, ["cybersafe.exe"]);
+  assert.equal(f.ctx.pendingRelease, null);
+});
+
+test("a foreground request overrides hidden autostart without scheduling release", () => {
+  const f = fixture({ hidden: true });
+  f.ctx.second({}, ["cybersafe.exe"]);
+  f.create();
+  assert.equal(f.ctx.pendingRelease, null);
+});
 test("explicit second instance restores and focuses the same existing window",()=>{const f=fixture({hidden:true});f.create();f.windows[0].minimized=true;f.ctx.second({},["cybersafe.exe"]);assert.deepEqual(f.calls,["restore","show","focus"]);assert.equal(f.windows.length,1)});
 test("second instance before window creation preserves explicit open intent",()=>{const f=fixture({hidden:true});f.ctx.second({},["cybersafe.exe"]);f.create();f.windows[0].emit("ready-to-show");assert.deepEqual(f.calls,["show","focus"]);assert.equal(f.windows.length,1)});
 test("user close/tray or minimization before first frame cancels delayed auto-reveal",()=>{for(const event of ["close","minimize"]){const f=fixture();f.create();f.windows[0].emit(event,{preventDefault(){}});f.windows[0].emit("ready-to-show");f.flush();assert.equal(f.calls.includes("show"),false,event)}});

@@ -409,8 +409,9 @@ function createWindow() {
   );
 
   initialWindowPresentation?.dispose();
+  const startsHidden = launchHidden && !pendingForegroundRequest;
   initialWindowPresentation = installInitialWindowReveal(mainWindow, {
-    hidden: launchHidden && !pendingForegroundRequest,
+    hidden: startsHidden,
     isQuitting: () => isQuitting,
   });
   pendingForegroundRequest = false;
@@ -444,6 +445,8 @@ function createWindow() {
   const win = mainWindow;
   win.on("hide", () => { if (typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win); });
   win.on("show", () => { if (typeof cancelHiddenRelease === "function") cancelHiddenRelease(); });
+  // A window created hidden never emits `hide` on startup.
+  if (startsHidden && typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win);
 
   // Um renderer morto deixava uma página em branco que nunca mais se pintava:
   // a janela ficava "branca" de forma permanente, sem forma de a recuperar.

@@ -2,7 +2,7 @@
 
 ## 0.2.5-rc.3 — candidata Windows em preparação
 
-- A janela escondida pode ser libertada depois de um período de inatividade. O serviço de proteção continua disponível e a janela volta a abrir pelo ícone da área de notificações.
+- A janela escondida pode ser libertada depois de um período de inatividade, incluindo no arranque automático em segundo plano. O serviço de proteção continua disponível e a janela volta a abrir pelo ícone da área de notificações.
 - Em Linux, o controlador de recursos usa o limite de memória do processo quando é inferior à memória física. O painel apresenta os dois valores separadamente.
 - O aviso de pouco espaço ignora volumes com capacidade total inferior a 4 GB, incluindo pequenas partições de sistema.
 - O empacotamento Linux aceita o layout do electron-builder 26 e usa os prebuilds N-API do better-sqlite3.
