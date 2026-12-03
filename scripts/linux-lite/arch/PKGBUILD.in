@@ -37,6 +37,9 @@ sha256sums=('@SHA256@')
 build() {
   cd "$srcdir/cybersafe"
   npm ci
+  # The lockfile may have been produced on Windows. Provision the pinned
+  # esbuild binary for tsx tests using the same lifecycle as Linux CI.
+  node node_modules/esbuild/install.js
   # npm 12 can suppress dependency lifecycle scripts.
   if [[ ! -x node_modules/electron/dist/electron ]]; then
     node node_modules/electron/install.js
