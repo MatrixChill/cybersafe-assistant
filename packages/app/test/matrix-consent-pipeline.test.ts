@@ -1517,7 +1517,8 @@ describe("fluxo completo: diagnóstico local primeiro, IA opt-in", () => {
     assert.equal(m.estado().bloqueado, true, "sem listener não há reabertura implícita");
   });
 
-  test("oferta B: POST só quando escolhida e o grant cobre um PID novo sem caixa por PID", async () => {
+  test("oferta B: POST só quando escolhida e o grant cobre um PID novo sem caixa por PID", async (t) => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-23T12:00:00.000Z") });
     const m = await montarFluxo();
     await m.render({ explainRequest: PEDIDO_A, explicacaoPendente: pendente(), processConsent: false });
     assert.equal(m.estado().fetches.length, 0, "sem escolha, nada sai");

@@ -172,7 +172,8 @@ test("C6 — 403 do contrato são todos recusados com mensagem própria", () => 
   assert.equal(codigoDeConsentimentoRecusado("process_consent_missing"), false);
 });
 
-test("C7 — GET/POST/DELETE usam auth, corpo exacto e DELETE sem body", async () => {
+test("C7 — GET/POST/DELETE usam auth, corpo exacto e DELETE sem body", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: AGORA });
   const chamadas: Array<{ url: string; init: RequestInit }> = [];
   const fake = (body: unknown, ok = true) => (async (url: string, init?: RequestInit) => {
     chamadas.push({ url, init: init ?? {} });
@@ -291,7 +292,8 @@ test("C11 — decisão falha fechada em conta, instalação, provider, âmbito e
   assert.equal(decidirConsentimentoDeEnvio(ESTADO_PERSISTENTE, "uma-vez", null, AGORA).ok, false);
 });
 
-test("C12 — com fetch mockado, GET real alimenta a decisão persistente e a uma-vez", async () => {
+test("C12 — com fetch mockado, GET real alimenta a decisão persistente e a uma-vez", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: AGORA });
   const chamadas: string[] = [];
   const fake = (async (url: string, init?: RequestInit) => {
     chamadas.push(`${init?.method ?? "GET"} ${url}`);
