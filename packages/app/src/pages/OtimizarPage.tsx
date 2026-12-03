@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import {
   ShieldCheck, HardDrive, RefreshCw,
   Info, Globe,
@@ -20,10 +20,7 @@ import { formatGb } from "@/lib/diskDisplay"
 import { cpuUsageDisplay } from "@/lib/cpuUsage"
 import { ramUsageDisplay } from "@/lib/ramUsageDisplay";
 import { definitionUpdateCard } from "@/lib/definitionUpdateResult"
-import {
-  linhasDasDefinicoes,
-  type LinhaDefinicoes,
-} from "@/lib/definitionsStatusPresentation"
+import { useDefinitionsStatus } from "@/lib/useDefinitionsStatus"
 import {
   AUDITORIA_BOTOES,
   aplicarDesfecho,
@@ -230,24 +227,7 @@ export default function OtimizarPage({
      disponível» — não é «nenhuma base» nem «tudo atualizado». É relido quando o
      motor ou a base mudam, para uma recuperação/atualização aparecer sem
      obrigar o utilizador a sair e voltar a esta página. */
-  const [fontesDefinicoes, setFontesDefinicoes] = useState<LinhaDefinicoes[] | null>(null);
-
-  const lerDefinicoes = useCallback(async (): Promise<LinhaDefinicoes[]> => {
-    // Preload sem este canal: sem leitura, a página não afirma nada sobre as bases.
-    if (typeof window.electronAPI?.getDefinitionsStatus !== "function") return [];
-    try {
-      const linhas = linhasDasDefinicoes(await window.electronAPI.getDefinitionsStatus());
-      setFontesDefinicoes(linhas.length > 0 ? linhas : null);
-      return linhas;
-    } catch {
-      setFontesDefinicoes(null);
-      return [];
-    }
-  }, []);
-
-  useEffect(() => {
-    void lerDefinicoes();
-  }, [lerDefinicoes]);
+  const { lines: fontesDefinicoes, refresh: lerDefinicoes } = useDefinitionsStatus();
 
   /* As três perguntas separam-se, cada uma com o seu estado de leitura, e
      nenhuma se soma às outras: o chip é o nível GLOBAL (fonte: motor de

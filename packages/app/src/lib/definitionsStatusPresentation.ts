@@ -36,6 +36,27 @@ const NOMES: Record<DefinitionsSourceStatus["fonte"], string> = {
   hashes: "Base de hashes",
 };
 
+const BASE_ORIGENS: Record<NonNullable<NonNullable<DefinitionsSourceStatus["clamavDatabase"]>["source"]>, string> = {
+  explicit: "diretório configurado",
+  "app-definitions": "base privada do CyberSafe",
+  clamconf: "configuração ClamAV do sistema",
+  "system-config": "diretório ClamAV do sistema configurado",
+  "platform-default": "diretório ClamAV da plataforma",
+  "packaged-fallback": "base de recuperação do pacote",
+};
+
+const BASE_CAUSAS: Record<string, string> = {
+  starting: "a verificar o motor",
+  "no-definitions": "sem definições na origem selecionada",
+  "definitions-unreadable": "base sem acesso de leitura",
+  "definitions-incomplete": "base de assinaturas incompleta",
+  "definitions-age-unknown": "publicação da base por confirmar",
+  "definitions-stale": "publicação das assinaturas fora da janela de frescura",
+  "load-failed": "falha na confirmação de carga da base",
+  timeout: "o motor excedeu o tempo disponível",
+  "termination-unconfirmed": "encerramento do motor anterior por confirmar",
+};
+
 /** Severidade visual: apenas `degradado`/`indisponivel`/`desactualizado` chamam a atenção. */
 const SEVERIDADES: Record<DefinitionsSourceState, "ok" | "atencao" | "critico"> = {
   actualizado: "ok",
@@ -112,6 +133,24 @@ export function linhaDasDefinicoes(f: DefinitionsSourceStatus, agora: number): L
         carregados,
         quando(f.proximaVerificacaoAtMs, agora),
       ];
+  const base = f.clamavDatabase;
+  if (f.fonte === "clamav" && base) {
+    const origem = base.source && Object.hasOwn(BASE_ORIGENS, base.source) ? BASE_ORIGENS[base.source] : "origem por confirmar";
+    const gestao = f.gestao?.state === "managed" ? "atualizações geridas pelo sistema"
+      : f.gestao?.state === "none" ? "updater local do CyberSafe"
+      : "responsável pelas atualizações por confirmar";
+    partes.splice(0, partes.length,
+      origem, gestao,
+      `versão no disco ${base.diskVersion ?? "por confirmar"}`,
+      base.publishedAtMs ? `publicada em ${new Date(base.publishedAtMs).toLocaleString("pt-PT")} (${tempo(base.publishedAtMs, agora)})` : "publicação por confirmar",
+      `última carga confirmada ${base.loadedVersion ?? "por confirmar"}`,
+      `diagnóstico do motor ${tempo(base.checkedAtMs, agora)}`,
+    );
+    if (base.reloadPending === true && base.daemonVersion) partes.push(`clamd carrega ${base.daemonVersion} e aguarda recarga`);
+    if (base.engineReason && Object.hasOwn(BASE_CAUSAS, base.engineReason)) partes.push(BASE_CAUSAS[base.engineReason]);
+    if (f.ultimaTentativaAtMs) partes.push(`tentativa do updater local ${tempo(f.ultimaTentativaAtMs, agora)}`);
+    if (f.ultimaBemSucedidaAtMs) partes.push(`último sucesso do updater local ${tempo(f.ultimaBemSucedidaAtMs, agora)}`);
+  }
   if (causa && !configuracaoNecessaria) partes.push(`causa: ${causa} (${f.tentativasConsecutivas} tentativa(s) consecutiva(s))`);
   // O rótulo só substitui o estado real quando ainda não existe uma base
   // local com sucesso conhecido. Caso contrário, a idade da base continua a

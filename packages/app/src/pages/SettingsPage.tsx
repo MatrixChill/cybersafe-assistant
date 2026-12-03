@@ -19,6 +19,7 @@ import ExclusionsSection from "../components/ExclusionsSection";
 import { UpdatesSection } from "../components/updates/UpdatesSection";
 import { LinuxUpdatesSection } from "../components/updates/LinuxUpdatesSection";
 import { ReputationSection } from "../components/ReputationSection";
+import { useDefinitionsStatus } from "../lib/useDefinitionsStatus";
 import { SurfaceHeroPreview } from "../components/visual/SurfaceHeroPreview";
 import { V2_MOVEMENT_ORDER, V2_MOVEMENT_LABELS, V2_PERFORMANCE_ORDER, V2_PERFORMANCE_LABELS } from "../v2/theme";
 import type { QuarantinePolicy } from "@cybersafe/shared-types";
@@ -111,6 +112,21 @@ function tokenDeSessao(): string | null {
 function authHeaders(): Record<string, string> {
   const token = tokenDeSessao();
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function ClamavDefinitionsSection() {
+  const { lines, refresh } = useDefinitionsStatus();
+  const clamav = lines?.find((line) => line.fonte === "clamav");
+  return (
+    <section className="surface-elevated cyber-border rounded-xl p-6 space-y-3" aria-labelledby="settings-clamav-title">
+      <h3 id="settings-clamav-title" className="font-semibold">Assinaturas ClamAV</h3>
+      <p className="text-sm text-muted-foreground" role="status">{clamav?.texto ?? "Diagnóstico da base indisponível."}</p>
+      {globalThis.window?.electronAPI?.getDefinitionsStatus && (
+        <button type="button" className="rounded-lg border border-border px-3 py-2 text-sm hover:border-primary focus-visible:outline focus-visible:outline-primary"
+          onClick={() => void refresh()}>Reler diagnóstico</button>
+      )}
+    </section>
+  );
 }
 
 export default function SettingsPage() {
@@ -819,6 +835,7 @@ export default function SettingsPage() {
 
       <div id="settings-protecao" role="region" aria-labelledby="settings-protecao-title" tabIndex={-1} className="space-y-4 scroll-mt-32">
         <h2 id="settings-protecao-title" className="font-mono text-lg font-semibold text-foreground">Proteção</h2>
+        <ClamavDefinitionsSection />
       <section data-settings-quarantine-policy className="surface-elevated cyber-border rounded-xl p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">

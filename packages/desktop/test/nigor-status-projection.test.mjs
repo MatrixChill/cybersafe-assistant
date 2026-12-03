@@ -85,3 +85,20 @@ test('Nigor distinguishes quarantine outcomes and reports post-write coverage wi
  assert.deepEqual(s.alerts.map(e=>e.type),['quarantine.failed','quarantine.added']);
  assert.doesNotMatch(JSON.stringify(s),/private\/user/);
 });
+
+test('Nigor usa o mesmo snapshot de saúde e apresenta a versão em memória separada da do disco', () => {
+  const source = base([], { clamav: { status: 'degraded', reason: 'timeout' } });
+  source.definitions = { fontes: [{
+    fonte: 'clamav', estado: 'actualizado', identificadorBase: '28199',
+    clamavDatabase: {
+      source: 'clamconf', loadedVersion: '28199', daemonVersion: '28185',
+      loadedAtMs: 2000, checkedAtMs: 3000, reloadPending: true, engineStatus: 'active',
+    },
+  }] };
+  const status = projectNigorStatus(source);
+  assert.equal(status.engines.clamav, 'active');
+  assert.equal(status.engineReasons.clamav, null);
+  assert.equal(status.definitions.clamav.loadedVersion, '28199');
+  assert.equal(status.definitions.clamav.daemonVersion, '28185');
+  assert.equal(status.definitions.clamav.reloadPending, true);
+});

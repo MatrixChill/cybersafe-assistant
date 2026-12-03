@@ -1060,9 +1060,25 @@ export type DefinitionsSourceState =
   | "indisponivel"
   | "nunca_verificado";
 
+/** Snapshot de diagnóstico sem caminhos absolutos ou pormenores de processos. */
+export interface ClamavDatabaseStatus {
+  source: "explicit" | "app-definitions" | "clamconf" | "platform-default" | "system-config" | "packaged-fallback" | null;
+  diskVersion: string | null;
+  publishedAtMs: number | null;
+  archiveCount: number | null;
+  loadedVersion: string | null;
+  loadedAtMs: number | null;
+  daemonVersion: string | null;
+  reloadPending: boolean | null;
+  checkedAtMs: number;
+  engineStatus: EngineSubsystemHealth["status"];
+  engineReason?: EngineSubsystemHealth["reason"];
+}
+
 export interface DefinitionsSourceStatus {
   /** Quem gere o ciclo ClamAV; ausência = ainda não observado nesta sessão. */
   gestao?: {state: "none" | "unknown"} | {state: "managed"; unit: string};
+  clamavDatabase?: ClamavDatabaseStatus;
   fonte: "clamav" | "yara" | "hashes";
   estado: DefinitionsSourceState;
   /** Epoch ms do último SUCESSO; `null` se nunca houve um. */
@@ -1079,7 +1095,7 @@ export interface DefinitionsSourceStatus {
   cadenciaMs: number;
   /** Versão/identificador da base, quando a fonte o publica (ex.: daily 28171). */
   identificadorBase: string | null;
-  /** Época publicada pela base diária ClamAV no Linux, quando conhecida. */
+  /** Época publicada pela base diária ClamAV, quando conhecida. */
   basePublicadaAtMs?: number;
   /** Quantidade efetivamente carregada, quando mensurável; `null` = não medido. */
   itensCarregados: number | null;

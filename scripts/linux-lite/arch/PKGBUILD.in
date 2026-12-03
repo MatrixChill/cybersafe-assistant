@@ -1,13 +1,13 @@
 # Generated recipe inputs are filled by prepare-recipe.sh from a Git commit.
 pkgname=cybersafe-assistant-linux-lite
 pkgver=@VERSION@
-pkgrel=10
+pkgrel=11
 pkgdesc='Academic desktop security and diagnostics for Linux (experimental)'
 _edition=@EDITION@
 conflicts=('cybersafe-assistant-nigor')
 if [[ $_edition == nigor ]]; then
   pkgname=cybersafe-assistant-nigor
-  pkgrel=7
+  pkgrel=8
   pkgdesc='CyberSafe Assistant Nigor OS Edition with optional account (experimental)'
   conflicts=('cybersafe-assistant-linux-lite')
 fi
@@ -60,6 +60,8 @@ check() {
   CYBERSAFE_TEST_LINUX_NATIVE=1 node --test packages/service/test/linux-native-arch.test.js
   node --test packages/desktop/test/nigor-status-integration.test.mjs packages/desktop/test/nigor-actions.test.mjs
   node --import tsx --test packages/desktop/test/reputation.test.mjs packages/service/test/realtime-clamav-batch.test.js
+  node --test packages/core/test/clamav-managed-database.test.js packages/core/test/linux-clamd.test.js \
+    packages/service/test/external-clamav-manager.test.js
   node --test packages/core/test/linux-clamav-diagnostics.test.js packages/core/test/clamav-probe-artifact-path.test.js \
     packages/service/test/linux-executable-inspection.test.js packages/service/test/definitions-status.test.js \
     packages/desktop/test/nigor-status-projection.test.mjs

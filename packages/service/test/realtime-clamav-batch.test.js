@@ -91,3 +91,17 @@ test("sem outros à espera não há lote; erro do lote e resultado antigo não s
     release();
   });
 });
+
+test("mudança da revisão de assinaturas invalida um resultado já calculado", async () => {
+  await withEngine(async (engine) => {
+    let revision = 2;
+    Object.defineProperty(engine.clamav, "databaseRevision", { get: () => revision });
+    const outcome = { file: "/x/ficheiro", verdict: "clean" };
+    const entry = { fingerprint: "mesmo-ficheiro", outcome, at: Date.now(), databaseRevision: 2 };
+    engine.realtimeClamavCache.set("/x/ficheiro", entry);
+    assert.equal(engine.takeRealtimeClamav("/x/ficheiro", entry.fingerprint), outcome);
+    engine.realtimeClamavCache.set("/x/ficheiro", entry);
+    revision++;
+    assert.equal(engine.takeRealtimeClamav("/x/ficheiro", entry.fingerprint), undefined);
+  });
+});

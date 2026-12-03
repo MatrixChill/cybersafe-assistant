@@ -481,8 +481,25 @@ export class DefinitionUpdater {
   private readonly hashAuthKey: string | null;
   private readonly probeClamavManager: () => Promise<ClamavManagement>;
   private clamManagement: ClamavManagement | undefined;
+  private managementProbe: Promise<ClamavManagement> | null = null;
+  private managementCheckedAt = 0;
 
   get clamavManagement(): ClamavManagement | undefined { return this.clamManagement; }
+
+  refreshClamavManagement(force = false): Promise<ClamavManagement> {
+    if (this.managementProbe) return this.managementProbe;
+    if (!force && this.clamManagement && Date.now() - this.managementCheckedAt < 30_000) {
+      return Promise.resolve(this.clamManagement);
+    }
+    this.managementProbe = Promise.resolve().then(() => this.probeClamavManager())
+      .catch((): ClamavManagement => ({ state: "unknown" }))
+      .then(result => {
+        this.clamManagement = result;
+        this.managementCheckedAt = Date.now();
+        return result;
+      }).finally(() => { this.managementProbe = null; });
+    return this.managementProbe;
+  }
 
   constructor(
     definitionsDir: string,
@@ -1138,8 +1155,8 @@ export class DefinitionUpdater {
   private async updateClamAV(options: { diagnostic?: boolean } = {}): Promise<ClamavManagement | void> {
     // This policy delegates the whole ClamAV update component when an OS
     // manager exists. It does not assert both tools use the same DB directory.
-    this.clamManagement = await this.probeClamavManager();
-    if (this.clamManagement.state !== "none") return this.clamManagement;
+    const management = await this.refreshClamavManagement(true);
+    if (management.state !== "none") return management;
     if (this.abortController.signal.aborted) throw new Error("Atualização cancelada: serviço a encerrar.");
     return new Promise((resolve, reject) => {
       const clamDbDir = path.join(this.definitionsDir, "clamav");

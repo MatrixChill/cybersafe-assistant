@@ -1,5 +1,18 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
+## Assinaturas ClamAV — candidatas locais de 03/12/2026
+
+- Em modo gerido pelo sistema, o scanner utiliza o diretório do sistema identificado
+  pela configuração ClamAV. Uma base privada fica fora da seleção desse modo.
+- O estado das definições usa a publicação e a saúde da base selecionada.
+  A versão no disco, a última carga confirmada, a versão do daemon e o histórico
+  do updater passam a ser dados distintos.
+- As edições desktop verificam publicação no cabeçalho diário. Uma revisão nova
+  invalida resultados ClamAV que o Scanner ainda tinha em cache.
+- Verificação passiva Linux com a interface fechada. Se o daemon ainda carregar
+  uma versão diferente, o scanner usa a base escolhida por `clamscan`.
+  [Validação no Nigor OS](docs/nigor-handoff/VALIDACAO-BASE-CLAMAV.md).
+
 **Para que serve este ficheiro.** O relatório da PAP foi entregue ao professor (Word e PDF) antes
 das correções descritas aqui. Este changelog é a **adenda técnica posterior à entrega**: regista o
 que mudou no produto depois disso e, com o mesmo rigor, o que **ainda não foi construído nem

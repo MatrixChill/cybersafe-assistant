@@ -441,7 +441,7 @@ export class ProtectionEngineService {
    * como antes; mudança de conteúdo continua a ser apanhada por `changed`.
    */
   private readonly realtimeTargets = new Map<string, { path: string; fingerprint: string }>();
-  private readonly realtimeClamavCache = new Map<string, { fingerprint: string; outcome: ClamavFileOutcome; at: number }>();
+  private readonly realtimeClamavCache = new Map<string, { fingerprint: string; outcome: ClamavFileOutcome; at: number; databaseRevision?: number }>();
   private realtimeBatchSeq = 0;
   static readonly REALTIME_CLAMAV_BATCH = 32;
   static readonly REALTIME_CLAMAV_TTL_MS = 120_000;
@@ -620,6 +620,10 @@ export class ProtectionEngineService {
     const linuxClamavProfile = process.platform === "linux" ? readLinuxClamavProfile() : undefined;
     this.clamav = new ClamavBridge({
       definitionsDir: this.definitionsDir,
+      requireDailyMetadata: true,
+      databaseManagement: async () => ({
+        mode: (await this.updater.refreshClamavManagement()).state !== "none" ? "system" : "auto",
+      }),
       linuxDaemonSocket: process.platform === "linux"
         ? (process.env.CYBERSAFE_CLAMAV_MODE === "economy" ? undefined
           : process.env.CYBERSAFE_CLAMAV_MODE === "performance" ? process.env.CYBERSAFE_CLAMD_SOCKET : linuxClamavProfile?.socketPath)
@@ -901,6 +905,7 @@ export class ProtectionEngineService {
   private isShuttingDown = false;
   /** Recuperacao do ClamAV: um unico timer, backoff limitado, sem ciclos. */
   private clamavRecoveryTimer: NodeJS.Timeout | null = null;
+  private clamavDefinitionsTimer: NodeJS.Timeout | null = null;
   private clamavRecoveryAttempts = 0;
   private clamavNextProbeAt = 0;
   private clamavBackoffMs = 0;
@@ -1028,6 +1033,10 @@ export class ProtectionEngineService {
         throw new ServiceStartupError(SERVICE_DISPOSED_MESSAGE, "SERVICE_DISPOSED");
       }
       this.settleStartup("ready");
+      if (process.platform === "linux" && process.env.NODE_ENV !== "test") {
+        this.clamavDefinitionsTimer = setInterval(() => { void this.refreshClamavDiagnostics(); }, 60_000);
+        this.clamavDefinitionsTimer.unref();
+      }
       // A prova adiada durante o arranque é revalidada pelo próprio serviço,
       // sem esperar que o utilizador abra outra página.
       this.observeAndRecoverClamav();
@@ -2722,6 +2731,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
     this.hardware.dispose();
     this.protectionState = false;
     this.updater.stopScheduler();
+    if (this.clamavDefinitionsTimer) clearInterval(this.clamavDefinitionsTimer);
+    this.clamavDefinitionsTimer = null;
     // Uma pausa agendada NUNCA pode reanimar a proteção durante o
     // encerramento: o timer disparava `startProtection()` em pleno teardown,
     // a abrir watchers e ETW num motor que já está a desmontar.
@@ -2923,7 +2934,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       this.clamavBackoffMs = this.clamavBackoffMs === 0 ? 30_000 : Math.min(this.clamavBackoffMs * 2, 300_000);
       this.clamavNextProbeAt = Date.now() + this.clamavBackoffMs;
       void this.clamav.isAvailable(true)
-        .then((ok) => {
+        .then(() => {
+          const ok = this.clamav.health.status === "active";
           void this.actionsLog?.write(
             "[CLAMAV] recovery attempt=" + this.clamavRecoveryAttempts + " result=" +
               (ok ? "active" : "still-degraded") + " status=" + this.clamav.health.status,
@@ -3213,7 +3225,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
    * ficheiro de cada scan para sempre. O dono é removido no `finally`; isto é
    * só a rede contra um dono que nunca chegou a ser limpo.
    */
-  private clamavPrefetches = new Map<string, { generation: number; files: Map<string, ClamavFileOutcome> }>();
+  private clamavPrefetches = new Map<string, { generation: number; files: Map<string, ClamavFileOutcome>; databaseRevision?: number }>();
   /** Geração global do prefetch. Só incrementa; nunca é reatribuído. */
   private clamavPrefetchGeneration = 0;
 
@@ -3232,6 +3244,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
     const hit = this.realtimeClamavCache.get(key);
     if (!hit) return undefined;
     this.realtimeClamavCache.delete(key);
+    if (hit.databaseRevision !== this.clamav?.databaseRevision) return undefined;
     if (hit.fingerprint !== fingerprint || Date.now() - hit.at > ProtectionEngineService.REALTIME_CLAMAV_TTL_MS) return undefined;
     if (hit.outcome.verdict === "error") return undefined; // erro no lote: este ficheiro tenta de novo sozinho
     return hit.outcome;
@@ -3248,13 +3261,15 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
     if (peers.length === 0) return undefined;
     const batchId = `realtime-batch-${++this.realtimeBatchSeq}`;
     try {
+      const startedWith = this.clamav.databaseRevision;
       const batch = await this.clamav.scanFiles([resolvedPath, ...peers.map(([, t]) => t.path)], { signal, scanId: batchId, priority: "realtime" });
-      if (signal.aborted) return undefined;
+      const databaseRevision = batch.databaseRevision ?? startedWith;
+      if (signal.aborted || databaseRevision !== this.clamav.databaseRevision) return undefined;
       const byKey = new Map(batch.files.map(f => [ProtectionEngineService.prefetchKey(f.file), f]));
       const at = Date.now();
       for (const [peerKey, target] of peers) {
         const outcome = byKey.get(ProtectionEngineService.prefetchKey(target.path));
-        if (outcome) this.realtimeClamavCache.set(peerKey, { fingerprint: target.fingerprint, outcome, at });
+        if (outcome) this.realtimeClamavCache.set(peerKey, { fingerprint: target.fingerprint, outcome, at, databaseRevision });
       }
       while (this.realtimeClamavCache.size > 512) this.realtimeClamavCache.delete(this.realtimeClamavCache.keys().next().value!);
       const own = byKey.get(ProtectionEngineService.prefetchKey(resolvedPath));
@@ -3273,8 +3288,9 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
     const generation = ++this.clamavPrefetchGeneration;
     const owner = scanId ?? `sem-id-${generation}`;
     const existing = scanId === undefined ? undefined : this.clamavPrefetches.get(owner);
-    const mergedFiles = existing?.files ?? new Map<string, ClamavFileOutcome>();
-    this.clamavPrefetches.set(owner, { generation, files: mergedFiles });
+    const initialRevision = this.clamav.databaseRevision;
+    const mergedFiles = existing?.databaseRevision === initialRevision ? existing?.files : undefined;
+    this.clamavPrefetches.set(owner, { generation, files: mergedFiles ?? new Map(), databaseRevision: initialRevision });
     const perfEnabled = process.env.CYBERSAFE_DEBUG_SCAN === "1";
     if (perfEnabled) {
       console.log(`[ScanPerf] PREFETCH_BEGIN scanId=${owner} files=${filePaths.length} at=${new Date().toISOString()}`);
@@ -3292,6 +3308,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       // real ou pedido manual em espera pode então avançar sem matar o filho.
       for (let offset = 0; offset < filePaths.length; offset += batchSize) {
         signal?.throwIfAborted();
+        const startedWith = this.clamav.databaseRevision;
         const batch = await this.clamav.scanFiles(filePaths.slice(offset, offset + batchSize), {
           signal,
           onProgress: onProgress ? (processed) => onProgress(offset + processed) : undefined,
@@ -3300,6 +3317,12 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         });
         const current = this.clamavPrefetches.get(owner);
         if (current?.generation !== generation) return { spawned: true };
+        const databaseRevision = batch.databaseRevision ?? startedWith;
+        if (databaseRevision !== this.clamav.databaseRevision) continue;
+        if (current.databaseRevision !== databaseRevision) {
+          current.files.clear();
+          current.databaseRevision = databaseRevision;
+        }
         for (const outcome of batch.files) current.files.set(ProtectionEngineService.prefetchKey(outcome.file), outcome);
         completed += batch.files.length;
         if (batch.status.status === "degraded") error ??= batch.status.detail;
@@ -3351,6 +3374,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
   /** O veredicto de um ficheiro, se o prefetch DESTE scan o tiver. */
   private clamavOutcomeFor(filePath: string, scanId?: string): ClamavFileOutcome | undefined {
     const entry = scanId !== undefined ? this.clamavPrefetches.get(scanId) : undefined;
+    if (entry?.databaseRevision !== this.clamav?.databaseRevision) return undefined;
     return entry?.files.get(ProtectionEngineService.prefetchKey(filePath));
   }
 
@@ -3371,10 +3395,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
     source: ThreatEvent["source"],
     options?: { scanId?: string },
   ): boolean {
-    if (options?.scanId === undefined) return false;
-    const entry = this.clamavPrefetches.get(options.scanId);
-    if (entry === undefined) return false;
-    return entry.files.has(ProtectionEngineService.prefetchKey(filePath));
+    return this.clamavOutcomeFor(filePath, options?.scanId) !== undefined;
   }
 
   async scanArtifact(
@@ -3816,40 +3837,51 @@ if (processInfo.path) {
     return this.quarantine.delete(id);
   }
 
-  /**
-   * `definitions.status` — leitura do estado POR FONTE para a UI das definições.
-   *
-   * Sem side-effect e sem rede: é a memória do serviço + o `.update-meta.json`.
-   * O que importa aqui é a honestidade dos cinco estados: um motor que não está
-   * instalado não pode aparecer como «desactualizado» (sugeriria que bastava
-   * esperar), e uma base parcial não pode aparecer como «actualizada» porque a
-   * última tentativa correu. Por isso a saúde do motor tem precedência sobre a
-   * idade da base, e a idade só é mostrada quando a saúde confirma cobertura.
-   */
+  private async refreshClamavDiagnostics(): Promise<void> {
+    if (this.disposed || this.isShuttingDown) return;
+    const previous = this.clamav.databaseStatus;
+    try { await this.clamav.refreshDatabaseIfChanged(); } catch { return; }
+    if (this.disposed || this.isShuttingDown) return;
+    const current = this.clamav.databaseStatus;
+    if (previous.diskVersion !== current.diskVersion || previous.loadedVersion !== current.loadedVersion
+      || previous.source !== current.source || previous.engineStatus !== current.engineStatus
+      || previous.engineReason !== current.engineReason || previous.reloadPending !== current.reloadPending) {
+      this.eventBus.publish("engine.health", "low", "Diagnóstico da base ClamAV verificado.", {
+        engine: "ClamAV", status: current.engineStatus, definitionsChanged: true,
+      });
+    }
+  }
+
+  /** Leitura do diagnóstico do motor e, separadamente, do histórico do updater. */
   async definitionsStatus(): Promise<DefinitionsStatus> {
     const agora = Date.now();
     const brutas = this.updater.estadoDasFontes(agora);
-    const saudeClamav = this.clamav.health;
+    const baseClamav = this.clamav.databaseStatus;
+    const gestaoClamav = this.updater.clamavManagement;
     const saudeYara = this.yara.health;
 
-    let nomesDaBase: string[] = [];
-    try {
-      nomesDaBase = await fs.readdir(path.join(this.definitionsDir, "clamav"));
-    } catch {
-      nomesDaBase = [];
-    }
-    const diaria = nomesDaBase.find((n) => /^daily[-.]/i.test(n)) ?? null;
-    const dailyMetadata = this.clamav.dailyDefinitions;
-
     const fontes: DefinitionsSourceStatus[] = brutas.map((bruta) => {
+      if (bruta.fonte === "clamav") {
+        const isPrivate = baseClamav.source === "app-definitions" && gestaoClamav?.state !== "managed";
+        const estado: DefinitionsSourceState = baseClamav.engineReason === "definitions-stale" ? "desactualizado"
+          : baseClamav.engineStatus === "active" ? "actualizado"
+          : baseClamav.engineStatus === "degraded" ? "degradado"
+          : baseClamav.checkedAtMs > 0 ? "indisponivel" : "nunca_verificado";
+        return {
+          fonte: "clamav", estado, gestao: gestaoClamav, clamavDatabase: baseClamav,
+          identificadorBase: baseClamav.diskVersion,
+          ...(baseClamav.publishedAtMs !== null ? { basePublicadaAtMs: baseClamav.publishedAtMs } : {}),
+          ultimaBemSucedidaAtMs: isPrivate ? bruta.ultimaBemSucedidaAtMs : null,
+          ultimaTentativaAtMs: isPrivate ? bruta.ultimaTentativaAtMs : null,
+          ultimoErro: isPrivate ? bruta.ultimoErro : null,
+          tentativasConsecutivas: isPrivate ? bruta.tentativasConsecutivas : 0,
+          proximaVerificacaoAtMs: isPrivate ? bruta.proximaVerificacaoAtMs : 0,
+          cadenciaMs: bruta.cadenciaMs,
+          itensCarregados: null,
+        };
+      }
       const motor: "out" | "degradado" | "ok" =
-        bruta.fonte === "clamav"
-          ? saudeClamav.status === "active"
-            ? "ok"
-            : saudeClamav.status === "degraded"
-              ? "degradado"
-              : "out"
-          : bruta.fonte === "yara"
+          bruta.fonte === "yara"
             ? saudeYara.status === "error" || saudeYara.status === "unavailable"
               ? "out"
               : saudeYara.status !== "active"
@@ -3859,8 +3891,6 @@ if (processInfo.path) {
       let estado: DefinitionsSourceState;
       if (motor === "out") {
         estado = bruta.nuncaVerificado ? "nunca_verificado" : "indisponivel";
-      } else if (bruta.fonte === "clamav" && saudeClamav.reason === "definitions-stale") {
-        estado = "desactualizado";
       } else if ((bruta.configuracaoNecessaria && bruta.ultimaBemSucedidaAtMs === null) || motor === "degradado" || bruta.emBackoff) {
         // Sem chave e sem nenhum sucesso local, a base externa está por
         // configurar. Se já houve um sucesso, a idade real da base continua a
@@ -3875,7 +3905,6 @@ if (processInfo.path) {
       }
       return {
         fonte: bruta.fonte,
-        ...(bruta.fonte === "clamav" && this.updater.clamavManagement ? {gestao: this.updater.clamavManagement} : {}),
         estado,
         ultimaBemSucedidaAtMs: bruta.ultimaBemSucedidaAtMs,
         ultimaTentativaAtMs: bruta.ultimaTentativaAtMs,
@@ -3884,15 +3913,8 @@ if (processInfo.path) {
         proximaVerificacaoAtMs: bruta.proximaVerificacaoAtMs,
         cadenciaMs: bruta.cadenciaMs,
         configuracaoNecessaria: bruta.configuracaoNecessaria,
-        identificadorBase:
-          bruta.fonte === "clamav" ? (dailyMetadata?.version ?? diaria) : bruta.fonte === "hashes" ? "hashes/default.json" : "yara/default.yar",
-        ...(bruta.fonte === "clamav" && dailyMetadata ? { basePublicadaAtMs: dailyMetadata.publishedAtMs } : {}),
-        itensCarregados:
-          bruta.fonte === "hashes"
-            ? this.signatures.size
-            : bruta.fonte === "clamav"
-              ? nomesDaBase.filter((n) => /\.(cvd|cld)$/i.test(n)).length || null
-              : null,
+        identificadorBase: bruta.fonte === "hashes" ? "hashes/default.json" : "yara/default.yar",
+        itensCarregados: bruta.fonte === "hashes" ? this.signatures.size : null,
       };
     });
 
@@ -3908,6 +3930,7 @@ if (processInfo.path) {
       // O que se devolve são as FLAGS reais do updater: terminar não prova que
       // os três conjuntos de definições mudaram.
       const result = await this.updater.checkAndUpdate(true);
+      if (result.clamManagement?.state === "managed") void this.refreshClamavDiagnostics();
       const response = createDefinitionsUpdateResult(result, anterior, new Date().toISOString());
       if (response.yaraUpdated || response.clamUpdated || response.hashesUpdated) {
         this.definitionsUpdatedAt = response.checkedAt;

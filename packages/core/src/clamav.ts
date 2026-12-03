@@ -1,6 +1,6 @@
 import { execFile, spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { open, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { lstat, open, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { constants, existsSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
 import * as path from "node:path";
@@ -8,7 +8,7 @@ import * as os from "node:os";
 import { promisify } from "node:util";
 import { ClamdUnixClient } from "./clamd-linux.js";
 import { platformFileKey } from "./file-path-key.js";
-import type { EngineSubsystemHealth } from "@cybersafe/shared-types";
+import type { ClamavDatabaseStatus, EngineSubsystemHealth } from "@cybersafe/shared-types";
 import {
   type LeitorBinario,
   leitorBinarioReal,
@@ -83,6 +83,8 @@ export interface ClamavFileOutcome {
 }
 
 export interface ClamavBatchOutcome {
+  /** Identidade da base associada aos resultados reutilizáveis deste lote. */
+  databaseRevision?: number;
   timing?: { backend: "clamd"; queueMs: number; executionMs: number };
   /** Um resultado por ficheiro pedido, pela mesma ordem. */
   files: ClamavFileOutcome[];
@@ -721,6 +723,8 @@ function scanPerfLog(event: string, scanId?: string, details = ""): void {
 let clamavProofSeq = 0;
 
 export interface ClamavBridgeOptions {
+  databaseManagement?: () => Promise<{ mode: "auto" | "system" | "application"; systemDirectory?: string }>;
+  requireDailyMetadata?: boolean;
   /** Linux opt-in. Uses a locally managed clamd with the supplied safe config.
    * No implicit daemon start and no TCP. Missing sockets fall back explicitly. */
   linuxDaemonSocket?: string;
@@ -2493,7 +2497,7 @@ return {
 export const spawnClamav: ClamavSpawnFn = (file, args, request, hooks) =>
   createSpawnClamav(hooks ?? {})(file, args, request);
 
-export type ClamavDbSource = "explicit" | "app-definitions" | "clamconf" | "platform-default" | "packaged-fallback";
+export type ClamavDbSource = NonNullable<ClamavDatabaseStatus["source"]>;
 export type ClamavDbState = "missing" | "unreadable" | "empty" | "ready";
 
 /** Um directório candidato onde a base de assinaturas pode viver. */
@@ -2505,9 +2509,10 @@ export interface ClamavDbCandidate {
   signatureFiles: string[];
   /** mtime do ficheiro de assinaturas mais recente; 0 quando desconhecido. */
   newestMtimeMs: number;
-  /** Época no cabeçalho diário Linux; null quando não demonstrada e ausente no percurso legado. */
+  /** Época no cabeçalho diário; null quando não demonstrada e ausente no percurso legado. */
   dailyPublishedAtMs?: number | null;
   dailyDatabaseVersion?: string;
+  revision?: string;
   error?: string;
 }
 
@@ -2686,11 +2691,11 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
       },
     };
   }
-  const linuxPublication = chosen.dailyPublishedAtMs !== undefined;
-  const freshness = linuxPublication ? chosen.dailyPublishedAtMs : chosen.newestMtimeMs;
+  const usesPublication = chosen.dailyPublishedAtMs !== undefined;
+  const freshness = usesPublication ? chosen.dailyPublishedAtMs : chosen.newestMtimeMs;
   if (typeof freshness === "number" && freshness > 0 && now - freshness > maxAge) {
     return {
-      available: linuxPublication,
+      available: usesPublication && chosen.source !== "packaged-fallback",
       health: {
         status: "degraded",
         reason: "definitions-stale",
@@ -2704,7 +2709,7 @@ function classifyWithCandidates(facts: ClamavProbeFacts): { available: boolean; 
   // com data fresca NÃO é cobertura — é a contagem de ficheiros a voltar a
   // passar por saúde. Sem diária falta quase toda a assinatura recente.
   const temDiaria = chosen.signatureFiles.some((name) =>
-    linuxPublication ? DAILY_ARCHIVE_PATTERN.test(name) : /^(daily|nightly)[-.]/i.test(name),
+    usesPublication ? DAILY_ARCHIVE_PATTERN.test(name) : /^(daily|nightly)[-.]/i.test(name),
   );
   if (!temDiaria) {
     return {
@@ -3096,6 +3101,21 @@ function firstLine(value: unknown): string {
   return value.split(/\r?\n/).find((line) => line.trim().length > 0)?.trim() ?? "";
 }
 
+export function clamconfDatabaseDirectories(output: string): string[] {
+  const dirs: string[] = [];
+  let updaterDir: string | undefined;
+  let inFreshclam = false;
+  for (const line of output.split(/\r?\n/)) {
+    if (/^\s*Config file:/i.test(line)) inFreshclam = /(?:^|[\\/\s])freshclam\.conf\s*$/i.test(line);
+    if (/^\s*(Software settings|Database information)\s*$/i.test(line)) inFreshclam = false;
+    const configured = inFreshclam ? /^\s*DatabaseDirectory\s*=\s*(.+?)\s*$/i.exec(line) : null;
+    const defaultDir = /^\s*Database directory:\s*(.+?)\s*$/i.exec(line);
+    if (configured) updaterDir = configured[1].replace(/^"|"$/g, "");
+    if (defaultDir) dirs.push(defaultDir[1].replace(/^"|"$/g, ""));
+  }
+  return [...new Set([updaterDir, ...dirs].filter((dir): dir is string => !!dir && path.isAbsolute(dir)))];
+}
+
 /**
  * Sonda um directório candidato. Nunca lança: qualquer falha de I/O vira um
  * estado (`missing`/`unreadable`) em vez de uma excepção.
@@ -3106,12 +3126,18 @@ async function dailyDatabaseMetadata(dir: string, files: string[]): Promise<Dail
   let oldest: DailyMetadata | null = null;
   for (const name of files.filter((file) => DAILY_ARCHIVE_PATTERN.test(file))) {
     try {
-      const handle = await open(path.join(dir, name), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+      const file = path.join(dir, name);
+      const before = await lstat(file, { bigint: true });
+      if (!before.isFile()) return null;
+      const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
       try {
-        if (!(await handle.stat()).isFile()) return null;
+        const opened = await handle.stat({ bigint: true });
+        if (!opened.isFile() || opened.ino !== before.ino || opened.dev !== before.dev) return null;
         const header = Buffer.alloc(512);
         const { bytesRead } = await handle.read(header, 0, header.length, 0);
-        if (bytesRead !== header.length) return null;
+        const after = await lstat(file, { bigint: true });
+        if (bytesRead !== header.length || after.dev !== opened.dev || after.ino !== opened.ino
+          || after.size !== opened.size || after.mtimeNs !== opened.mtimeNs || after.ctimeNs !== opened.ctimeNs) return null;
         const fields = header.toString("ascii").trimEnd().split(":");
         // libclamav/cvd.c reads the publication epoch at index 8. This
         // metadata is for diagnostic freshness, not signature validation.
@@ -3131,7 +3157,7 @@ async function dailyDatabaseMetadata(dir: string, files: string[]): Promise<Dail
   return oldest;
 }
 
-export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Promise<ClamavDbCandidate> {
+export async function probeDatabaseDir(dir: string, source: ClamavDbSource, requireDailyMetadata = process.platform === "linux"): Promise<ClamavDbCandidate> {
   const base: ClamavDbCandidate = { dir, source, state: "missing", signatureFiles: [], newestMtimeMs: 0 };
   let entries;
   try {
@@ -3145,6 +3171,7 @@ export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Pro
   }
 
   const signatureFiles: string[] = [];
+  const revisions: string[] = [];
   let newestMtimeMs = 0;
   for (const entry of entries) {
     if (!isSignatureFile(entry.name)) continue;
@@ -3153,20 +3180,23 @@ export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Pro
     signatureFiles.push(entry.name);
     // mtime só para frescura; uma falha aqui não invalida a assinatura.
     try {
-      const info = await stat(path.join(dir, entry.name));
-      if (info.mtimeMs > newestMtimeMs) newestMtimeMs = info.mtimeMs;
+      const info = await lstat(path.join(dir, entry.name), { bigint: true });
+      if (!info.isFile()) return { ...base, state: "unreadable", error: "changed-signature" };
+      newestMtimeMs = Math.max(newestMtimeMs, Number(info.mtimeMs));
+      revisions.push(JSON.stringify([entry.name, `${info.dev}:${info.ino}:${info.size}:${info.mtimeNs}:${info.ctimeNs}`]));
     } catch {
-      /* mtime desconhecido ⇒ frescura não avaliada */
+      return { ...base, state: "unreadable", error: "unreadable-signature" };
     }
   }
 
-  const daily = process.platform === "linux" ? await dailyDatabaseMetadata(dir, signatureFiles) : undefined;
+  const daily = requireDailyMetadata ? await dailyDatabaseMetadata(dir, signatureFiles) : undefined;
   return {
     dir,
     source,
     state: signatureFiles.length > 0 ? "ready" : "empty",
     signatureFiles,
     newestMtimeMs,
+    revision: JSON.stringify(revisions.sort()),
     ...(daily !== undefined ? { dailyPublishedAtMs: daily?.publishedAtMs ?? null, dailyDatabaseVersion: daily?.version } : {}),
   };
 }
@@ -3455,6 +3485,11 @@ export class ClamavBridge {
    */
   private _databaseHealth: EngineSubsystemHealth | null = null;
   private _dailyDefinitions: DailyMetadata | null = null;
+  private selectedDatabase: ClamavDbCandidate | null = null;
+  private databaseCheckedAt = 0;
+  private loadedDatabase: { version: string; at: number } | null = null;
+  private daemonVersion: string | null = null;
+  private databaseGeneration = 0;
   private probePromise: Promise<boolean> | null = null;
   /** Revalidar falhas após 30 s; saúde confirmada após 5 min, sem polling próprio. */
   private probeExpiresAt = 0;
@@ -3504,6 +3539,66 @@ export class ClamavBridge {
 
   get dailyDefinitions(): DailyMetadata | null {
     return this._dailyDefinitions ? { ...this._dailyDefinitions } : null;
+  }
+
+  get databaseRevision(): number { return this.databaseGeneration; }
+
+  get databaseStatus(): ClamavDatabaseStatus {
+    const candidate = this.selectedDatabase;
+    const diskVersion = candidate?.dailyDatabaseVersion ?? null;
+    return {
+      source: candidate?.source ?? null,
+      diskVersion,
+      publishedAtMs: candidate?.dailyPublishedAtMs ?? null,
+      archiveCount: candidate?.state === "ready" ? candidate.signatureFiles.filter(name => DB_ARCHIVE_PATTERN.test(name)).length : null,
+      loadedVersion: this.loadedDatabase?.version ?? null,
+      loadedAtMs: this.loadedDatabase?.at ?? null,
+      daemonVersion: this.daemonVersion,
+      reloadPending: diskVersion && this.daemonVersion ? diskVersion !== this.daemonVersion : null,
+      checkedAtMs: this.databaseCheckedAt,
+      engineStatus: this._health.status,
+      engineReason: this._health.reason,
+    };
+  }
+
+  private sameDatabase(left: ClamavDbCandidate | null, right: ClamavDbCandidate | null): boolean {
+    if (!left || !right) return left === right;
+    return left.dir === right.dir && left.source === right.source && left.state === right.state
+      && left.error === right.error && left.revision === right.revision;
+  }
+
+  /** Revalida mudanças externas sem recarregar a base em cada leitura da UI. */
+  async refreshDatabaseIfChanged(): Promise<void> {
+    if (this.disposed || this.probeInFlight) return;
+    if (!this.databaseCheckedAt || !this._binaryPath) { await this.isAvailable(); return; }
+    const current = selectDatabaseCandidate(await this.collectDatabaseCandidates());
+    if (this.disposed || this.probeInFlight) return;
+    const aged = current?.dailyPublishedAtMs && Date.now() - current.dailyPublishedAtMs > SIGNATURE_MAX_AGE_MS;
+    if (!this.sameDatabase(current, this.selectedDatabase) || this._health.status === "active" && aged) {
+      await this.isAvailable(true);
+      return;
+    }
+    const generation = this.databaseGeneration;
+    const observed = current ? await this.versionOfDaemonFor(current) : null;
+    if (!this.disposed && !this.probeInFlight && this.databaseGeneration === generation) {
+      this.observeDaemonVersion(observed);
+      this.databaseCheckedAt = Date.now();
+    }
+  }
+
+  private async versionOfDaemonFor(candidate: ClamavDbCandidate): Promise<string | null> {
+    if (!this.daemon || candidate.state !== "ready") return null;
+    try {
+      const daemonDir = this.options.linuxDaemonDatabaseDir ?? "/var/lib/clamav";
+      if (await realpath(daemonDir) !== await realpath(candidate.dir)) return null;
+      const version = await this.daemon.databaseVersion();
+      return version !== null && /^\d{1,12}$/.test(String(version)) ? String(version) : null;
+    } catch { return null; }
+  }
+
+  private observeDaemonVersion(version: string | null): void {
+    if (version !== this.daemonVersion) this.daemonUnavailableUntil = 0;
+    this.daemonVersion = version;
   }
 
   /** Directório de assinaturas que o `clamscan` vai usar (null se nenhum). */
@@ -3699,7 +3794,8 @@ export class ClamavBridge {
   private async probe(): Promise<boolean> {
     // Enquanto a prova corre não há confirmação: a UI deve ler «a verificar»,
     // não «indisponível». O estado final substitui este marcador.
-    this._health = clamavProbeMarker(this._health);
+    const previousHealth = this._health;
+    this._health = clamavProbeMarker(previousHealth);
     // A resolução vem PRIMEIRO: a sonda de versão tem de correr sobre o
     // binário que vamos usar a sério. Correr `clamscan --version` pelo nome
     // dava `unavailable` a uma instalação que existe fora do PATH — e era
@@ -3739,6 +3835,14 @@ export class ClamavBridge {
     });
 
     const chosen = candidates ? selectDatabaseCandidate(candidates) : null;
+    const sameDatabase = this.sameDatabase(chosen, this.selectedDatabase);
+    if (!sameDatabase) {
+      this.databaseGeneration++;
+      this.loadedDatabase = null;
+      this.daemonVersion = null;
+      this.daemonUnavailableUntil = 0;
+    }
+    this.selectedDatabase = chosen;
     this._dbDir = chosen?.dir ?? null;
     this._hasSignatures = chosen?.state === "ready";
     this._dailyDefinitions = chosen?.dailyPublishedAtMs && chosen.dailyDatabaseVersion
@@ -3750,7 +3854,7 @@ export class ClamavBridge {
     // o motor fica `degraded` com a razão honesta.
     let decided: { available: boolean; health: EngineSubsystemHealth } = outcome;
     if (decided.health.status === "active" && chosen) {
-      const previous = this._health;
+      const previous = sameDatabase ? previousHealth : undefined;
       // Modo readonly/fixture (por opção OU por ENV — fail-closed): sem spawn
       // e sem fixture — degradado honesto.
       const proof =
@@ -3758,6 +3862,19 @@ export class ClamavBridge {
           ? { stdout: null, stderr: null, exitCode: null, error: "prova de carga desativada neste modo (readonly/fixture)" }
           : await this.runLoadProof(chosen);
       decided = applyClamavLoadProof(decided, chosen, proof, previous);
+      if (clamavLoadConfirmed(proof)) {
+        const verified = await probeDatabaseDir(chosen.dir, chosen.source, this.options.requireDailyMetadata);
+        if (!this.sameDatabase(chosen, verified)) {
+          this.databaseGeneration++;
+          this.loadedDatabase = null;
+          this._hasSignatures = false;
+          decided = { available: false, health: { status: "degraded", reason: "load-failed", detail: "As definições mudaram durante a prova de carga. Aguarda nova verificação." } };
+        } else if (chosen.dailyDatabaseVersion) {
+          this.loadedDatabase = { version: chosen.dailyDatabaseVersion, at: Date.now() };
+        }
+      } else if (!proof.deferred) {
+        this.loadedDatabase = null;
+      }
       if (proof.deferred === true) this.probeDeferredPending = true;
       if (this.options.probeTimeoutMs === undefined) {
         if (decided.health.status === "active") this.adaptiveProbeTimeoutMs = null;
@@ -3774,6 +3891,8 @@ export class ClamavBridge {
     // `decided` continua a expor a falha até haver essa prova de execução.
     this._databaseHealth = outcome.health;
     this._health = decided.health;
+    this.observeDaemonVersion(chosen ? await this.versionOfDaemonFor(chosen) : null);
+    this.databaseCheckedAt = Date.now();
     return decided.available;
   }
 
@@ -4028,15 +4147,38 @@ export class ClamavBridge {
    */
   private async collectDatabaseCandidates(): Promise<ClamavDbCandidate[]> {
     const wanted: Array<{ dir: string; source: ClamavDbSource }> = [];
-
     if (this.options.datadir) {
-      wanted.push({ dir: this.options.datadir, source: "explicit" });
+      return [await probeDatabaseDir(this.options.datadir, "explicit", this.options.requireDailyMetadata)];
     }
-    wanted.push({ dir: appClamavDatabaseDir(this.options.definitionsDir), source: "app-definitions" });
+    const managed = await this.options.databaseManagement?.();
+    const privateDir = appClamavDatabaseDir(this.options.definitionsDir);
+    const metadata = this.options.requireDailyMetadata;
+    const platformDir = platformClamavDatabaseDir();
+
+    if (managed?.mode === "system") {
+      const directories = managed.systemDirectory ? [managed.systemDirectory] : await this.clamconfDatabaseDirs();
+      const canon = (dir: string) => realpath(dir).catch(() => path.resolve(dir));
+      const privateKey = platformFileKey(await canon(privateDir));
+      // The manager's first configured directory is authoritative. A missing
+      // or damaged database in that directory is a diagnostic, not permission
+      // to take a different (possibly older) private database.
+      const configured = directories[0] ?? platformDir;
+      if (!configured || platformFileKey(await canon(configured)) === privateKey) return [];
+      const source = managed.systemDirectory ? "system-config" : directories.length ? "clamconf" : "platform-default";
+      return [await probeDatabaseDir(configured, source, metadata)];
+    }
+
+    if (managed?.mode === "application") {
+      const primary = await probeDatabaseDir(privateDir, "app-definitions", metadata);
+      if (primary.state !== "empty" && primary.state !== "missing") return [primary];
+      const seed = await this.options.fallbackDatabaseDir?.();
+      return seed ? [primary, await probeDatabaseDir(seed, "packaged-fallback", true)] : [primary];
+    }
+
+    wanted.push({ dir: privateDir, source: "app-definitions" });
     for (const dir of await this.clamconfDatabaseDirs()) {
       wanted.push({ dir, source: "clamconf" });
     }
-    const platformDir = platformClamavDatabaseDir();
     if (platformDir) {
       wanted.push({ dir: platformDir, source: "platform-default" });
     }
@@ -4051,35 +4193,12 @@ export class ClamavBridge {
       return true;
     });
 
-    const candidates = await Promise.all(unique.map((entry) => probeDatabaseDir(entry.dir, entry.source)));
+    const candidates = await Promise.all(unique.map((entry) => probeDatabaseDir(entry.dir, entry.source, metadata)));
     // Never hide an explicit selection, an existing signature set (even stale or
     // partial), or an unreadable location. No publication, merging or cleanup.
-    if (!this.options.datadir && candidates.every((candidate) => candidate.state === "missing" || candidate.state === "empty")) {
+    if (candidates.every((candidate) => candidate.state === "missing" || candidate.state === "empty")) {
       const fallback = await this.options.fallbackDatabaseDir?.();
-      if (fallback) {
-        const candidate = await probeDatabaseDir(fallback, "packaged-fallback");
-        // Packaging/copy mtimes do not renew signature freshness. Use the daily
-        // header's publication epoch; unknown/invalid age must not become active.
-        let publishedAt = 0;
-        const daily = candidate.signatureFiles.find(name => /^daily\.(cvd|cld)$/i.test(name));
-        if (daily) {
-          try {
-            const handle = await open(path.join(fallback, daily), "r");
-            try {
-            const header = Buffer.alloc(512);
-            const { bytesRead } = await handle.read(header, 0, header.length, 0);
-            const text = header.subarray(0, bytesRead).toString("ascii").trim();
-            const epoch = text.startsWith("ClamAV-VDB:") ? Number(text.split(":").at(-1)) : NaN;
-            if (Number.isSafeInteger(epoch) && epoch > 0 && epoch * 1000 <= Date.now()) publishedAt = epoch * 1000;
-            } finally { await handle.close(); }
-          } catch {
-            candidate.state = "unreadable";
-            candidate.error = "packaged-daily-unreadable";
-          }
-        }
-        candidate.newestMtimeMs = publishedAt || 1;
-        candidates.push(candidate);
-      }
+      if (fallback) candidates.push(await probeDatabaseDir(fallback, "packaged-fallback", true));
     }
     return candidates;
   }
@@ -4113,18 +4232,7 @@ export class ClamavBridge {
   private async clamconfDatabaseDirs(): Promise<string[]> {
     try {
       const { stdout } = await execFileAsync(this.clamconfBinary(), ["-n"], { timeout: 8_000, windowsHide: true });
-      const dirs: string[] = [];
-      for (const entry of stdout.split(/\r?\n/)) {
-        if (!/^\s*Database directory:/i.test(entry)) continue;
-        const value = entry
-          .split(":")
-          .slice(1)
-          .join(":")
-          .trim()
-          .replace(/^"|"$/g, "");
-        if (value) dirs.push(value);
-      }
-      return dirs;
+      return clamconfDatabaseDirectories(stdout);
     } catch {
       // Sem clamconf continuamos com a base da app e o padrão da plataforma —
       // degradado, nunca "active" por omissão.
@@ -4329,28 +4437,19 @@ export class ClamavBridge {
       detected: false, errorCount: files.length, status: { status: "unavailable", detail: "ClamAV persistente sem vaga segura para análise." },
     };
     const admitted = Date.now();
+    const revision = this.databaseGeneration;
     let poisoned = false;
     const outcomes: ClamavFileOutcome[] = [];
     try {
       // A daemon may still have yesterday's DB loaded, or use a different
       // directory from the definitions selected by the existing health gate.
-      let matching = false;
-      try {
-        const db = this.options.linuxDaemonDatabaseDir ?? "/var/lib/clamav";
-        if (this._dbDir && await realpath(db) === await realpath(this._dbDir)) {
-          for (const name of ["daily.cld", "daily.cvd"]) {
-            try {
-              const fd = await open(path.join(db, name), "r");
-              const header = Buffer.alloc(512);
-              try { await fd.read(header, 0, header.length, 0); } finally { await fd.close(); }
-              const version = /^ClamAV-VDB:[^:]+:(\d+):/.exec(header.toString("ascii"))?.[1];
-              if (version && Number(version) === await this.daemon!.databaseVersion()) matching = true;
-              break;
-            } catch { /* try the other official daily format */ }
-          }
-        }
-      } catch { /* unverified database identity is never a fresh daemon */ }
+      const candidate = this._dbDir ? await probeDatabaseDir(this._dbDir, this.selectedDatabase?.source ?? "explicit", true) : null;
+      const version = candidate ? await this.versionOfDaemonFor(candidate) : null;
+      const unchanged = this.sameDatabase(candidate, this.selectedDatabase);
+      const matching = unchanged && version !== null && version === candidate?.dailyDatabaseVersion && revision === this.databaseGeneration;
+      if (revision === this.databaseGeneration) this.observeDaemonVersion(version);
       if (!matching) {
+        if (!unchanged) this.probeExpiresAt = 0;
         this.daemonUnavailableUntil = Date.now() + 30_000;
         scanPerfLog("CLAMD_FALLBACK", options.scanId, "reason=database-identity-or-loaded-version-mismatch cooldownMs=30000");
         return null;
@@ -4380,10 +4479,13 @@ export class ClamavBridge {
       const status: EngineSubsystemHealth = errorCount
         ? { status: "degraded", reason, detail: "ClamAV persistente: análise incompleta; aguarde a recuperação do motor." }
         : { ...(this._databaseHealth ?? this._health), detail: `${(this._databaseHealth ?? this._health).detail ?? "ClamAV"} · backend persistente clamd` };
-      this._health = status;
+      if (revision === this.databaseGeneration) {
+        this._health = status;
+        if (errorCount === 0 && version) this.loadedDatabase = { version, at: Date.now() };
+      }
       const timing = { backend: "clamd" as const, queueMs: admitted - started, executionMs: Date.now() - admitted };
       scanPerfLog("CLAMD_BATCH_RESULT", options.scanId, `priority=${priority} queueMs=${timing.queueMs} executionMs=${timing.executionMs} files=${files.length} errors=${errorCount}`);
-      return { files: outcomes, detected: outcomes.some(f => f.verdict === "detected"), errorCount, status, timing };
+      return { files: outcomes, detected: outcomes.some(f => f.verdict === "detected"), errorCount, status, timing, databaseRevision: revision };
     } finally { if (!poisoned) releaseClamavSlot(); }
   }
 
@@ -4409,8 +4511,11 @@ export class ClamavBridge {
     if (this.daemon && Date.now() >= this.daemonUnavailableUntil) {
       const persistent = await this.scanWithDaemon(filePaths, options, leaseBox);
       if (persistent) return persistent;
+      await this.isAvailable();
+      if (!this._hasSignatures) return unavailable(this._health.detail ?? "Sem base de assinaturas ClamAV.");
     }
     const datadir = this._dbDir;
+    const revision = this.databaseGeneration;
 
     // execFile com array de argumentos: os filePath nunca passam por shell.
     //
@@ -4583,6 +4688,9 @@ export class ClamavBridge {
       if (options.signal?.aborted) {
         return unavailable("Scan ClamAV cancelado antes de arrancar");
       }
+      if (revision !== this.databaseGeneration) {
+        return unavailable("As definições ClamAV mudaram enquanto a análise aguardava vaga. Repete a análise.");
+      }
 
       scanPerfLog(
         "CLAMAV_BATCH_COUNT",
@@ -4693,6 +4801,8 @@ export class ClamavBridge {
         killed: outcome.killed,
         fileExists: (file) => existsSync(file),
       });
+      batch.databaseRevision = revision;
+      if (revision !== this.databaseGeneration && !outcome.deathUnconfirmed) return batch;
       // O estado do motor só é reescrito quando o que descobrimos é sobre o
       // MOTOR. Um ficheiro ilegível não degrada o ClamAV: degrada aquele
       // ficheiro. Marcar o motor degradado por causa de um ficheiro seria
@@ -4722,9 +4832,21 @@ export class ClamavBridge {
         this._health = batch.status;
       } else if (this._databaseHealth?.status === "active" && todosComVeredictoPositivo && exitValido) {
         this._health = batch.status;
+        const selected = this.selectedDatabase;
+        if (selected?.dailyDatabaseVersion) {
+          const current = await probeDatabaseDir(selected.dir, selected.source, this.options.requireDailyMetadata);
+          if (revision === this.databaseGeneration && this.sameDatabase(selected, current)) {
+            this.loadedDatabase = { version: selected.dailyDatabaseVersion, at: Date.now() };
+          } else if (revision === this.databaseGeneration) {
+            this.databaseGeneration++;
+            this.loadedDatabase = null;
+            this._health = { status: "degraded", reason: "load-failed", detail: "As definições mudaram durante a análise. Aguarda nova verificação." };
+            this.probeExpiresAt = 0;
+          }
+        }
         // A disponibilidade cacheada não pode continuar false após recuperação.
         // Não substituir uma prova concorrente nem ressuscitar após dispose.
-        if (!this.disposed && !this.probeInFlight) this.probePromise = Promise.resolve(true);
+        if (!this.disposed && !this.probeInFlight && revision === this.databaseGeneration) this.probePromise = Promise.resolve(true);
       }
 
       // A18 — morte NÃO CONFIRMADA é `unavailable`, nunca `degraded`.

@@ -19,6 +19,7 @@ const scanStates = new Set(["completed", "cancelled", "failed"]);
 const scanTypes = new Set(["quick", "full", "custom"]);
 const definitionStates = new Set(["actualizado", "desactualizado", "degradado", "indisponivel", "nunca_verificado"]);
 const managers = new Set(["managed", "none", "unknown"]);
+const databaseSources = new Set(["explicit", "app-definitions", "clamconf", "platform-default", "system-config", "packaged-fallback"]);
 const alertTypes = new Set(["threat.detected", "quarantine.added", "quarantine.failed", "process.blocked"]);
 const alertSeverities = new Set(["low", "medium", "high", "critical"]);
 
@@ -75,6 +76,7 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
   const { engine } = protection;
   const enabled = typeof protection.protectionEnabled === "boolean" ? protection.protectionEnabled : null;
   const clamavDefinitions = definitions?.fontes.find(({ fonte }) => fonte === "clamav");
+  const clamavDatabase = clamavDefinitions?.clamavDatabase;
   const history = scans.entries.slice(0, 5).map((scan) => ({
     id: identifier(scan.id),
     type: known(scan.type, scanTypes),
@@ -102,7 +104,7 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
       rootCount: Array.isArray(engine.monitoredPaths) ? engine.monitoredPaths.length : null,
     },
     engines: {
-      clamav: known(engine.clamav?.status, engineStates),
+      clamav: known(clamavDatabase?.engineStatus ?? engine.clamav?.status, engineStates),
       yara: known(engine.yara?.status, engineStates),
       hashDb: known(engine.hashDb?.status, engineStates),
       native: known(engine.nativeEngine?.status, engineStates),
@@ -110,7 +112,7 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
     // Aditivo (v1): motivo estruturado de um motor não ativo, quando o serviço
     // o envia (≥ esta versão). `null` = sem motivo reportado, nunca «saudável».
     engineReasons: {
-      clamav: known(engine.clamav?.reason, engineReasons),
+      clamav: known(clamavDatabase ? clamavDatabase.engineReason : engine.clamav?.reason, engineReasons),
       yara: known(engine.yara?.reason, engineReasons),
       hashDb: known(engine.hashDb?.reason, engineReasons),
       native: known(engine.nativeEngine?.reason, engineReasons),
@@ -132,6 +134,14 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
         lastSuccessAt: epoch(clamavDefinitions.ultimaBemSucedidaAtMs),
         lastAttemptAt: epoch(clamavDefinitions.ultimaTentativaAtMs),
         nextCheckAt: epoch(clamavDefinitions.proximaVerificacaoAtMs),
+        ...(clamavDatabase ? {
+          source: known(clamavDatabase.source ?? undefined, databaseSources),
+          loadedVersion: /^\d{1,12}$/.test(clamavDatabase.loadedVersion ?? "") ? clamavDatabase.loadedVersion : null,
+          daemonVersion: /^\d{1,12}$/.test(clamavDatabase.daemonVersion ?? "") ? clamavDatabase.daemonVersion : null,
+          loadedAt: epoch(clamavDatabase.loadedAtMs),
+          checkedAt: epoch(clamavDatabase.checkedAtMs),
+          reloadPending: typeof clamavDatabase.reloadPending === "boolean" ? clamavDatabase.reloadPending : null,
+        } : {}),
       } : null,
     },
     // O replay chega do mais antigo para o mais recente: os alertas são os

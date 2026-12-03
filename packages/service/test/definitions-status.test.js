@@ -119,3 +119,31 @@ test("o pedido passa pela fila de leitura independente (não espera um update em
   const viaDispatch = await servico.dispatch("definitions.status", undefined);
   assert.equal(viaDispatch.fontes.length, 3, "o dispatch responde pelo contrato novo");
 });
+
+test("ClamAV do sistema ativo usa a publicação e suprime o histórico do updater privado", async () => {
+  const { servico, raiz } = await novoMotor();
+  const now = Date.now();
+  fs.mkdirSync(path.join(raiz, "definitions", "clamav"), { recursive: true });
+  fs.writeFileSync(path.join(raiz, "definitions", "clamav", "daily.cvd"), "base privada antiga");
+  fs.writeFileSync(path.join(raiz, "definitions", ".update-meta.json"), JSON.stringify({
+    timestamp: now - 20 * 86400000,
+    components: { clamav: now - 20 * 86400000 },
+    falhas: { clamav: { count: 2, nextAllowedAtMs: now + 60000, lastError: "timeout privado", lastAttemptAtMs: now - 1000 } },
+  }));
+  Object.defineProperty(servico.clamav, "databaseStatus", { value: {
+    source: "platform-default", diskVersion: "28199", publishedAtMs: now - 86400000,
+    loadedVersion: "28199", checkedAtMs: now, engineStatus: "active", archiveCount: 2,
+  } });
+  Object.defineProperty(servico.clamav, "health", { value: { status: "active" } });
+  servico.updater.clamManagement = { state: "managed", unit: "clamav-freshclam.service" };
+  const { fontes } = await servico.definitionsStatus();
+  const clamav = fontes.find(f => f.fonte === "clamav");
+  assert.equal(clamav.estado, "actualizado");
+  assert.equal(clamav.identificadorBase, "28199");
+  assert.equal(clamav.ultimaBemSucedidaAtMs, null);
+  assert.equal(clamav.ultimaTentativaAtMs, null);
+  assert.equal(clamav.ultimoErro, null);
+  assert.equal(clamav.proximaVerificacaoAtMs, 0);
+  assert.equal(clamav.itensCarregados, null);
+  assert.equal(clamav.clamavDatabase.archiveCount, 2);
+});
