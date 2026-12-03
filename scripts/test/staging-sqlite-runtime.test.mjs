@@ -117,9 +117,9 @@ describe(
         fs.rmSync(probeDir, { recursive: true, force: true });
         const probe = JSON.parse(output.trim().split(/\r?\n/).pop());
         assert.equal(probe.error, null, `sonda falhou: ${probe.error}`);
-        assert.equal(probe.electronVersion, "33.4.11");
-        assert.equal(probe.abi, 130);
-        assert.equal(probe.betterSqlite3.version, "12.10.0");
+        assert.equal(probe.electronVersion, "45.6.1");
+        assert.equal(probe.abi, 150);
+        assert.equal(probe.betterSqlite3.version, "13.2.0");
         assert.equal(probe.betterSqlite3.created, true);
         assert.equal(probe.betterSqlite3.selected, true);
         assert.equal(probe.betterSqlite3.persistedAfterReopen, 1);

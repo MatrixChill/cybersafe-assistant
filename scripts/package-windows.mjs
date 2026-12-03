@@ -969,7 +969,7 @@ export function electronAbi(electronVersion) {
     const abi = requireFromRoot("node-abi").getAbi(electronVersion, "electron");
     if (abi) return Number(abi);
   } catch { /* cai na tabela explícita */ }
-  const known = { "33.4.11": 130 };
+  const known = { "33.4.11": 130, "45.6.1": 150 };
   if (known[electronVersion]) return known[electronVersion];
   throw new Error(`ABI desconhecida para Electron ${electronVersion}: sem node-abi e sem tabela explícita`);
 }
