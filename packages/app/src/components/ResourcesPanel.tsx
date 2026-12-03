@@ -64,7 +64,9 @@ export default function ResourcesPanel({ processes = [] }: { processes?: Process
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-foreground">Modo de jogo:</span>
-        {state.gameMode.active ? (
+        {state.gameMode.active && state.gameMode.automatic ? (
+          <span className="row-meta">ativo automaticamente: há uma aplicação em ecrã inteiro. Termina quando ela sair do ecrã inteiro.</span>
+        ) : state.gameMode.active ? (
           <>
             <span className="row-meta">ativo até {new Date(state.gameMode.until ?? "").toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" })}</span>
             <button type="button" className="rounded-md border border-border px-3 py-1 text-sm" onClick={() => void game(0)}>Terminar</button>
@@ -75,7 +77,7 @@ export default function ResourcesPanel({ processes = [] }: { processes?: Process
           ))
         )}
       </div>
-      <p className="row-meta">No modo de jogo a manutenção automática espera e os processos de fundo do CyberSafe baixam de prioridade. Termina sozinho.</p>
+      <p className="row-meta">No modo de jogo a manutenção automática espera e os processos de fundo do CyberSafe baixam de prioridade. A proteção em tempo real continua ligada; as análises agendadas são adiadas, não canceladas. No Windows ativa-se sozinho quando um jogo ou apresentação ocupa o ecrã inteiro.</p>
       {error && <p role="alert" className="text-sm text-foreground">{error}</p>}
       <details>
         <summary className="cursor-pointer text-sm text-foreground">Consumo do próprio CyberSafe{measured.length ? ` (${Math.round(totalMb)} MB, ${totalCpu.toFixed(1).replace(".", ",")} % CPU)` : ""}</summary>

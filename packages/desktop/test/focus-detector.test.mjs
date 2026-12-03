@@ -1,0 +1,24 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseFocusState, updateAutoGame, AUTO_GAME_IDLE, isFocusBusy } from "../src/focus-detector.ts";
+
+test("parseFocusState aceita só a saída esperada", () => {
+  assert.equal(parseFocusState('{"ok":true,"state":3}\n'), 3);
+  assert.equal(parseFocusState('{"ok":false}'), null);
+  assert.equal(parseFocusState('{"ok":true,"state":99}'), null);
+  assert.equal(parseFocusState("lixo"), null);
+});
+
+test("ecrã inteiro, D3D e apresentação contam; o estado normal não", () => {
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(isFocusBusy), [false, true, true, true, false, false, false]);
+});
+
+test("histerese: entra após 2 leituras ocupadas, sai após 3 livres; leitura falhada não muda", () => {
+  let m = AUTO_GAME_IDLE;
+  m = updateAutoGame(m, 3); assert.equal(m.active, false);
+  m = updateAutoGame(m, null); assert.equal(m.active, false);
+  m = updateAutoGame(m, 3); assert.equal(m.active, true);
+  m = updateAutoGame(m, 5); m = updateAutoGame(m, 5); assert.equal(m.active, true);
+  m = updateAutoGame(m, 2); assert.equal(m.active, true, "voltar a ocupado reinicia a contagem de saída");
+  m = updateAutoGame(m, 5); m = updateAutoGame(m, 5); m = updateAutoGame(m, 5); assert.equal(m.active, false);
+});

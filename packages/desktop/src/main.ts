@@ -74,6 +74,7 @@ import type { OptimizationPreferences, OptimizationRunReport, ResourceController
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
+import { AUTO_GAME_IDLE, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
 import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
@@ -461,7 +462,7 @@ function createWindow() {
   });
 }
 
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 
 let isServiceRunning = false;
 let serviceProcess: ChildProcess | null = null;
@@ -1508,6 +1509,24 @@ type IpcHandler = (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknow
 let controllerMemory: ControllerMemory = INITIAL_MEMORY;
 let controllerState: ResourceControllerState | null = null;
 let gameModeUntilIso: string | null = null;
+let autoGame: AutoGameMemory = AUTO_GAME_IDLE;
+let focusProbeRunning = false;
+function focusEnginePath(): string {
+  return app.isPackaged
+    ? path.join(process.resourcesPath, "scan-engine.exe")
+    : path.resolve(__dirname, "../../native-engine/build/Release/scan-engine.exe");
+}
+/** Lê o estado de ecrã inteiro (só Windows) e atualiza a histerese; falhas não mudam nada. */
+function probeFocusState(): void {
+  if (process.platform !== "win32" || focusProbeRunning) return;
+  const exe = focusEnginePath();
+  if (!fs.existsSync(exe)) return;
+  focusProbeRunning = true;
+  execFile(exe, ["--focus-state"], { timeout: 2_000, windowsHide: true }, (error, stdout) => {
+    focusProbeRunning = false;
+    autoGame = updateAutoGame(autoGame, error ? null : parseFocusState(String(stdout)));
+  });
+}
 let appliedPriority: { pid: number; p: string }[] = [];
 let lastCpus = os.cpus();
 
@@ -1526,9 +1545,22 @@ function selfUsage(): SelfUsageProcess[] {
   return out;
 }
 
+let sentServiceLevel: string | null = null;
+/** Envia o nível ao serviço (lotes e adiamento das análises agendadas). Falha → tenta no próximo tick. */
+function syncServiceResourceLevel(level: ResourceControllerState["level"], gameMode: boolean): void {
+  const key = `${level}:${gameMode}`;
+  if (key === sentServiceLevel) return;
+  sentServiceLevel = key;
+  client.request("resources.setLevel", { level, gameMode }).catch(() => {
+    if (sentServiceLevel === key) sentServiceLevel = null;
+  });
+}
+
 function controllerTick(): ResourceControllerState {
   const now = Date.now();
   if (gameModeUntilIso && Date.parse(gameModeUntilIso) <= now) gameModeUntilIso = null;
+  probeFocusState();
+  const gameActive = gameModeUntilIso !== null || autoGame.active;
   const cpus = os.cpus();
   const cpuPercent = cpuPercentBetween(lastCpus, cpus);
   lastCpus = cpus;
@@ -1540,7 +1572,7 @@ function controllerTick(): ResourceControllerState {
   const totalRamGb = Math.round((total / 1024 ** 3) * 10) / 10;
   const weak = isWeakMachine(totalRamGb, cpus.length);
   const profile = (preferences.optimization ?? optimizationPreference(undefined)).profile;
-  const { level, reasons } = decideLevel({ profile, weak, pressure: controllerMemory.pressure, gameMode: gameModeUntilIso !== null, onBattery });
+  const { level, reasons } = decideLevel({ profile, weak, pressure: controllerMemory.pressure, gameMode: gameActive, onBattery });
   const backgroundPriority = priorityFor(level);
   const pids = [serviceProcess?.pid, apiRuntime?.child?.pid].filter((p): p is number => typeof p === "number");
   const want = pids.map((pid) => ({ pid, p: backgroundPriority }));
@@ -1548,10 +1580,11 @@ function controllerTick(): ResourceControllerState {
     for (const { pid } of want) { try { os.setPriority(pid, osPriority(backgroundPriority)); } catch { /* process gone or not ours */ } }
     appliedPriority = want;
   }
+  syncServiceResourceLevel(level, gameActive);
   controllerState = {
     level, reasons, machine: { totalRamGb, logicalCpus: cpus.length, weak },
     system: { cpuPercent, availableRamFraction: Math.round(availableRamFraction * 1000) / 1000 },
-    gameMode: { active: gameModeUntilIso !== null, until: gameModeUntilIso },
+    gameMode: { active: gameActive, until: gameModeUntilIso, automatic: gameModeUntilIso === null && autoGame.active },
     backgroundPriority, self: selfUsage(), sampledAt: new Date(now).toISOString(),
   };
   return controllerState;

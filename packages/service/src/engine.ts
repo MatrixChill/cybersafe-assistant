@@ -128,6 +128,7 @@ ProcessKillProtectionReason,
   QuarantineEntry,
   SecurityEvent,
   ServiceCommandMap,
+  ResourceLevel,
   ServiceResponseMap,
   ThreatEvent,
   DefinitionsStatus,
@@ -444,6 +445,12 @@ export class ProtectionEngineService {
   private readonly realtimeClamavCache = new Map<string, { fingerprint: string; outcome: ClamavFileOutcome; at: number; databaseRevision?: number }>();
   private realtimeBatchSeq = 0;
   static readonly REALTIME_CLAMAV_BATCH = 32;
+  /** Lote das análises agendadas por nível de recursos (o tempo real não muda). */
+  static scheduledBatchFor(level: ResourceLevel): number {
+    return level === "minimal" ? 8 : level === "reduced" ? 16 : 32;
+  }
+  private resourceLevel: ResourceLevel = "normal";
+  private resourceGameMode = false;
   static readonly REALTIME_CLAMAV_TTL_MS = 120_000;
   private readonly realtimeRecovery = new RealtimeRecovery({ onIdle: () => this.scheduleOverflowOutcome() });
   private executableInspectionInFlight = false;
@@ -3300,7 +3307,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       // linha a linha, quantos ficheiros ja varreu. Sem isto a UI ficava 0/N
       // durante os minutos que o batch demora (P0 SCANNER_REAL_BATCH_STALL).
       const scheduled = this.scanManager.isScheduledScan(scanId);
-      const batchSize = scheduled ? 32 : filePaths.length;
+      const batchSize = scheduled ? ProtectionEngineService.scheduledBatchFor(this.resourceLevel) : filePaths.length;
       const signal = this.signalForScan(scanId);
       let completed = 0;
       let error: string | undefined;
@@ -5738,6 +5745,16 @@ if (processInfo.path) {
         return this.exclusions.getConfig();
       case "exclusions.update":
         return this.exclusions.updateRules(payload);
+      case "resources.setLevel": {
+        const p = payload as Partial<ServiceCommandMap["resources.setLevel"]> | undefined;
+        if (!p || typeof p !== "object" || Object.keys(p).some((k) => k !== "level" && k !== "gameMode") ||
+          (p.level !== "normal" && p.level !== "reduced" && p.level !== "minimal") || typeof p.gameMode !== "boolean") {
+          throw new Error("Nível de recursos inválido.");
+        }
+        this.resourceLevel = p.level;
+        this.resourceGameMode = p.gameMode;
+        return { level: p.level, gameMode: p.gameMode, scheduledBatch: ProtectionEngineService.scheduledBatchFor(p.level) };
+      }
       case "scan.start": {
         const { type, targetPath, scheduled } = payload as ServiceCommandMap["scan.start"];
         if (scheduled !== undefined && (scheduled !== true || process.platform !== "linux" ||
@@ -5754,6 +5771,11 @@ if (processInfo.path) {
         }
         if (scheduled && this.updater.operationInProgress) {
           return { id: "", success: false, deferred: "definitions-updating" };
+        }
+        if (scheduled && this.resourceGameMode) {
+          // Adiada, não perdida: fica no log e o próximo disparo do agendador tenta de novo.
+          console.log(`[ScanService] scheduled scan deferred reason=game-mode at=${new Date().toISOString()}`);
+          return { id: "", success: false, deferred: "game-mode" };
         }
         const id = await this.scanManager.startScan(type, targetPath, scheduled ? { scheduled } : undefined);
         if (!id) {

@@ -1,6 +1,11 @@
 #include <iostream>
 #include <string>
 
+#ifdef _WIN32
+#include <windows.h>
+#include <shellapi.h>
+#endif
+
 #include "json_writer.h"
 #include "scanner.h"
 
@@ -10,6 +15,21 @@ int main(int argc, char** argv) {
     if (a == "--version" || a == "-v") {
       std::cout << "cybersafe-scan-engine 0.1.0 (C++17)\n";
       return 0;
+    }
+    if (a == "--focus-state") {
+      // Read-only: user notification state (D3D full screen, presentation mode, etc.).
+#ifdef _WIN32
+      QUERY_USER_NOTIFICATION_STATE state{};
+      if (SHQueryUserNotificationState(&state) != S_OK) {
+        std::cout << "{\"ok\":false}" << '\n';
+        return 1;
+      }
+      std::cout << "{\"ok\":true,\"state\":" << static_cast<int>(state) << "}" << '\n';
+      return 0;
+#else
+      std::cout << "{\"ok\":false}" << '\n';
+      return 1;
+#endif
     }
   }
 

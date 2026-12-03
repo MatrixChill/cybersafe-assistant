@@ -1164,6 +1164,8 @@ export interface ServiceCommandMap {
   "exclusions.get": undefined;
   "exclusions.update": { rules: ExclusionRule[] };
   "scan.start": { type: ScanType; targetPath?: string; scheduled?: true };
+  /** Nível do controlador de recursos do desktop. Só afeta trabalho agendado; o tempo real nunca é reduzido. */
+  "resources.setLevel": { level: ResourceLevel; gameMode: boolean };
   /** Estado da análise ativa (ressincronização da UI após remount/navegação). */
   "scan.getActive": undefined;
   "update.acquireScanLease": undefined;
@@ -1281,11 +1283,12 @@ export interface ServiceResponseMap {
   "pcstate.get": PcState;
   "exclusions.get": ExclusionConfig;
   "exclusions.update": { success: boolean; error?: string };
+  "resources.setLevel": { level: ResourceLevel; gameMode: boolean; scheduledBatch: number };
   "scan.start": {
     id: string;
     success: boolean;
     error?: string;
-    deferred?: "service-starting" | "clamav-starting" | "definitions-updating";
+    deferred?: "service-starting" | "clamav-starting" | "definitions-updating" | "game-mode";
   };
   "scan.getActive": ScanState | null;
   "update.acquireScanLease": {token:string|null};
@@ -2947,7 +2950,8 @@ export interface ResourceControllerState {
   machine: { totalRamGb: number; logicalCpus: number; weak: boolean };
   system: { cpuPercent: number | null; availableRamFraction: number };
   /** Manual game mode; ends by itself at `until`. */
-  gameMode: { active: boolean; until: string | null };
+  /** `automatic`: ativado por deteção de ecrã inteiro (Windows), não pelo utilizador. */
+  gameMode: { active: boolean; until: string | null; automatic: boolean };
   /** OS priority applied to CyberSafe's own background processes (service, API). */
   backgroundPriority: "normal" | "below-normal" | "low";
   self: SelfUsageProcess[];

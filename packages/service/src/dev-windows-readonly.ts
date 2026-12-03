@@ -65,7 +65,7 @@ export const METODOS_DO_SERVICO: ReadonlySet<string> = new Set<string>([
   "exclusions.get", "exclusions.update", "hardware.snapshot", "monitor.pause", "monitor.resume",
   "monitor.start", "monitor.stop", "pcstate.get", "process.analyze", "process.killTree", "process.termination.prepare", "process.termination.confirm", "process.termination.cancel",
   "processes.list", "protection.getState", "protectionIntent.get", "protectionIntent.setOptIn",
-  "quarantine.delete", "quarantine.list", "quarantine.restore", "scan.artifact", "scan.cancel", "scan.inspectExecutable",
+  "quarantine.delete", "quarantine.list", "quarantine.restore", "resources.setLevel", "scan.artifact", "scan.cancel", "scan.inspectExecutable",
   "scan.fullSystem", "scan.getActive", "scan.getLast", "scan.history", "scan.start",
   "service.shutdown", "threat.action", "threats.list", "trust.allowHash", "trust.allowPublisher",
   "usb.cancel", "usb.configure", "usb.getState", "usb.scan", "windows.healthSnapshot",
