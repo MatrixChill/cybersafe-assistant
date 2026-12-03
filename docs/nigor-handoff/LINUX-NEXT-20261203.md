@@ -116,7 +116,11 @@
   `pacman -Qkk` com **227 ficheiros e zero alterações**. O SQLite passou
   `integrity_check`. O hash do SQLite e dos metadados de quarentena permaneceu
   idêntico após atualizar e desinstalar. A prova de polkit gráfico e do feed
-  público continua a exigir o Nigor OS e a assinatura de distribuição.
+  público continua a exigir o Nigor OS e os artefactos disponíveis por HTTPS.
+- A repetição no overlay usou o manifesto de distribuição assinado, com
+  a chave pública original da instalação 0.2.4-2. O serviço instalado arrancou
+  e respondeu ao cliente autenticado. O transporte continuou local e a
+  confirmação de integridade e reversão foi repetida.
 - O inventário npm da árvore apontou 9 dependências altas e 1 baixa, incluindo
   cadeias de Vite e Prisma. Os dez nomes assinalados não apareciam no inventário
   de módulos empacotados do Nigor analisado. Isso não elimina a necessidade de
