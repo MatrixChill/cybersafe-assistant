@@ -10,6 +10,12 @@ Testado no laboratório Arch (WSL, CyberSafeArchLab). Ainda não foi testado num
 - Arranque automático XDG: desligar uma entrada escreve uma cópia em `~/.config/autostart` com `Hidden=true` e `X-CyberSafe-Override=true`. Repor apaga essa cópia. As entradas de sistema e as protegidas (ClamAV, polkit, gnome-keyring, at-spi, xdg-user-dirs) nunca são tocadas.
 - Energia: `powerprofilesctl`. Com bateria e perfil `performance`, a otimização automática (se estiver autorizada) muda para `balanced` e repõe o perfil anterior quando volta a corrente, mas só se ninguém o tiver mudado entretanto.
 
+## Arranque com memória limitada
+
+No laboratório Arch WSLg, o pacote Nigor `0.2.5rc2-8` foi iniciado com as mesmas definições ClamAV em três unidades de ensaio sem swap, com aceleração gráfica ativa. A 1 GiB o sistema terminou a aplicação por falta de memória após 11,9 s. Sem teto na unidade, o grupo atingiu 1,72 GiB e o `clamscan` chegou a cerca de 971 MiB de RSS no arranque. Com um teto de 2 GiB, a aplicação permaneceu ativa durante cinco minutos. Estes valores descrevem o cenário medido. O limite mínimo para arranque e análise no Nigor OS em hardware real continua por validar.
+
+Na próxima build, o painel de recursos mostra o limite efetivo do processo quando este é inferior à memória física. Num ensaio num sistema com pouca memória, regista também o consumo do grupo durante o arranque, o estado dos motores e qualquer `oom-kill` no journal.
+
 ## Passos
 
 1. Confirma o SHA-256 do pacote e faz backup do perfil (`~/.config/cybersafe-assistant-linux-lite`), da quarentena e de `~/.config/autostart`.

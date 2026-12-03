@@ -2947,8 +2947,8 @@ export interface SelfUsageProcess { pid: number; role: "interface" | "gpu" | "ut
 export interface ResourceControllerState {
   level: ResourceLevel;
   reasons: ResourceReason[];
-  machine: { totalRamGb: number; logicalCpus: number; weak: boolean };
-  system: { cpuPercent: number | null; availableRamFraction: number };
+  machine: { totalRamGb: number; logicalCpus: number; weak: boolean; processMemoryLimitGiB?: number };
+  system: { cpuPercent: number | null; availableRamFraction: number | null };
   /** Manual game mode; ends by itself at `until`. */
   /** `automatic`: ativado por deteção de ecrã inteiro (Windows), não pelo utilizador. */
   gameMode: { active: boolean; until: string | null; automatic: boolean };

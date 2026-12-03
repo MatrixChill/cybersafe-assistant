@@ -60,7 +60,9 @@ export default function ResourcesPanel({ processes = [] }: { processes?: Process
       </p>
       <p className="row-meta">
         Este computador: {state.machine.totalRamGb.toString().replace(".", ",")} GB de RAM, {state.machine.logicalCpus} processadores lógicos
-        {state.machine.weak ? " — considerado com poucos recursos; o perfil Automático ou Ultra Lite reduzem o consumo." : "."}
+        {state.machine.processMemoryLimitGiB !== undefined &&
+          <>. Limite de memória do CyberSafe nesta sessão: {state.machine.processMemoryLimitGiB.toString().replace(".", ",")} GiB</>}
+        {state.machine.weak ? ". Os perfis Automático e Ultra Lite reduzem o trabalho em segundo plano." : "."}
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-foreground">Modo de jogo:</span>
