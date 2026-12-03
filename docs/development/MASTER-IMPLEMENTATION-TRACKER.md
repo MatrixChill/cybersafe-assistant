@@ -39,7 +39,7 @@ Ver a última linha «Em implementação» da tabela; se não houver, a primeira
 | # | Item | Estado | Notas |
 |---|---|---|---|
 | 15 | SOGBD: 61 ensaios, índices de eventos recentes, histórico por conta | Testado | `a756af9`, `438a82f`; evidência em `.cybersafe-integration/auditoria-global-20261203` |
-| 16 | Dependências vulneráveis (Electron, `tar`) | Em investigação | `60dd2ee` corrigiu Vite; auditorias npm em `auditoria-global-20261203/npm-audit-*.json` |
+| 16 | Dependências vulneráveis (Electron, `tar`) | Testado (sem pacote) | Correções sem major `0b17b8d` (40 → 24); Electron 33.4.11 → 45.6.1 + electron-builder 26 + better-sqlite3 13.2.0 `cc72ad8` (24 → 14; Electron sem avisos). better-sqlite3 12.x não compila contra o V8 do Electron 45 (verificado), 13.2.0 recompilado para ABI 150 e carregado com ELECTRON_RUN_AS_NODE. Restam: `tar`/`glob`/`minimatch` só no electron-builder (build), Prisma CLI só dev e excluído do instalador, esbuild dev. Pacote não gerado: freeze sem registo de aprovadores |
 | 17 | Android | Não aplicável | Confirmado: não existe edição Android; README e `docs/distribution-channels.md` já o dizem. Nada a anunciar |
 | 18 | Windows 0.2.5-rc.1 | Compilado (interno) | freeze `07b07bc`, Setup SHA-256 `b50bad0b…3a55`, sem Authenticode; **não contém** o Smart Optimization → nova candidata necessária |
 | 19 | Instalação no PC do utilizador | Pendente | Autorizada após validação; só leitura nas ações de otimização |
@@ -55,3 +55,5 @@ Ver a última linha «Em implementação» da tabela; se não houver, a primeira
 - 2026-12-03: «Otimizar agora» + modo automático decididos no main (`auto-optimize.ts`), canais `optimization-policy-get/-set/-run/-runs`, painel `OptimizeNowPanel`.
 - 2026-12-03: adaptador Linux (XDG autostart, power-profiles-daemon, /tmp por uid) ligado aos mesmos canais e ao modo automático.
 - 2026-12-03: controlador de recursos com histerese, consumo próprio e modo de jogo manual (`app:optimization-resources`, `app:optimization-game-mode`).
+- 2026-12-03: lock com entradas opcionais `@emnapi/*` repostas (o npm do Windows removia-as e o `npm ci` do Linux falhava); validado com `npm ci --dry-run` no Arch de laboratório sem alterar a sua política `allow-remote`.
+- Teste instável conhecido: `core/test/hardware-disk-first-read.test.js` excede o tempo com a máquina sob carga; passa isolado.
