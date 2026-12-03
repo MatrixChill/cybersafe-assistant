@@ -6,6 +6,7 @@ Ponto de entrada para utilizar, desenvolver e avaliar o projeto. A **main** cont
 |---|---|
 | [Instalação](installation.md) | Download oficial, checksums e atualização manual |
 | [Arquitetura](ARCHITECTURE.md) | Camadas, IPC e serviço local |
+| [Persistência](persistencia.md) | Dados locais, migrações e recuperação |
 | [Motores](engines.md) | ClamAV, YARA, HashDB e Native C++ |
 | [MATRIX](matrix.md) | Diagnóstico local, IA online e consentimento |
 | [Desenvolvimento](development.md) | Ambiente, comandos de testes e build |

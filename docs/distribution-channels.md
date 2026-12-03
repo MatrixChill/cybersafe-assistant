@@ -6,32 +6,19 @@ Estado confirmado em 03/12/2026. O prefixo da tag identifica a distribuição.
 | Distribuição | Tags | Formato e requisitos | Canal |
 |---|---|---|---|
 | Windows | `vX.Y.Z`, mantendo as versões históricas | Setup x64, Windows 10/11 | Updater Windows e respetivo contrato de confiança, sem alterações nesta branch. |
-| Linux / Arch | `linux-vX.Y.Z-arch-preview.N`; futuro stable `linux-vX.Y.Z` | `.pkg.tar.zst`, Arch x86_64/glibc, pacman, Node e dependências declaradas no PKGBUILD | `linux-update-channel`, `manifest-experimental.json` / `manifest-stable.json`, assinaturas destacadas `.sig`. |
+| Linux / Arch | `linux-vX.Y.Z-arch-preview.N`; futuro stable `linux-vX.Y.Z` | `.pkg.tar.zst`, Arch x86_64/glibc, pacman, Node e dependências declaradas no PKGBUILD | `linux-update-channel-v2`, `manifest-experimental.json` / `manifest-stable.json`, assinaturas destacadas `.sig`. |
 | Nigor OS | `nigor-vX.Y.Z-preview.N` | Pacote próprio `cybersafe-assistant-nigor` para x86_64. Porta-chaves para sessões persistentes e componentes de integração Nigor. | `nigor-update-channel-v2`, identidade `nigor`, manifesto Ed25519 com assinatura destacada. |
 | Linux Lite (.deb, .AppImage) | [Percurso experimental](linux-lite/README.md) | Builds Linux x86_64 separados da receita pacman. | Sem atualização assistida por pacman. |
 | Android | Sem APK oficial no repositório | A origem de APKs divulgados por terceiros precisa de confirmação. | Sem canal oficial. |
 
 ## O que descarregar agora
 
-- [Windows v0.2.4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.4).
-- [Linux/Arch Preview 3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-arch-preview.3)
-  `cybersafe-assistant-linux-lite-0.2.4-3-x86_64.pkg.tar.zst`,
-  `SHA256SUMS.txt`, `THIRD-PARTY-NOTICES-LINUX.tar.gz`, `SOURCE-IDENTITY` e guias.
-- [Nigor Preview 2](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.2)
-  inclui o pacote `cybersafe-assistant-nigor-0.2.4-5-x86_64.pkg.tar.zst`,
-  o SHA-256, o manifesto assinado e a proveniência. A entrega e a reversão
-  estão no [guia Nigor](nigor-handoff/LINUX-NEXT-20261203.md).
-- Os antigos `.deb` e `.AppImage` pertencem ao percurso Linux Lite documentado
-  em [Linux Lite](linux-lite/README.md). Não são pacotes Arch e não são alvos
-  do atualizador pacman. Não há promessa de atualização automática para todas
-  as distribuições Linux. Uma futura distribuição não Arch exige um adaptador
-  de instalação e ensaios próprios, reutilizando o verificador comum.
+- [Windows v0.2.4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.4), Setup x64 sem Authenticode.
+- [Linux/Arch Preview 4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-arch-preview.4), pacote `cybersafe-assistant-linux-lite-0.2.4-11-x86_64.pkg.tar.zst`.
+- [Nigor Preview 3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.3), pacote `cybersafe-assistant-nigor-0.2.4-8-x86_64.pkg.tar.zst`. Consulta o [guia de validação e reversão](nigor-handoff/VALIDACAO-BASE-CLAMAV.md).
+- [Linux Lite Preview 1](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-lite-preview.1), `.deb` e `.AppImage` x86_64 de instalação manual. Consulta o [guia Linux Lite](linux-lite/README.md).
 
-A Preview 3 Arch é distribuída para [instalação manual](nigor-handoff/PREVIEW-3.md).
-Os manifestos públicos ainda apontam para as revisões anteriores 0.2.4-2 de
-[Arch](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-update-channel)
-e [Nigor](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-update-channel-v2).
-Para conferir a tabela do README, executa `node scripts/check-readme-downloads.mjs --online`.
+Os manifestos públicos Experimental apontam para as revisões 0.2.4-11 no [canal Arch v2](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-update-channel-v2) e 0.2.4-8 no [canal Nigor v2](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-update-channel-v2). O [canal Arch anterior](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-update-channel) conserva a revisão 0.2.4-2 para clientes antigos. Consulta os hashes e requisitos nas notas de cada release. Para validar os links do README, executa `node scripts/check-readme-downloads.mjs --online`.
 
 ## Identidade e segurança
 

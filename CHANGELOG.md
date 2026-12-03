@@ -1,5 +1,14 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
+## Alterações em revisão local
+
+- O Simulador passa a guardar e consultar os resultados por conta autenticada.
+  Resultados antigos sem proprietário são preservados na base.
+- A API usa índices para consultar resultados recentes do Simulador e eventos de
+  segurança. As bases anteriores recebem as alterações sem reescrever registos.
+- O README passa a listar os pacotes públicos atuais de Windows, Arch, Nigor OS
+  e Linux Lite. Consulta [distribuições e canais](docs/distribution-channels.md).
+
 ## Assinaturas ClamAV — candidatas locais de 03/12/2026
 
 - Em modo gerido pelo sistema, o scanner utiliza o diretório do sistema identificado
