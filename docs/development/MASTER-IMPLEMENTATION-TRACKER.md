@@ -29,10 +29,10 @@ Ver a última linha «Em implementação» da tabela; se não houver, a primeira
 
 | # | Funcionalidade | Estado | Notas |
 |---|---|---|---|
-| 11 | ClamAV: base carregada vs. disco, bases privadas antigas (Higor), lote/daemon | Em investigação | Lote no tempo real Linux: `1b36b8c` (40 ficheiros 212 s → 19 s, lab) |
-| 12 | VirusTotal: chave por utilizador, SHA-256, quota, cache | Em investigação | Validação real **Bloqueada**: sem chave de teste autorizada |
+| 11 | ClamAV: base carregada vs. disco, bases privadas antigas (Higor), lote/daemon | Implementado (base) · Bloqueado (Higor) | `ClamavDatabaseStatus` já distingue `diskVersion`/`loadedVersion`/`reloadPending` (serviço + apresentação na app); lote Linux `1b36b8c`. Bases privadas do Higor: exige acesso ao NigorOS real → patch preparado só com autorização |
+| 12 | VirusTotal: chave por utilizador, SHA-256, quota, cache | Testado (simulado) · Bloqueado (real) | Revisto: só `GET /api/v3/files/{sha256}`, exige consentimento explícito, hash validado `^[0-9a-f]{64}$`, chave cifrada com `safeStorage`; sem envio de ficheiros. Validação real bloqueada: sem chave de teste autorizada |
 | 13 | Prevenção antes da execução | Bloqueado no produto | Só demonstrada em pasta de laboratório; `preventionConfirmed=false`; testes privilegiados exigem VM |
-| 14 | Wine / `nigor-exe` | Pendente | Sem acesso ao NigorOS real; laboratório Arch WSL |
+| 14 | Wine / `nigor-exe` | Bloqueado | Sem acesso ao NigorOS real; WSL de laboratório sem Wine nem Node. Não se altera o repositório do Higor sem autorização |
 
 ## Base de dados, dependências, plataformas, distribuição (ordem 13–23)
 
@@ -40,7 +40,7 @@ Ver a última linha «Em implementação» da tabela; se não houver, a primeira
 |---|---|---|---|
 | 15 | SOGBD: 61 ensaios, índices de eventos recentes, histórico por conta | Testado | `a756af9`, `438a82f`; evidência em `.cybersafe-integration/auditoria-global-20261203` |
 | 16 | Dependências vulneráveis (Electron, `tar`) | Em investigação | `60dd2ee` corrigiu Vite; auditorias npm em `auditoria-global-20261203/npm-audit-*.json` |
-| 17 | Android | Pendente | Confirmar se existe edição oficial; não inventar |
+| 17 | Android | Não aplicável | Confirmado: não existe edição Android; README e `docs/distribution-channels.md` já o dizem. Nada a anunciar |
 | 18 | Windows 0.2.5-rc.1 | Compilado (interno) | freeze `07b07bc`, Setup SHA-256 `b50bad0b…3a55`, sem Authenticode; **não contém** o Smart Optimization → nova candidata necessária |
 | 19 | Instalação no PC do utilizador | Pendente | Autorizada após validação; só leitura nas ações de otimização |
 
