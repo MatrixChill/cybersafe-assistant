@@ -36,6 +36,7 @@
     "packages/*"
   ],
   "devDependencies": {
+    "7zip-bin": "5.2.0",
     "concurrently": "^9.2.1",
     "iconv-lite": "0.7.2",
     "node-gyp": "12.1.0",
