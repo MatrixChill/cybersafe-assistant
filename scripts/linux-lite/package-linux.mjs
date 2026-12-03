@@ -156,6 +156,12 @@ export function estadoRenderer(distDir, { root = RAIZ } = {}) {
  * O PREFLIGHT diz o que falta ANTES de perder minutos num build. Cada linha é
  * uma verificação com a sua razão nomeada — `indefinido` não é um passe.
  */
+export function isLinuxX64Elf(header) {
+  return Buffer.isBuffer(header) && header.length >= 20
+    && header.subarray(0, 7).toString("hex") === "7f454c46020101"
+    && header.readUInt16LE(18) === 62;
+}
+
 export function preflight(alvos = ["deb", "AppImage"]) {
   const falhas = [];
   const verificar = (nome, ok, porque) => {
@@ -168,6 +174,9 @@ export function preflight(alvos = ["deb", "AppImage"]) {
     `electron-builder empacota para a plataforma da máquina; a correr em ${process.platform} o resultado seria um artefacto construído fora de Linux, que §14 não permite chamar validado`
   );
   verificar("config-linux", existsSync(CONFIG), `falta ${path.relative(RAIZ, CONFIG)}`);
+  const scanner = path.join(RAIZ, "packages/native-engine/build/Release/scan-engine");
+  verificar("motor-nativo-linux", isLinuxX64Elf(existsSync(scanner) ? lerCabeca(scanner, 20) : null),
+    "compila o scan-engine x86_64 com CMake no Linux antes de empacotar");
 
   const cliBuilder = path.join(RAIZ, "node_modules", "electron-builder", "cli.js");
   verificar("electron-builder", existsSync(cliBuilder), "não está instalado em node_modules/electron-builder");
@@ -435,6 +444,7 @@ function verificarArtefactos(alvos = []) {
       inspections.push({ format: "deb", ok: identidade.includes('"versaoOk":true') && conteudo.ok
         && !/\.(exe|dll|sys|msi)(?:\s|$)/im.test(conteudo.saida)
         && /\/resources\/app\.asar(?:\s|$)/m.test(conteudo.saida)
+        && /\/resources\/scan-engine(?:\s|$)/m.test(conteudo.saida)
         && /cybersafe-assistant-linux-lite\.desktop(?:\s|$)/m.test(conteudo.saida) });
     }
     if (nome.endsWith(".AppImage")) {
@@ -449,6 +459,8 @@ function verificarArtefactos(alvos = []) {
       const visto = existsSync(raiz) ? readdirSync(raiz, { recursive: true, encoding: "utf8" }) : null;
       inspections.push({ format: "AppImage", ok: extraido.ok && !!visto
         && visto.includes("AppRun") && visto.includes(path.join("resources", "app.asar"))
+        && visto.includes(path.join("resources", "scan-engine"))
+        && isLinuxX64Elf(lerCabeca(path.join(raiz, "resources", "scan-engine"), 20))
         && !visto.some((f) => /\.(exe|dll|sys|msi)$/i.test(f)) });
       relatorio.push(
         visto
