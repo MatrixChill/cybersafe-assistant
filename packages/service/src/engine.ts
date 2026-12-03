@@ -2379,7 +2379,13 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       if (trace) console.log(`[RealtimePerf] id=${traceId} stage=start queueWaitMs=${(startedAt-queuedAt).toFixed(1)} observedToStartMs=${(startedAt-observedAt).toFixed(1)}`);
       const clamavOutcome = this.takeRealtimeClamav(realtimeKey, fingerprint)
         ?? await this.realtimeClamavBatch(realtimeKey, resolvedPath, fingerprint, signal);
-      const result = await this.scanArtifact(filePath, "service", { backgroundSignal: signal, skipVirusTotal: true, priority: "realtime", realtimeTraceId: trace ? traceId : undefined, ...(clamavOutcome ? { clamavOutcome } : {}) });
+      const result = await this.scanArtifact(filePath, "service", {
+        backgroundSignal: signal,
+        skipVirusTotal: true,
+        priority: "realtime",
+        realtimeTraceId: trace ? traceId : undefined,
+        ...(clamavOutcome ? { clamavOutcome, clamavFingerprint: fingerprint } : {}),
+      });
       if (generation === this.protectionGeneration) {
         const desfecho = await this.realtimeAnalysisOutcome(filePath, fingerprint, result?.results[0]?.verdict);
         this.realtimeRecovery.noteAnalyzed(resolvedPath, fingerprint, desfecho);
@@ -3378,6 +3384,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       origin?: string;
       scanId?: string;
       clamavOutcome?: ClamavFileOutcome;
+      /** Versão observada na admissão quando o resultado veio do lote do watcher. */
+      clamavFingerprint?: string;
       /** Only automatic observations: OFF aborts queued/running background jobs. */
       backgroundSignal?: AbortSignal;
       /**
@@ -3437,11 +3445,14 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       } catch {
         return options?.backgroundSignal?.aborted || options?.inspectionOnly ? null : this.publishInconclusiveFile(filePath, "Ficheiro inacessível ou removido antes da análise.", "file-changed");
       }
+      const clamavOutcome = options?.clamavFingerprint !== undefined && options.clamavFingerprint !== beforeFile
+        ? undefined
+        : options?.clamavOutcome ?? this.clamavOutcomeFor(filePath, options?.scanId);
       const analysis = await this.analyzer.analyze(filePath, undefined, undefined, {
         signal: options?.backgroundSignal ?? this.signalForScan(options?.scanId),
         // FASE 4: se o batch ja correu, o veredicto vem dai. Sem batch, o
         // analyzer corre o seu proprio scanFile.
-        clamavOutcome: options?.clamavOutcome ?? this.clamavOutcomeFor(filePath, options?.scanId),
+        clamavOutcome,
         // PRIORIDADE na vaga global do ClamAV. O default é explícito para que a
         // intenção fique legível no chamador: pertencer a um scan do utilizador
         // (tem scanId) dá prioridade; uma análise automática não a tem.

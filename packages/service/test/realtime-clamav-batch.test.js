@@ -2,7 +2,7 @@
 // à espera; reutilização só para a MESMA versão admitida, recente e sem erro.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { lstat, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProtectionEngineService } from "../dist/engine.js";
@@ -23,8 +23,28 @@ test("peekPending devolve a ordem de execução sem alterar a fila", () => {
 async function withEngine(fn) {
   const dir = await mkdtemp(join(tmpdir(), "cs-rt-batch-"));
   const engine = new ProtectionEngineService(dir);
-  try { await fn(engine); } finally { await engine.dispose?.().catch(() => {}); await rm(dir, { recursive: true, force: true }); }
+  try { await fn(engine, dir); } finally { await engine.dispose?.().catch(() => {}); await rm(dir, { recursive: true, force: true }); }
 }
+
+test("scanArtifact descarta o veredicto ClamAV se o ficheiro mudou desde a admissão", async () => {
+  await withEngine(async (engine, dir) => {
+    const file = join(dir, "download.txt");
+    const received = [];
+    engine.analyzer.analyze = async (_file, _source, _signer, options) => {
+      received.push(options.clamavOutcome);
+      throw new Error("Fim do ensaio no ponto de entrega aos motores.");
+    };
+    await writeFile(file, "primeira versão");
+    const stat = await lstat(file);
+    const clamavFingerprint = `${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.ino}`;
+    const clamavOutcome = { file, verdict: "detected", signature: "Fixture.Signature" };
+    const options = { clamavFingerprint, clamavOutcome, inspectionOnly: true, priority: "realtime" };
+    await engine.scanArtifact(file, "service", options);
+    await writeFile(file, "segunda versão, com outro conteúdo");
+    await engine.scanArtifact(file, "service", options);
+    assert.deepEqual(received, [clamavOutcome, undefined]);
+  });
+});
 
 test("um job com outros à espera faz UM scanFiles para todos, com prioridade realtime", async () => {
   await withEngine(async (engine) => {
