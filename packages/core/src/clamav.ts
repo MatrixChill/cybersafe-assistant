@@ -2505,6 +2505,7 @@ export interface ClamavDbCandidate {
   newestMtimeMs: number;
   /** Época no cabeçalho diário Linux; null quando não demonstrada e ausente no percurso legado. */
   dailyPublishedAtMs?: number | null;
+  dailyDatabaseVersion?: string;
   error?: string;
 }
 
@@ -3097,8 +3098,10 @@ function firstLine(value: unknown): string {
  * Sonda um directório candidato. Nunca lança: qualquer falha de I/O vira um
  * estado (`missing`/`unreadable`) em vez de uma excepção.
  */
-async function dailyPublicationTime(dir: string, files: string[]): Promise<number | null> {
-  const dates: number[] = [];
+type DailyMetadata = { publishedAtMs: number; version: string };
+
+async function dailyDatabaseMetadata(dir: string, files: string[]): Promise<DailyMetadata | null> {
+  let oldest: DailyMetadata | null = null;
   for (const name of files.filter((file) => DAILY_ARCHIVE_PATTERN.test(file))) {
     try {
       const handle = await open(path.join(dir, name), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
@@ -3111,10 +3114,11 @@ async function dailyPublicationTime(dir: string, files: string[]): Promise<numbe
         // libclamav/cvd.c reads the publication epoch at index 8. This
         // metadata is for diagnostic freshness, not signature validation.
         const epoch = fields[8] ?? "";
-        if (fields[0] !== "ClamAV-VDB" || fields.length !== 9 || !/^\d+$/.test(epoch)) return null;
+        const version = fields[2] ?? "";
+        if (fields[0] !== "ClamAV-VDB" || fields.length !== 9 || !/^\d+$/.test(epoch) || !/^\d{1,12}$/.test(version)) return null;
         const ms = Number(epoch) * 1000;
         if (!Number.isSafeInteger(ms) || ms <= 0 || ms > Date.now()) return null;
-        dates.push(ms);
+        if (!oldest || ms < oldest.publishedAtMs) oldest = { publishedAtMs: ms, version };
       } finally {
         await handle.close();
       }
@@ -3122,7 +3126,7 @@ async function dailyPublicationTime(dir: string, files: string[]): Promise<numbe
       return null;
     }
   }
-  return dates.length > 0 ? Math.min(...dates) : null;
+  return oldest;
 }
 
 export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Promise<ClamavDbCandidate> {
@@ -3154,13 +3158,14 @@ export async function probeDatabaseDir(dir: string, source: ClamavDbSource): Pro
     }
   }
 
+  const daily = process.platform === "linux" ? await dailyDatabaseMetadata(dir, signatureFiles) : undefined;
   return {
     dir,
     source,
     state: signatureFiles.length > 0 ? "ready" : "empty",
     signatureFiles,
     newestMtimeMs,
-    ...(process.platform === "linux" ? { dailyPublishedAtMs: await dailyPublicationTime(dir, signatureFiles) } : {}),
+    ...(daily !== undefined ? { dailyPublishedAtMs: daily?.publishedAtMs ?? null, dailyDatabaseVersion: daily?.version } : {}),
   };
 }
 
@@ -3447,6 +3452,7 @@ export class ClamavBridge {
    * freshclam, que forca o probe), nunca por scan.
    */
   private _databaseHealth: EngineSubsystemHealth | null = null;
+  private _dailyDefinitions: DailyMetadata | null = null;
   private probePromise: Promise<boolean> | null = null;
   /** Revalidar falhas após 30 s; saúde confirmada após 5 min, sem polling próprio. */
   private probeExpiresAt = 0;
@@ -3492,6 +3498,10 @@ export class ClamavBridge {
 
   get health(): EngineSubsystemHealth {
     return this._health;
+  }
+
+  get dailyDefinitions(): DailyMetadata | null {
+    return this._dailyDefinitions ? { ...this._dailyDefinitions } : null;
   }
 
   /** Directório de assinaturas que o `clamscan` vai usar (null se nenhum). */
@@ -3729,6 +3739,8 @@ export class ClamavBridge {
     const chosen = candidates ? selectDatabaseCandidate(candidates) : null;
     this._dbDir = chosen?.dir ?? null;
     this._hasSignatures = chosen?.state === "ready";
+    this._dailyDefinitions = chosen?.dailyPublishedAtMs && chosen.dailyDatabaseVersion
+      ? { publishedAtMs: chosen.dailyPublishedAtMs, version: chosen.dailyDatabaseVersion } : null;
 
     // PROVA POSITIVA DE CARGA: `active` nunca por existência+mtime. Quando a
     // classificação diz `active`, exige-se uma corrida benigna e controlada em

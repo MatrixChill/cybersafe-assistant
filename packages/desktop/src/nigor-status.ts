@@ -37,7 +37,7 @@ function count(value: number | undefined) {
 }
 
 function epoch(value: number | null | undefined) {
-  if (typeof value !== "number" || !Number.isFinite(value)) return null;
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
   const date = new Date(value);
   return Number.isFinite(date.getTime()) ? date.toISOString() : null;
 }
@@ -128,6 +128,7 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
         management: known(clamavDefinitions.gestao?.state, managers),
         databaseVersion: /^\d{1,12}$/.test(clamavDefinitions.identificadorBase ?? "")
           ? clamavDefinitions.identificadorBase : null,
+        publishedAt: epoch(clamavDefinitions.basePublicadaAtMs),
         lastSuccessAt: epoch(clamavDefinitions.ultimaBemSucedidaAtMs),
         lastAttemptAt: epoch(clamavDefinitions.ultimaTentativaAtMs),
         nextCheckAt: epoch(clamavDefinitions.proximaVerificacaoAtMs),

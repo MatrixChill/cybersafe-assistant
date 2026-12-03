@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readToken } from './run-service.mjs';
 
+const failureExit = process.argv[2] === 'inspect' ? 3 : 1;
+
 try {
   if (process.platform !== 'linux' || process.getuid() === 0) {
     throw new Error('Use uma sessão Linux sem privilégios.');
@@ -24,10 +26,10 @@ try {
   });
   client.once('error', () => {
     console.error('Não foi possível iniciar o cliente CyberSafe.');
-    process.exitCode = 1;
+    process.exitCode = failureExit;
   });
-  client.once('exit', (code) => { process.exitCode = code ?? 1; });
+  client.once('exit', (code) => { process.exitCode = code ?? failureExit; });
 } catch {
   console.error('Credencial CyberSafe indisponível ou inválida.');
-  process.exitCode = 1;
+  process.exitCode = failureExit;
 }

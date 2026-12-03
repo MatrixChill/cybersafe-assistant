@@ -45,7 +45,9 @@ test("Linux probes the daily header and reports unknown when the header is trunc
     const daily = join(dir, "daily.cld");
     const header = "ClamAV-VDB:16 Nov 2026 06-24 +0000:28185:355871:90:X:X:fixture:1794810269";
     await writeFile(daily, header.padEnd(512));
-    assert.equal((await probeDatabaseDir(dir, "platform-default")).dailyPublishedAtMs, 1794810269000);
+    const result = await probeDatabaseDir(dir, "platform-default");
+    assert.equal(result.dailyPublishedAtMs, 1794810269000);
+    assert.equal(result.dailyDatabaseVersion, "28185");
     await writeFile(daily, header);
     assert.equal((await probeDatabaseDir(dir, "platform-default")).dailyPublishedAtMs, null);
   } finally {

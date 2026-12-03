@@ -960,6 +960,12 @@ export interface FileScanResult {
   sha256?: string;
 }
 
+export type ExecutableInspectionResult = { launchAuthorised: false } & (
+  | { verdict: "no-indicator" | "threat" | "suspicious"; sha256: string; size: number }
+  | { verdict: "inconclusive"; reason: "invalid-target" | "input-unavailable" | "source-changed" |
+      "snapshot-unverified" | "coverage-incomplete" | "timeout" | "busy" | "excluded" }
+);
+
 export interface FileScanResponse {
   results: FileScanResult[];
   totalFiles: number;
@@ -1073,6 +1079,8 @@ export interface DefinitionsSourceStatus {
   cadenciaMs: number;
   /** Versão/identificador da base, quando a fonte o publica (ex.: daily 28171). */
   identificadorBase: string | null;
+  /** Época publicada pela base diária ClamAV no Linux, quando conhecida. */
+  basePublicadaAtMs?: number;
   /** Quantidade efetivamente carregada, quando mensurável; `null` = não medido. */
   itensCarregados: number | null;
   /**
@@ -1101,6 +1109,7 @@ export interface ServiceCommandMap {
   "quarantine.policy.set": QuarantinePolicyUpdate;
   "events.clear": undefined;
   "scan.artifact": { path: string };
+  "scan.inspectExecutable": { path: string; consent: true };
   "scan.fullSystem": undefined;
   "monitor.start": { paths?: string[] } | undefined;
   "monitor.stop": undefined;
@@ -1138,7 +1147,7 @@ export interface ServiceCommandMap {
   "pcstate.get": undefined;
   "exclusions.get": undefined;
   "exclusions.update": { rules: ExclusionRule[] };
-  "scan.start": { type: ScanType; targetPath?: string };
+  "scan.start": { type: ScanType; targetPath?: string; scheduled?: true };
   /** Estado da análise ativa (ressincronização da UI após remount/navegação). */
   "scan.getActive": undefined;
   "update.acquireScanLease": undefined;
@@ -1230,6 +1239,7 @@ export interface ServiceResponseMap {
   "quarantine.policy.set": QuarantinePolicyResult;
   "events.clear": { success: boolean };
   "scan.artifact": FileScanResponse | null;
+  "scan.inspectExecutable": ExecutableInspectionResult;
   "scan.fullSystem": { success: boolean };
   "monitor.start": ProtectionStartResult;
   "monitor.stop": ProtectionStopResult;

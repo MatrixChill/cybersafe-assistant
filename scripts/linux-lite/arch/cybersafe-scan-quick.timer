@@ -1,0 +1,10 @@
+[Unit]
+Description=CyberSafe Assistant daily quick scan
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=15min
+Unit=cybersafe-scan@quick.service
+
+[Install]
+WantedBy=timers.target

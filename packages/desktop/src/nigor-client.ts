@@ -66,25 +66,57 @@ export async function cancelNigorScan(
   });
 }
 
+export async function startNigorScheduledScan(
+  pipeName: string | undefined, token: string, type: string, consent: boolean,
+) {
+  if (consent !== true || (type !== "quick" && type !== "full")) {
+    throw new Error("É necessário consentimento e um tipo de análise agendada válido.");
+  }
+  return withClient(pipeName, token, async (client) => {
+    const result = await client.request("scan.start", { type, scheduled: true });
+    return { version: 1, accepted: result.success === true, scanId: result.id };
+  });
+}
+
+export async function inspectNigorExecutable(
+  pipeName: string | undefined, token: string, target: string, consent: boolean,
+) {
+  if (consent !== true || !isAbsolute(target) || target.includes("\0")) {
+    throw new Error("É necessário consentimento e um ficheiro absoluto.");
+  }
+  return withClient(pipeName, token, async (client) => ({
+    version: 1,
+    ...await client.request("scan.inspectExecutable", { path: target, consent: true }),
+  }), 100_000);
+}
+
 if (process.env.CYBERSAFE_NIGOR_STATUS === "1") {
   const token = process.env.CYBERSAFE_PIPE_TOKEN;
+  const args = process.argv.slice(2);
+  const inspection = args[0] === "inspect";
   if (process.platform !== "linux" || !token || !/^[a-f0-9]{64}$/.test(token)) {
-    process.exitCode = 2;
+    process.exitCode = inspection ? 3 : 2;
   } else {
-    const args = process.argv.slice(2);
     async function runCommand() {
       if (args.length === 0) return readNigorStatus(undefined, token!);
       if (args.length === 1 && args[0] === "processes") return readNigorProcesses(undefined, token!);
       if (args.length !== 3 || args[1] !== "--consent") throw new Error("Argumentos inválidos.");
       switch (args[0]) {
         case "scan": return startNigorScan(undefined, token!, args[2], true);
+        case "scheduled-scan": return startNigorScheduledScan(undefined, token!, args[2], true);
+        case "inspect": return inspectNigorExecutable(undefined, token!, args[2], true);
         case "cancel": return cancelNigorScan(undefined, token!, args[2], true);
         default: throw new Error("Operação desconhecida.");
       }
     }
     runCommand().then(
-      (snapshot) => console.log(JSON.stringify(snapshot)),
-      () => { console.error("Não foi possível concluir a operação CyberSafe. Consulte o estado antes de repetir."); process.exitCode = 1; },
+      (snapshot) => {
+        console.log(JSON.stringify(snapshot));
+        if ("launchAuthorised" in snapshot) {
+          process.exitCode = snapshot.verdict === "no-indicator" ? 0 : snapshot.verdict === "threat" ? 1 : 2;
+        }
+      },
+      () => { console.error("Não foi possível concluir a operação CyberSafe. Consulte o estado antes de repetir."); process.exitCode = inspection ? 3 : 1; },
     );
   }
 }

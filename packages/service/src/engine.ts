@@ -1,6 +1,7 @@
 import { WatcherReconciler, reconcileRecentWatcherRoot } from "./watcher-reconciliation.js";
 import { readLinuxClamavProfile } from "./linux-clamav-profile.js";
 import { readLinuxMonitoringProfile } from "./linux-monitoring-profile.js";
+import { inconclusiveInspection, inspectLinuxExecutable } from "./linux-executable-inspection.js";
 import { platformFileKey } from "@cybersafe/core";
 import { RpcRequestQueue, INDEPENDENT_READ_METHODS } from './rpc-request-queue.js';
 import { createDefinitionsUpdateResult } from "./definition-update-result.js";
@@ -164,6 +165,7 @@ error aqui deve prolongar o encerramento.
 const SHUTDOWN_BLOCKED_METHODS = new Set<string>([
   "exclusions.update",
   "scan.start",
+  "scan.inspectExecutable",
   "update.acquireScanLease",
   "update.renewScanLease",
   "scan.fullSystem",
@@ -444,6 +446,7 @@ export class ProtectionEngineService {
   static readonly REALTIME_CLAMAV_BATCH = 32;
   static readonly REALTIME_CLAMAV_TTL_MS = 120_000;
   private readonly realtimeRecovery = new RealtimeRecovery({ onIdle: () => this.scheduleOverflowOutcome() });
+  private executableInspectionInFlight = false;
   private quarantinePolicy: QuarantinePolicy = "warn";
   /** Prova de arranque do ClamAV em segundo plano (testes e encerramento podem esperar por ela). */
   clamavStartupProbe: Promise<void> | null = null;
@@ -3276,45 +3279,31 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       // `onProgress` e' o que tira o batch da caixa preta: o clamscan diz,
       // linha a linha, quantos ficheiros ja varreu. Sem isto a UI ficava 0/N
       // durante os minutos que o batch demora (P0 SCANNER_REAL_BATCH_STALL).
-      const batch = await this.clamav.scanFiles(filePaths, {
-        signal: this.signalForScan(scanId),
-        onProgress,
-        scanId: owner,
-        // Um prefetch só existe porque o ScanManager o pediu: é sempre trabalho
-        // de um scan do utilizador, e é ele que não pode ficar atrás da fila de
-        // análises automáticas (P0 SCANNER_RUNTIME_ZERO_PROGRESS).
-        priority: "user",
-      });
-      const files = new Map(batch.files.map((f) => [ProtectionEngineService.prefetchKey(f.file), f]));
-      // O dono pode ter sido limpo (ou trocado) durante o await. Se for, este
-      // resultado é de um scan que já acabou: descartar é o honesto.
-      if (this.clamavPrefetches.get(owner)?.generation !== generation) {
+      const scheduled = this.scanManager.isScheduledScan(scanId);
+      const batchSize = scheduled ? 32 : filePaths.length;
+      const signal = this.signalForScan(scanId);
+      let completed = 0;
+      let error: string | undefined;
+      // Análises agendadas devolvem a vaga entre lotes. Um ficheiro em tempo
+      // real ou pedido manual em espera pode então avançar sem matar o filho.
+      for (let offset = 0; offset < filePaths.length; offset += batchSize) {
+        signal?.throwIfAborted();
+        const batch = await this.clamav.scanFiles(filePaths.slice(offset, offset + batchSize), {
+          signal,
+          onProgress: onProgress ? (processed) => onProgress(offset + processed) : undefined,
+          scanId: owner,
+          priority: scheduled ? "background" : "user",
+        });
+        const current = this.clamavPrefetches.get(owner);
+        if (current?.generation !== generation) return { spawned: true };
+        for (const outcome of batch.files) current.files.set(ProtectionEngineService.prefetchKey(outcome.file), outcome);
+        completed += batch.files.length;
+        if (batch.status.status === "degraded") error ??= batch.status.detail;
         if (perfEnabled) {
-          console.log(`[ScanPerf] prefetch discard owner=${owner} generation=${generation}`);
+          console.log(`[ScanPerf] PREFETCH_RESOLVE scanId=${owner} requested=${filePaths.length} outcomes=${completed} unique=${current.files.size} status=${batch.status.status} at=${new Date().toISOString()}`);
         }
-        return { spawned: true, error: undefined };
       }
-      const current = this.clamavPrefetches.get(owner);
-      if (!current || current.generation !== generation) {
-        return { spawned: true, error: undefined };
-      }
-      for (const [key, outcome] of files) current.files.set(key, outcome);
-      if (perfEnabled) {
-        // `batch.files.length` = um veredicto terminal POR ficheiro pedido
-        // (parseClamavOutput mapeia sobre `files`). `files.size` e' o numero de
-        // chaves normalizadas e pode ser MENOR se dois caminhos colidirem: e'
-        // isso que separa "o clamscan perdeu uma linha de progresso" de "dois
-        // pedidos sao o mesmo ficheiro".
-        console.log(`[ScanPerf] PREFETCH_RESOLVE scanId=${owner} requested=${filePaths.length} outcomes=${batch.files.length} unique=${files.size} status=${batch.status.status} at=${new Date().toISOString()}`);
-      }
-      // O numero de outcomes e' a verdade terminal do batch: o `onProgress`
-      // (linhas `OK`/`FOUND`) pode omitir um ficheiro que o clamscan nomeou de
-      // outra forma, mas o veredicto por ficheiro existe sempre.
-      return {
-        spawned: true,
-        error: batch.status.status === "degraded" ? batch.status.detail : undefined,
-        files: batch.files.length,
-      };
+      return { spawned: true, error, files: completed };
     } catch (err) {
       if (perfEnabled) {
         const code = (err as NodeJS.ErrnoException)?.code ?? "unknown";
@@ -3408,6 +3397,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
        * Um scan USB nao pode alterar o que esta' a analisar.
        */
       readOnly?: boolean;
+      /** Local evidence only. Do not write history, publish, quarantine or block. */
+      inspectionOnly?: boolean;
     },
   ): Promise<ServiceResponseMap["scan.artifact"]> {
     try {
@@ -3444,10 +3435,10 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       let beforeFile: string;
       try {
         const stat = await fs.lstat(filePath);
-        if (!stat.isFile() || stat.isSymbolicLink()) return this.publishInconclusiveFile(filePath, "O alvo não é um ficheiro regular; análise não realizada.", "no-verdict");
+        if (!stat.isFile() || stat.isSymbolicLink()) return options?.inspectionOnly ? null : this.publishInconclusiveFile(filePath, "O alvo não é um ficheiro regular; análise não realizada.", "no-verdict");
         beforeFile = `${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.ino}`;
       } catch {
-        return options?.backgroundSignal?.aborted ? null : this.publishInconclusiveFile(filePath, "Ficheiro inacessível ou removido antes da análise.", "file-changed");
+        return options?.backgroundSignal?.aborted || options?.inspectionOnly ? null : this.publishInconclusiveFile(filePath, "Ficheiro inacessível ou removido antes da análise.", "file-changed");
       }
       const analysis = await this.analyzer.analyze(filePath, undefined, undefined, {
         signal: options?.backgroundSignal ?? this.signalForScan(options?.scanId),
@@ -3457,7 +3448,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         // PRIORIDADE na vaga global do ClamAV. O default é explícito para que a
         // intenção fique legível no chamador: pertencer a um scan do utilizador
         // (tem scanId) dá prioridade; uma análise automática não a tem.
-        priority: options?.priority ?? (options?.scanId ? "user" : "background"),
+        priority: options?.priority ?? (options?.scanId && !this.scanManager.isScheduledScan(options.scanId) ? "user" : "background"),
       });
       options?.backgroundSignal?.throwIfAborted();
       const nativeTiming = process.env.CYBERSAFE_DEBUG_SCAN === "1";
@@ -3470,8 +3461,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       if (beforeFile !== undefined) {
         try {
           const stat = await fs.lstat(filePath);
-          if (beforeFile !== `${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.ino}`) return this.publishInconclusiveFile(filePath, "Ficheiro alterado durante a análise; o resultado anterior não foi aplicado.", "file-changed");
-        } catch { return this.publishInconclusiveFile(filePath, "Ficheiro removido ou inacessível durante a análise.", "file-changed"); }
+          if (beforeFile !== `${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.ino}`) return options?.inspectionOnly ? null : this.publishInconclusiveFile(filePath, "Ficheiro alterado durante a análise; o resultado anterior não foi aplicado.", "file-changed");
+        } catch { return options?.inspectionOnly ? null : this.publishInconclusiveFile(filePath, "Ficheiro removido ou inacessível durante a análise.", "file-changed"); }
       }
 
       // Per-file coverage must come from this invocation, never cached health.
@@ -3511,8 +3502,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       // Um scan USB e' estritamente read-only: nao fala com a rede sobre o
       // dispositivo nem toca em nada dele. `skipVirusTotal` fica forcado AQUI
       // para que nenhum chamador consiga esquecer-se.
-      const readOnlyUsb = options?.readOnly === true;
-      if (!readOnlyUsb && options?.skipVirusTotal !== true && this.vt.isEnabled() && analysis.sha256) {
+      const readOnly = options?.readOnly === true || options?.inspectionOnly === true;
+      if (!readOnly && options?.skipVirusTotal !== true && this.vt.isEnabled() && analysis.sha256) {
         vtResult = await this.vt.scanHash(analysis.sha256, options?.origin || `scanArtifact:${source}`);
         if (vtResult && vtResult.positives > 0) {
           // If VT detects it, boost the risk score
@@ -3581,6 +3572,30 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
           ? "Pelo menos um motor não conseguiu avaliar o ficheiro; a deteção disponível foi preservada, mas a cobertura é inconclusiva."
           : undefined);
 
+      const response: NonNullable<ServiceResponseMap["scan.artifact"]> = {
+        results: [{
+          fileName: analysis.fileName,
+          size: analysis.size,
+          severity: finalSeverity,
+          confidence: analysis.confidence,
+          rulesTriggered: analysis.rulesTriggered,
+          riskScore: finalRiskScore,
+          verdict: analysis.verdict,
+          analysisState,
+          inconclusiveReason,
+          inconclusiveEngines,
+          nativeEngine,
+          detail: coverageDetail,
+          sha256: analysis.sha256,
+        }],
+        totalFiles: 1,
+        highRiskCount: finalRiskScore > DEFAULT_SETTINGS.thresholds.monitorMax ? 1 : 0,
+        overallSeverity: finalSeverity,
+        rulesTriggered: analysis.rulesTriggered,
+        riskScore: finalRiskScore,
+      };
+      if (options?.inspectionOnly) return response;
+
       // Read-only: a recomendacao tem de dizer o que o motor faz de facto.
       // Recomendar quarentena sem a executar faria a UI e o historico
       // afirmarem uma quarentena que nunca aconteceu.
@@ -3620,7 +3635,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
           const firstPath = this.blockedPaths.values().next().value;
           if (firstPath !== undefined) this.blockedPaths.delete(firstPath);
         }
-        if (!readOnlyUsb && canAutoQuarantine(this.quarantinePolicy, analysis)) {
+        if (!readOnly && canAutoQuarantine(this.quarantinePolicy, analysis)) {
           if ((await this.requestQuarantine(analysis, "automatic")).success) {
             analysis.recommendedAction = "quarantined";
             threat.action = "quarantined";
@@ -3638,30 +3653,9 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         void this.actionsLog.write(`[ANALYSIS] ${filePath} | VT: ${vtResult.detectionRatio} | Score: ${finalRiskScore}`);
       }
 
-      return {
-        results: [{
-          fileName: analysis.fileName,
-          size: analysis.size,
-          severity: finalSeverity,
-          confidence: analysis.confidence,
-          rulesTriggered: analysis.rulesTriggered,
-          riskScore: finalRiskScore,
-          verdict: analysis.verdict,
-          analysisState,
-          inconclusiveReason,
-          inconclusiveEngines,
-          nativeEngine,
-          detail: coverageDetail,
-          sha256: analysis.sha256,
-        }],
-        totalFiles: 1,
-        highRiskCount: finalRiskScore > DEFAULT_SETTINGS.thresholds.monitorMax ? 1 : 0,
-        overallSeverity: finalSeverity,
-        rulesTriggered: analysis.rulesTriggered,
-        riskScore: finalRiskScore,
-      };
+      return response;
     } catch (err) {
-      if (options?.backgroundSignal?.aborted) return null;
+      if (options?.backgroundSignal?.aborted || options?.inspectionOnly) return null;
       const code = (err as NodeJS.ErrnoException | null)?.code;
       if (isTransientFsError(err)) {
         // Erro esperado (junction/reparse point, ficheiro transitório): uma
@@ -3836,6 +3830,7 @@ if (processInfo.path) {
       nomesDaBase = [];
     }
     const diaria = nomesDaBase.find((n) => /^daily[-.]/i.test(n)) ?? null;
+    const dailyMetadata = this.clamav.dailyDefinitions;
 
     const fontes: DefinitionsSourceStatus[] = brutas.map((bruta) => {
       const motor: "out" | "degradado" | "ok" =
@@ -3855,6 +3850,8 @@ if (processInfo.path) {
       let estado: DefinitionsSourceState;
       if (motor === "out") {
         estado = bruta.nuncaVerificado ? "nunca_verificado" : "indisponivel";
+      } else if (bruta.fonte === "clamav" && saudeClamav.reason === "definitions-stale") {
+        estado = "desactualizado";
       } else if ((bruta.configuracaoNecessaria && bruta.ultimaBemSucedidaAtMs === null) || motor === "degradado" || bruta.emBackoff) {
         // Sem chave e sem nenhum sucesso local, a base externa está por
         // configurar. Se já houve um sucesso, a idade real da base continua a
@@ -3879,7 +3876,8 @@ if (processInfo.path) {
         cadenciaMs: bruta.cadenciaMs,
         configuracaoNecessaria: bruta.configuracaoNecessaria,
         identificadorBase:
-          bruta.fonte === "clamav" ? diaria : bruta.fonte === "hashes" ? "hashes/default.json" : "yara/default.yar",
+          bruta.fonte === "clamav" ? (dailyMetadata?.version ?? diaria) : bruta.fonte === "hashes" ? "hashes/default.json" : "yara/default.yar",
+        ...(bruta.fonte === "clamav" && dailyMetadata ? { basePublicadaAtMs: dailyMetadata.publishedAtMs } : {}),
         itensCarregados:
           bruta.fonte === "hashes"
             ? this.signatures.size
@@ -5585,6 +5583,25 @@ if (processInfo.path) {
         return this.scanArtifact((payload as { path: string }).path, "dashboard", {
           priority: "user",
         });
+      case "scan.inspectExecutable": {
+        const request = payload as ServiceCommandMap["scan.inspectExecutable"];
+        if (process.platform !== "linux" || request?.consent !== true || typeof request.path !== "string") {
+          return inconclusiveInspection("invalid-target");
+        }
+        if (this.executableInspectionInFlight) return inconclusiveInspection("busy");
+        if (this.exclusions.exclusionReason(request.path)) return inconclusiveInspection("excluded");
+        this.executableInspectionInFlight = true;
+        try {
+          return await inspectLinuxExecutable(request.path, async (snapshot, signal) => {
+            const result = await this.scanArtifact(snapshot, "service", {
+              priority: "user", backgroundSignal: signal, inspectionOnly: true,
+            });
+            return result?.results[0];
+          });
+        } finally {
+          this.executableInspectionInFlight = false;
+        }
+      }
       case "scan.fullSystem":
         // This legacy entry returns before its worker settles. Retain its
         // activity count so an updater cannot mistake that ACK for an idle scan.
@@ -5690,15 +5707,19 @@ if (processInfo.path) {
       case "exclusions.update":
         return this.exclusions.updateRules(payload);
       case "scan.start": {
-        const { type, targetPath } = payload as any;
-        const id = await this.scanManager.startScan(type, targetPath);
+        const { type, targetPath, scheduled } = payload as ServiceCommandMap["scan.start"];
+        if (scheduled !== undefined && (scheduled !== true || process.platform !== "linux" ||
+          targetPath !== undefined || (type !== "quick" && type !== "full"))) {
+          throw new Error("O agendamento Linux só admite análises rápidas ou completas no destino predefinido.");
+        }
+        const id = await this.scanManager.startScan(type, targetPath, scheduled ? { scheduled } : undefined);
         if (!id) {
           const error = "Já existe uma análise em curso. Cancele ou aguarde a conclusão.";
           console.warn(`[ScanService] start rejected: ${error}`);
           throw new Error(error);
         }
         // Correlação: o scanId é propagado para os logs de scan e eventos.
-        console.log(`[ScanService] ${formatScanLog(id, `scan.start accepted type=${String(type)} target=${String(targetPath)} at=${new Date().toISOString()}`)}`);
+        console.log(`[ScanService] ${formatScanLog(id, `scan.start accepted type=${String(type)} target=${targetPath ? "custom" : "default"} scheduled=${scheduled === true} at=${new Date().toISOString()}`)}`);
         return { id, success: true };
       }
       case "update.acquireScanLease":

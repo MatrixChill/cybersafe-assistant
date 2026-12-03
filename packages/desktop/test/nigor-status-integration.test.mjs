@@ -8,7 +8,7 @@ import { ProtectionEngineService } from '../../service/dist/engine.js';
 
 
 test('Nigor v1 reads the real service over authenticated Unix IPC', { skip: process.platform !== 'linux' }, async () => {
-  const { readNigorStatus, readNigorProcesses, startNigorScan, cancelNigorScan } = await import("../dist/nigor-client.js");
+  const { readNigorStatus, readNigorProcesses, startNigorScan, startNigorScheduledScan, cancelNigorScan, inspectNigorExecutable } = await import("../dist/nigor-client.js");
   const dir = await mkdtemp(join(tmpdir(), 'cs-nigor-'));
   const token = randomBytes(32).toString('hex');
   const previous = process.env.CYBERSAFE_PIPE_TOKEN;
@@ -55,6 +55,38 @@ test('Nigor v1 reads the real service over authenticated Unix IPC', { skip: proc
       if (i === 119) assert.fail("No terminal scan history after consented scan/cancel");
       await new Promise(resolve => setTimeout(resolve, 100));
     }
+    await engine.scanManager.currentScanPromise;
+    await assert.rejects(startNigorScheduledScan(socket, randomBytes(32).toString('hex'), 'quick', true));
+    const fixtures = [file, ...Array.from({ length: 64 }, (_, i) => join(dir, `scheduled-${i}.txt`))];
+    await Promise.all(fixtures.slice(1).map(target => writeFile(target, 'benign scheduled scan fixture')));
+    engine.scanManager.resolvePathsForScan = async () => fixtures;
+    const batches = [];
+    engine.clamav.scanFiles = async (files, options) => {
+      batches.push({ size: files.length, priority: options.priority });
+      return { files: files.map(file => ({ file, verdict: 'clean' })), status: { status: 'active' } };
+    };
+    const scheduledCalls = [];
+    engine.scanArtifact = async (target, _source, options) => {
+      scheduledCalls.push({ target, readOnly: options.readOnly, scheduled: engine.scanManager.isScheduledScan(options.scanId) });
+      return { results: [{ verdict: 'safe', analysisState: 'completed' }], highRiskCount: 0, overallSeverity: 'low' };
+    };
+    const scheduled = await startNigorScheduledScan(socket, token, 'quick', true);
+    assert.equal(scheduled.accepted, true);
+    await engine.scanManager.currentScanPromise;
+    assert.deepEqual(scheduledCalls.map(call => call.target).sort(), fixtures.sort());
+    assert.ok(scheduledCalls.every(call => call.readOnly && call.scheduled));
+    assert.deepEqual(batches, [32, 32, 1].map(size => ({ size, priority: 'background' })));
+    assert.equal(engine.scanManager.isScheduledScan(scheduled.scanId), false);
+    const scheduledHistory = await engine.dispatch('scan.history', { limit: 5 });
+    const entry = scheduledHistory.entries.find(({ id }) => id === scheduled.scanId);
+    assert.equal(entry?.status, 'completed');
+    assert.equal(entry?.filesAnalyzed, 65);
+    const executable = join(dir, 'benign executable fixture.exe');
+    await writeFile(executable, 'Text fixture; never executed');
+    await assert.rejects(inspectNigorExecutable(socket, token, executable, false));
+    await assert.rejects(inspectNigorExecutable(socket, randomBytes(32).toString('hex'), executable, true));
+    const processed = await inspectNigorExecutable(socket, token, executable, true);
+    assert.deepEqual(processed, { version: 1, verdict: 'inconclusive', launchAuthorised: false, reason: 'coverage-incomplete' });
   } finally {
     await engine.dispose();
     await rm(dir, { recursive: true, force: true });

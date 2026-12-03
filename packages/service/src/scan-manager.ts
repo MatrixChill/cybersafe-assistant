@@ -424,6 +424,7 @@ export class ScanManager {
    * cada `scanArtifact` e o walk nao sai da raiz resolvida.
    */
   private readonly scansSomenteLeitura = new Set<string>();
+  private scheduledScanId: string | null = null;
   private currentScanPromise: Promise<void> | null = null;
   private updateLease: {token:string; expires:number} | null = null;
   public acquireUpdateLease():string|null {
@@ -704,11 +705,16 @@ if (state.status === "running" || state.status === "queued") {
     }
   }
 
+  public isScheduledScan(scanId: string | undefined): boolean {
+    return scanId !== undefined && scanId === this.scheduledScanId;
+  }
+
   public async startScan(
     type: ScanType,
     targetPath?: string,
     options?: {
       readOnly?: boolean;
+      scheduled?: true;
       /**
        * Confirmação terminal OPCIONAL (USB): corre imediatamente antes de o
        * scan declarar `completed`, para provar que o alvo ainda está lá com a
@@ -738,7 +744,8 @@ if (state.status === "running" || state.status === "queued") {
     const id = randomUUID();
     // USB: scan estritamente read-only — nenhuma quarentena, nenhuma
     // escrita no dispositivo e nenhuma saida da raiz resolvida.
-    if (options?.readOnly === true) this.scansSomenteLeitura.add(id);
+    if (options?.readOnly === true || options?.scheduled === true) this.scansSomenteLeitura.add(id);
+    if (options?.scheduled === true) this.scheduledScanId = id;
     const state: ExtendedScanState = {
       id,
       type,
@@ -823,7 +830,8 @@ if (state.status === "running" || state.status === "queued") {
     // entrada escapa por junction/reparse point. `null` = raiz nao
     // resolvivel: nesse caso nada e' analisado (guarda no loop abaixo).
     const somenteLeitura = this.scansSomenteLeitura.has(id);
-    const raizReal = somenteLeitura && targetPath ? await fs.realpath(targetPath).catch(() => null) : null;
+    const conterNaRaizUsb = somenteLeitura && !this.isScheduledScan(id);
+    const raizReal = conterNaRaizUsb && targetPath ? await fs.realpath(targetPath).catch(() => null) : null;
     let foraDaRaiz = 0;
 
     // ── TP-PAP-FREEBUFF-TOCTOU-20261027: a prova do gate vale no INSTANTE DO USO ──
@@ -1283,7 +1291,7 @@ const heartbeat = setInterval(() => {
           // pode fazer um caminho RELATIVO a raiz apontar para fora dela; o
           // que sai da raiz resolvida nao e' analisado e e' contado como
           // exclusao (nunca como "analisado").
-          if (somenteLeitura) {
+          if (conterNaRaizUsb) {
             const alvoReal = raizReal ? await fs.realpath(file).catch(() => null) : null;
             if (alvoReal === null || !estaContidoNaRaiz(raizReal!, alvoReal)) {
               excluded++;
@@ -1599,6 +1607,7 @@ const heartbeat = setInterval(() => {
       limpar("isCancelled", () => { this.isCancelled.delete(id); });
       limpar("archiveCoverageGaps", () => { this.archiveCoverageGaps.delete(id); });
       limpar("scansSomenteLeitura", () => { this.scansSomenteLeitura.delete(id); });
+      if (this.scheduledScanId === id) this.scheduledScanId = null;
       if (foraDaRaiz > 0) {
         // Honestidade: entradas fora da raiz sao exclusoes com motivo, nao
         // ficheiros "analisados sem detecoes".

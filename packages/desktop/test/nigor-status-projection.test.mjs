@@ -58,12 +58,13 @@ test('diagnóstico Nigor mantém as definições e o histórico úteis sem publi
   source.definitions = { fontes: [{
     fonte: 'clamav', estado: 'desactualizado', gestao: { state: 'managed', unit: '/private/unit' },
     identificadorBase: '28185', ultimaBemSucedidaAtMs: 2000, ultimaTentativaAtMs: 3000,
-    proximaVerificacaoAtMs: 4000, ultimoErro: '/private/binary',
+    proximaVerificacaoAtMs: 4000, basePublicadaAtMs: 1000, ultimoErro: '/private/binary',
   }] };
   const s = projectNigorStatus(source);
   assert.equal(s.monitoring.mode, 'disabled');
   assert.equal(s.monitoring.preventionConfirmed, false);
   assert.equal(s.definitions.clamav.databaseVersion, '28185');
+  assert.equal(s.definitions.clamav.publishedAt, new Date(1000).toISOString());
   assert.equal(s.definitions.clamav.management, 'managed');
   assert.equal(s.definitions.clamav.lastSuccessAt, new Date(2000).toISOString());
   assert.equal(s.definitions.clamav.lastAttemptAt, new Date(3000).toISOString());
