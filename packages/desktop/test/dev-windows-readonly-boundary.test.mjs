@@ -639,7 +639,7 @@ describe("registo real com efeitos duplados", () => {
     );
     assert.match(
       fonteMain,
-      /registerIpc\(\s*\(canal, handler\) =>\s*comPoliticaLeituraWindows\(canal, \(\) => fronteiraLeituraWindows\.activo, handler\),\s*\(confirmado\) => validarRespostaSaida\(confirmado, fronteiraLeituraWindows\.activo\),\s*\(handle\) => registerAuthSessionIpc\(handle, \(\) => createAuthSessionStore\(app\.getPath\("userData"\), safeStorage\)\),?\s*\)/,
+      /registerIpc\(\s*\(canal, handler\) =>\s*comPoliticaLeituraWindows\(canal, \(\) => fronteiraLeituraWindows\.activo, handler\),\s*\(confirmado\) => validarRespostaSaida\(confirmado, fronteiraLeituraWindows\.activo\),\s*\(handle\) => \{\s*registerAuthSessionIpc\(handle, \(\) => createAuthSessionStore\(app\.getPath\("userData"\), safeStorage\)\);\s*registerReputationIpc\(handle,/,
       "o call site é onde a política do módulo entra",
     );
     const idxValida = fonteMain.indexOf("validarFronteiraWindowsReadOnly({");

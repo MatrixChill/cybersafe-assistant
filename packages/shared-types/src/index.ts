@@ -1294,6 +1294,18 @@ export interface VirusTotalEngine {
   result: string | null;
 }
 
+export type ReputationLookup =
+  | { state: "known"; indicators: number; evaluated: number; analysisDate: string | null; checkedAt: string; cached: boolean }
+  | { state: "unknown"; cached: boolean }
+  | { state: "disabled" | "invalid-request" | "unauthorized" | "rate-limited" | "timeout" | "unavailable" | "invalid-response" };
+
+export interface ReputationStatus {
+  secureStorage: boolean;
+  configured: boolean;
+  enabled: boolean;
+  perMinute: number;
+}
+
 export interface VirusTotalResult {
   sha256: string;
   positives: number;

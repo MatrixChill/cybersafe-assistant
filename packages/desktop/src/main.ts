@@ -11,6 +11,7 @@ import { configureAiChild } from "./ai-api-channel.js";
 import { windowsAppIdentity } from "./app-identity.js";
 import { createAuthSessionStore } from "./auth-session-store.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
+import { createReputationStore, registerReputationIpc } from "./reputation.js";
 import { configureLinuxSecretStore } from "./linux-secret-store.js";
 import { isNigorInstall, resolveAccountPolicy } from "./nigor-account-policy.js";
 import { app, shell, BrowserWindow, dialog, ipcMain, Menu, Notification, Tray, nativeImage, nativeTheme, screen, safeStorage } from "electron";
@@ -2097,7 +2098,10 @@ if (!gotTheLock) {
     registerIpc(
       (canal, handler) => comPoliticaLeituraWindows(canal, () => fronteiraLeituraWindows.activo, handler),
       (confirmado) => validarRespostaSaida(confirmado, fronteiraLeituraWindows.activo),
-      (handle) => registerAuthSessionIpc(handle, () => createAuthSessionStore(app.getPath("userData"), safeStorage)),
+      (handle) => {
+        registerAuthSessionIpc(handle, () => createAuthSessionStore(app.getPath("userData"), safeStorage));
+        registerReputationIpc(handle, createReputationStore(app.getPath("userData"), safeStorage), (url) => shell.openExternal(url));
+      },
     );
     configureAutoStart();
     wireRealtimeEvents();

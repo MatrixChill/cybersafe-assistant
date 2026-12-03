@@ -232,9 +232,9 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   // é auditado à parte abaixo: contar `appUpdate` como capacidade e não verificar as
   // suas chaves seria um ledger mais fraco do que antes.
   const expected = "aiCredentials,prepareProcessTermination,confirmProcessTermination,cancelProcessTermination,beginShutdown,getProtectionState,setProtection,pauseProtection,getServiceConnectionState,onServiceConnectionState,getSecurityEvents,getThreatEvents,getProcesses,getConnections,getQuarantineFiles,clearThreatEvents,scanFile,scanFullSystem,killProcessTree,analyzeProcess,getHardwareSnapshot,getWindowsHealth,getPCState,restoreQuarantine,deleteQuarantine,allowHash,allowPublisher,runRestrictedAnalysis,updateDefinitions,getDefinitionsStatus,startScan,getActiveScan,getLastScan,getScanHistory,cancelScan,threatAction,openFileDialog,getPathForFile,openFolderDialog,onSecurityEvent,onScanProgress,onScanSession,onExitConfirmRequest,respondExitConfirm,ackExitConfirm,onNavigateRequest,getAutoStart,setAutoStart,getNotificationsEnabled,setNotificationsEnabled,setTitleBarOverlay,openReportWindow,exportReportPdf,getUsbProtection,configureUsbProtection,usbScan,usbCancel,getProtectionIntent,setProtectionIntent,appUpdate,authSession,getExclusions,updateExclusions,getQuarantinePolicy,setQuarantinePolicy".split(",");
-  assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy"].sort());
+  assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy", "reputation"].sort());
   for (const [nome, method] of Object.entries(api)) {
-    if (nome === "appUpdate" || nome === "authSession" || nome === "aiCredentials") continue;
+    if (nome === "appUpdate" || nome === "authSession" || nome === "aiCredentials" || nome === "reputation") continue;
     assert.equal(typeof method, "function", `${nome} tem de continuar a ser uma função`);
   }
   assert.deepEqual(Object.keys(api.appUpdate).sort(),
@@ -244,4 +244,6 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   for (const method of Object.values(api.authSession)) assert.equal(typeof method, "function");
   assert.deepEqual(Object.keys(api.aiCredentials).sort(), ["clear", "getStatus", "save"]);
   for (const method of Object.values(api.aiCredentials)) assert.equal(typeof method, "function");
+  assert.deepEqual(Object.keys(api.reputation).sort(), ["clear", "enable", "lookup", "open", "save", "status", "verify"]);
+  for (const method of Object.values(api.reputation)) assert.equal(typeof method, "function");
 });

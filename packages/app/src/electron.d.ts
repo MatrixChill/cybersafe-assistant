@@ -1,6 +1,8 @@
 import type {
   AnalysisResult,
   AppUpdateBridge,
+  ReputationLookup,
+  ReputationStatus,
   ConnectionSnapshot,
   DefinitionsUpdateResult,
   DefinitionsStatus,
@@ -53,6 +55,15 @@ export interface AiCredentialsResultado extends Partial<AiCredentialsEstado> {
 }
 
 export interface ElectronAPI {
+  reputation?: {
+    status: () => Promise<ReputationStatus>;
+    save: (key: string, perMinute: number, consent: boolean) => Promise<boolean>;
+    enable: (enabled: boolean, consent: boolean) => Promise<boolean>;
+    clear: () => Promise<boolean>;
+    verify: (consent: boolean) => Promise<ReputationLookup>;
+    lookup: (hash: string, consent: boolean) => Promise<ReputationLookup>;
+    open: (target: "key" | "terms" | "report", hash?: string) => Promise<void>;
+  };
   getAccountPolicy?: () => Promise<import("./lib/accountEntryPolicy").AccountPolicy | null>;
   /** Só presente em Linux: atualizações do pacote Arch (cybersafe-linux-update). */
   linuxUpdate?: {

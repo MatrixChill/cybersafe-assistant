@@ -18,6 +18,7 @@ import { aboutIdentityLines, electronVersionFromUserAgent, formatBuildBadge, res
 import ExclusionsSection from "../components/ExclusionsSection";
 import { UpdatesSection } from "../components/updates/UpdatesSection";
 import { LinuxUpdatesSection } from "../components/updates/LinuxUpdatesSection";
+import { ReputationSection } from "../components/ReputationSection";
 import { SurfaceHeroPreview } from "../components/visual/SurfaceHeroPreview";
 import { V2_MOVEMENT_ORDER, V2_MOVEMENT_LABELS, V2_PERFORMANCE_ORDER, V2_PERFORMANCE_LABELS } from "../v2/theme";
 import type { QuarantinePolicy } from "@cybersafe/shared-types";
@@ -333,6 +334,7 @@ export default function SettingsPage() {
         <a href="#settings-exclusoes" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Exclusões</a>
         <a href="#settings-atualizacoes" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Atualizações</a>
         <a href="#settings-matrix" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">MATRIX e Privacidade</a>
+        {globalThis.window?.electronAPI?.reputation && <a href="#settings-integrations" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Integrações externas</a>}
         <a href="#settings-avancado" className="rounded-lg border border-border px-3 py-2 text-sm text-foreground hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Avançado</a>
       </nav>
 
@@ -941,6 +943,7 @@ export default function SettingsPage() {
       {typeof window !== "undefined" && window.electronAPI?.linuxUpdate ? <LinuxUpdatesSection /> : <UpdatesSection />}
       </div>
 
+      <ReputationSection />
       <div id="settings-matrix" role="region" aria-labelledby="settings-matrix-title" tabIndex={-1} className="space-y-4 scroll-mt-32">
         <h2 id="settings-matrix-title" className="font-mono text-lg font-semibold text-foreground">MATRIX e Privacidade</h2>
       <section data-settings-matrix-consent className="surface-elevated cyber-border rounded-xl p-6">

@@ -576,7 +576,8 @@ export class ProtectionEngineService {
   private static readonly SEEN_NONCES_MAX = 4096;
   private readonly pipeToken = process.env.CYBERSAFE_PIPE_TOKEN;
   private readonly pipeAuthRequired = process.env.NODE_ENV === "production" || process.env.CYBERSAFE_PIPE_TOKEN !== undefined;
-  private readonly vt = new VirusTotalClient(process.env.VIRUSTOTAL_API_KEY);
+  // External reputation is requested explicitly by the desktop and stays outside local verdicts.
+  private readonly vt = new VirusTotalClient();
   private readonly hardware = new HardwareHealthEngine((line) => {
     // Opt-in trace is retained by the existing bounded writer; stdout is drained.
     this.actionsLog?.write('[hardware-query] ' + line);

@@ -27,7 +27,7 @@ test('auth IPC rejects other windows, subframes and documents before storage acc
 test('main wires all auth handlers through the existing sender/document guard',()=>{
  const main=fs.readFileSync(new URL('../src/main.ts',import.meta.url),'utf8');
  assert.match(main,/registerSession\(handle\)/);
- assert.match(main,/\(handle\) => registerAuthSessionIpc\(handle,/);
+ assert.match(main,/\(handle\) => \{\s*registerAuthSessionIpc\(handle,/);
  assert.equal((main.match(/ipcMain\.handle\(/g)||[]).length,1);
  assert.match(main,/createAuthSessionStore\(app\.getPath\("userData"\), safeStorage\)/);
 });

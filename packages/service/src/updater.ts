@@ -85,8 +85,7 @@ export const MAX_HASH_RECORDS = 50_000;
 /**
  * Nome da variável de ambiente onde o DONO da máquina põe a chave. A chave não
  * vive no repositório, não é compilada no instalador e não é lida do `settings.json`
- * (que é JSON em claro — `desktop/src/main.ts:145-175`). O precedente de chave de
- * serviço é `engine.ts:510` (`VIRUSTOTAL_API_KEY`).
+ * (que é JSON em claro).
  */
 export const MALWAREBAZAAR_AUTH_KEY_ENV = "MALWAREBAZAAR_AUTH_KEY";
 
