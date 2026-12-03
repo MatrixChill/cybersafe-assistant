@@ -605,6 +605,8 @@ describe("registo real com efeitos duplados", () => {
       "app:optimization-runs": "rpcLeitura",
       "app:optimization-policy-set": "preferenciaEscrita",
       "app:optimization-run": "rpcMutacao",
+      "app:optimization-resources": "rpcLeitura",
+      "app:optimization-game-mode": "preferenciaEscrita",
       "app:open-report-window": "janelaRelatorio",
       "app:export-pdf": "pdfWrite",
       "dialog:open-file": "dialogOpen",

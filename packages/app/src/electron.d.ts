@@ -70,6 +70,8 @@ export interface ElectronAPI {
     setPolicy?: (policy: { automatic: boolean; tempCleanup: boolean; powerOnBattery: boolean }) => Promise<OptimizationPolicyState>;
     runNow?: () => Promise<import("@cybersafe/shared-types").OptimizationRunReport>;
     runs?: () => Promise<import("@cybersafe/shared-types").OptimizationRunReport[]>;
+    resources?: () => Promise<import("@cybersafe/shared-types").ResourceControllerState>;
+    setGameMode?: (minutes: number) => Promise<import("@cybersafe/shared-types").ResourceControllerState>;
   };
   reputation?: {
     status: () => Promise<ReputationStatus>;

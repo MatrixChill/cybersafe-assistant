@@ -70,10 +70,11 @@ import {
   validarRespostaSaida,
   type DecisaoSaida,
 } from "./dev-windows-readonly-boundary.js";
-import type { OptimizationPreferences, OptimizationRunReport, SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import type { OptimizationPreferences, OptimizationRunReport, ResourceControllerState, SelfUsageProcess, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
+import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
@@ -1503,12 +1504,74 @@ type IpcHandler = (event: Electron.IpcMainInvokeEvent, ...args: any[]) => unknow
  * num `vm` com um sandbox próprio. Sem o default, qualquer nome novo do módulo
  * rebentaria lá (`ReferenceError`) e a baseline deixaria de provar o que pode.
  */
+// ---- Resource controller: CyberSafe's own background work adapts; protection never stops. ----
+let controllerMemory: ControllerMemory = INITIAL_MEMORY;
+let controllerState: ResourceControllerState | null = null;
+let gameModeUntilIso: string | null = null;
+let appliedPriority: { pid: number; p: string }[] = [];
+let lastCpus = os.cpus();
+
+function selfUsage(): SelfUsageProcess[] {
+  const out: SelfUsageProcess[] = [];
+  try {
+    for (const m of app.getAppMetrics()) {
+      const role: SelfUsageProcess["role"] = m.type === "Browser" || m.type === "Tab" ? "interface" : m.type === "GPU" ? "gpu" : m.type === "Utility" ? "utility" : "other";
+      out.push({ pid: m.pid, role, cpuPercent: Number.isFinite(m.cpu?.percentCPUUsage) ? Math.round(m.cpu.percentCPUUsage * 10) / 10 : null, memoryMb: Number.isFinite(m.memory?.workingSetSize) ? Math.round(m.memory.workingSetSize / 1024) : null });
+    }
+  } catch { /* metrics unavailable */ }
+  // Child Node processes are not in getAppMetrics: listed by pid, measured by the Monitor's process list.
+  if (serviceProcess?.pid) out.push({ pid: serviceProcess.pid, role: "service", cpuPercent: null, memoryMb: null });
+  const apiPid = apiRuntime?.child?.pid;
+  if (apiPid) out.push({ pid: apiPid, role: "api", cpuPercent: null, memoryMb: null });
+  return out;
+}
+
+function controllerTick(): ResourceControllerState {
+  const now = Date.now();
+  if (gameModeUntilIso && Date.parse(gameModeUntilIso) <= now) gameModeUntilIso = null;
+  const cpus = os.cpus();
+  const cpuPercent = cpuPercentBetween(lastCpus, cpus);
+  lastCpus = cpus;
+  const total = os.totalmem();
+  const availableRamFraction = total > 0 ? os.freemem() / total : 1;
+  let onBattery: boolean | null = null;
+  try { onBattery = powerMonitor.isOnBatteryPower(); } catch { /* unknown */ }
+  controllerMemory = updatePressure(controllerMemory, { cpuPercent, availableRamFraction, onBattery });
+  const totalRamGb = Math.round((total / 1024 ** 3) * 10) / 10;
+  const weak = isWeakMachine(totalRamGb, cpus.length);
+  const profile = (preferences.optimization ?? optimizationPreference(undefined)).profile;
+  const { level, reasons } = decideLevel({ profile, weak, pressure: controllerMemory.pressure, gameMode: gameModeUntilIso !== null, onBattery });
+  const backgroundPriority = priorityFor(level);
+  const pids = [serviceProcess?.pid, apiRuntime?.child?.pid].filter((p): p is number => typeof p === "number");
+  const want = pids.map((pid) => ({ pid, p: backgroundPriority }));
+  if (JSON.stringify(want) !== JSON.stringify(appliedPriority)) {
+    for (const { pid } of want) { try { os.setPriority(pid, osPriority(backgroundPriority)); } catch { /* process gone or not ours */ } }
+    appliedPriority = want;
+  }
+  controllerState = {
+    level, reasons, machine: { totalRamGb, logicalCpus: cpus.length, weak },
+    system: { cpuPercent, availableRamFraction: Math.round(availableRamFraction * 1000) / 1000 },
+    gameMode: { active: gameModeUntilIso !== null, until: gameModeUntilIso },
+    backgroundPriority, self: selfUsage(), sampledAt: new Date(now).toISOString(),
+  };
+  return controllerState;
+}
+
+function startResourceController(): void {
+  setInterval(() => { try { controllerTick(); } catch (err) { console.warn("[resources] tick failed:", err); } }, 10_000).unref?.();
+}
+
 /** Set by registerIpc; the scheduler below only calls it. */
 let optimizationAutoTick: ((trigger: "automatic" | "power-event") => void) | null = null;
 
 /** Automatic optimization: every 15 min and on battery/AC changes. Never in the read-only dev boundary. */
 function startOptimizationScheduler(readOnly: () => boolean): void {
-  const tick = (trigger: "automatic" | "power-event") => { if (!readOnly()) optimizationAutoTick?.(trigger); };
+  const tick = (trigger: "automatic" | "power-event") => {
+    if (readOnly()) return;
+    // Game mode / minimal level: maintenance waits; battery/AC plan changes still apply.
+    if (trigger === "automatic" && controllerState?.level === "minimal") return;
+    optimizationAutoTick?.(trigger);
+  };
   setInterval(() => tick("automatic"), 15 * 60_000).unref?.();
   try {
     powerMonitor.on("on-battery", () => tick("power-event"));
@@ -1645,6 +1708,11 @@ function registerIpc(
     return { policy: next.policy, lastTempCleanupAt: next.lastTempCleanupAt, batterySwitch: next.batterySwitch !== null };
   });
   handle("app:optimization-run", () => runAuto("manual"));
+  handle("app:optimization-resources", () => controllerState ?? controllerTick());
+  handle("app:optimization-game-mode", (_event, minutes: unknown) => {
+    gameModeUntilIso = gameModeUntil(minutes, Date.now());
+    return controllerTick();
+  });
   handle("app:optimization-runs", () => readAutoState(autoStateFile()).runs);
   const autoTick = (trigger: "automatic" | "power-event") => {
     const s = readAutoState(autoStateFile());
@@ -2253,6 +2321,7 @@ if (!gotTheLock) {
       },
     );
     startOptimizationScheduler(() => fronteiraLeituraWindows.activo);
+    startResourceController();
     configureAutoStart();
     wireRealtimeEvents();
     createTray();

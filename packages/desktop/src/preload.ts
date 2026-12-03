@@ -235,6 +235,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
     setPolicy: (policy: unknown) => invoke("app:optimization-policy-set", policy),
     runNow: () => invoke("app:optimization-run"),
     runs: () => invoke("app:optimization-runs"),
+    resources: () => invoke("app:optimization-resources"),
+    setGameMode: (minutes: unknown) => invoke("app:optimization-game-mode", minutes),
   },
   reputation: {
     status: () => invoke("reputation:status"),

@@ -2934,3 +2934,22 @@ export interface OptimizationRunReport {
   finishedAt: string;
   steps: OptimizationRunStep[];
 }
+
+/** Resource controller: how much CyberSafe lets its own background work use. Security never turns off. */
+export type ResourceLevel = "normal" | "reduced" | "minimal";
+export type ResourceReason = "profile-economical" | "profile-ultra-lite" | "weak-machine" | "system-pressure" | "game-mode" | "on-battery";
+
+export interface SelfUsageProcess { pid: number; role: "interface" | "gpu" | "utility" | "service" | "api" | "other"; cpuPercent: number | null; memoryMb: number | null }
+
+export interface ResourceControllerState {
+  level: ResourceLevel;
+  reasons: ResourceReason[];
+  machine: { totalRamGb: number; logicalCpus: number; weak: boolean };
+  system: { cpuPercent: number | null; availableRamFraction: number };
+  /** Manual game mode; ends by itself at `until`. */
+  gameMode: { active: boolean; until: string | null };
+  /** OS priority applied to CyberSafe's own background processes (service, API). */
+  backgroundPriority: "normal" | "below-normal" | "low";
+  self: SelfUsageProcess[];
+  sampledAt: string;
+}

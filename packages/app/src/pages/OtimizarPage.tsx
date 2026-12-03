@@ -22,6 +22,7 @@ import StartupAppsPanel from "@/components/StartupAppsPanel"
 import PowerPlanPanel from "@/components/PowerPlanPanel"
 import SmartAnalysisPanel from "@/components/SmartAnalysisPanel"
 import OptimizeNowPanel from "@/components/OptimizeNowPanel"
+import ResourcesPanel from "@/components/ResourcesPanel"
 import type { hardwarePollingPolicy } from "@/lib/smartOptimization"
 import { formatGb } from "@/lib/diskDisplay"
 import { cpuUsageDisplay } from "@/lib/cpuUsage"
@@ -503,6 +504,7 @@ export default function OtimizarPage({
 
       <SmartAnalysisPanel hardware={hardware} processes={processes} />
       <OptimizeNowPanel />
+      <ResourcesPanel processes={processes} />
 
       {hardwarePolling && onOptimizationChange && (
         <SmartOptimizationPanel settings={optimization ?? null} polling={hardwarePolling} onChange={onOptimizationChange} />
