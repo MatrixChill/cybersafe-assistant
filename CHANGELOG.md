@@ -1,5 +1,14 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
+## 0.2.5-rc.2 — candidata Windows (substitui a rc.1, que não é reutilizada)
+
+- Otimizar agora, otimização automática opcional com histórico e reversão, e diagnóstico ordenado por benefício e risco.
+- Controlador de recursos com perfis Automático, Ultra Lite, Económico e Equilibrado. As análises agendadas usam lotes mais pequenos quando o computador está apertado. A proteção em tempo real não é reduzida.
+- Modo de jogo manual e automático (ecrã inteiro no Windows, Feral GameMode no Linux). Adia as análises agendadas e baixa a prioridade dos processos de fundo.
+- Electron 45.6.1 e better-sqlite3 13.2.0. O Prisma, que não era usado, foi removido. Os avisos restantes estão em `docs/security/DEPENDENCY-ADVISORIES-2026-12.md`.
+- Reputação VirusTotal a pedido, com chave pessoal e consulta por SHA-256. "Desconhecido" deixa de sugerir que o ficheiro é seguro.
+- Inclui as correções da base de dados da rc.1: histórico do Simulador limitado à conta e índices dos eventos recentes.
+
 ## Alterações em revisão local
 
 - O Simulador passa a guardar e consultar os resultados por conta autenticada.
