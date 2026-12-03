@@ -115,6 +115,7 @@ async function motorRealComSpies(t, { dir, atrasoMs = 0 } = {}) {
 
   const engine = Object.assign(Object.create(ProtectionEngineService.prototype), {
     analyzer,
+    clamav: { isProbeArtifact: () => false },
     exclusions: { exclusionReason: () => null },
     vt: {
       isEnabled: () => true,
@@ -269,6 +270,7 @@ test("BITE: ScanManager real + motor real — deteção crítica, zero quarenten
   const { engine, eventos, chamadas } = await motorRealComSpies(t, { dir: base });
   const historico = path.join(base, "scans.jsonl");
   const manager = new ScanManager(engine, new ScanHistory(historico));
+  engine.scanManager = manager;
   const adapter = adapterCom(manager);
   const antes = await snapshot(raiz);
 
@@ -320,6 +322,7 @@ test("remoção durante a análise: o scan GLOBAL fica cancelled (estado E hist�
   const { engine } = await motorRealComSpies(t, { dir: base, atrasoMs: 40 });
   const historico = path.join(base, "scans.jsonl");
   const manager = new ScanManager(engine, new ScanHistory(historico));
+  engine.scanManager = manager;
   const adapter = adapterCom(manager);
 
   const { scanId } = await adapter.iniciar({ id: "pen-2", rootPath: raiz, rootPaths: [raiz] });

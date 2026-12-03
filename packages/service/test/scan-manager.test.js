@@ -1132,6 +1132,7 @@ describe("VirusTotal scope policy", () => {
     const vtCalls = [];
     Object.assign(engine, {
       scanManager: { updateLeaseActive: () => false },
+      clamav: { isProbeArtifact: () => false },
       exclusions: { exclusionReason: () => null },
       analyzer: { analyze: async () => ({
         fileName: "fixture.txt", size: 10, sha256: "fixture-hash", riskScore: 55,

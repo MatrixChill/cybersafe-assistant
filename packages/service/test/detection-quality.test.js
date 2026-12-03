@@ -22,6 +22,7 @@ test("generic analysis plus native heuristics and one VT hit cannot auto-quarant
   // Run the real service method without starting watchers, pipes, or persistent logs.
   const service = Object.assign(Object.create(ProtectionEngineService.prototype), {
     analyzer,
+    clamav: { isProbeArtifact: () => false },
     exclusions: { exclusionReason: () => null },
     vt: { isEnabled: () => true, scanHash: async () => ({ positives: 1, detectionRatio: "1/70" }) },
     eventBus: { publish: (type, severity, message, data) => events.push({ type, severity, data }) },
