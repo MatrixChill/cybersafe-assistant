@@ -2839,7 +2839,7 @@ export interface TempCleanupResult {
   failed: number;
 }
 
-export interface OptimizationActionRecord {
+export interface TempCleanupRecord {
   id: string;
   action: "temp-cleanup";
   at: string;
@@ -2850,3 +2850,29 @@ export interface OptimizationActionRecord {
   after: { files: number; bytes: number; skipped: number; failed: number };
   reversible: "recycle-bin";
 }
+
+export type StartupSource = "user-run" | "user-folder" | "machine-run" | "machine-run32" | "machine-folder";
+
+export interface StartupApp {
+  /** `${source}:${name}` — stable while the entry exists. */
+  id: string;
+  name: string;
+  command: string;
+  source: StartupSource;
+  enabled: boolean;
+  /** Only the signed-in user's entries, and never security software. */
+  canToggle: boolean;
+  reason?: "needs-admin" | "protected";
+}
+
+export interface StartupToggleRecord {
+  id: string;
+  action: "startup-disable" | "startup-enable";
+  at: string;
+  target: { id: string; name: string; command: string };
+  before: { enabled: boolean };
+  after: { enabled: boolean };
+  reversible: "toggle";
+}
+
+export type OptimizationActionRecord = TempCleanupRecord | StartupToggleRecord;

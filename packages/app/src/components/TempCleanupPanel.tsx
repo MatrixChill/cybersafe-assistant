@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { OptimizationActionRecord, TempCleanupPlan, TempCleanupResult } from "@cybersafe/shared-types";
+import type { OptimizationActionRecord, TempCleanupPlan, TempCleanupRecord, TempCleanupResult } from "@cybersafe/shared-types";
 import { formatBytes } from "@/lib/tempCleanup";
 
 type Phase = "idle" | "analysing" | "planned" | "confirming" | "cleaning" | "done" | "error";
@@ -9,12 +9,13 @@ export default function TempCleanupPanel() {
   const [phase, setPhase] = useState<Phase>("idle");
   const [plan, setPlan] = useState<TempCleanupPlan | null>(null);
   const [result, setResult] = useState<TempCleanupResult | null>(null);
-  const [history, setHistory] = useState<OptimizationActionRecord[]>([]);
+  const [history, setHistory] = useState<TempCleanupRecord[]>([]);
+  const onlyTemp = (h: OptimizationActionRecord[]) => h.filter((r): r is TempCleanupRecord => r.action === "temp-cleanup");
   const [error, setError] = useState("");
 
   useEffect(() => {
     let mounted = true;
-    void bridge?.actions?.().then((h) => { if (mounted) setHistory(h); }).catch(() => {});
+    void bridge?.actions?.().then((h) => { if (mounted) setHistory(onlyTemp(h)); }).catch(() => {});
     return () => { mounted = false; };
   }, [bridge]);
 
@@ -31,7 +32,7 @@ export default function TempCleanupPanel() {
     try {
       setResult(await bridge.cleanTemp(plan.id));
       setPhase("done");
-      setHistory(await bridge.actions());
+      setHistory(onlyTemp(await bridge.actions()));
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "A limpeza falhou.");
       setPhase("error");

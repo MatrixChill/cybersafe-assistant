@@ -72,6 +72,7 @@ import {
 } from "./dev-windows-readonly-boundary.js";
 import type { OptimizationPreferences, SecurityEvent, ScanState } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
+import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -1556,6 +1557,24 @@ function registerIpc(
     return result;
   });
   handle("app:optimization-actions", () => readActionHistory(actionHistoryFile()));
+  handle("app:optimization-startup-list", () => (process.platform === "win32" ? listStartupApps() : []));
+  handle("app:optimization-startup-set", async (_event, id: unknown, enable: unknown) => {
+    if (process.platform !== "win32") throw new Error("Disponível apenas no Windows.");
+    if (typeof enable !== "boolean") throw new Error("Pedido inválido.");
+    const { before, after } = await setStartupEnabled(id, enable);
+    if (before.enabled !== after.enabled) {
+      appendActionHistory(actionHistoryFile(), {
+        id: `${Date.now()}-${after.id}`,
+        action: enable ? "startup-enable" : "startup-disable",
+        at: new Date().toISOString(),
+        target: { id: after.id, name: after.name, command: after.command },
+        before: { enabled: before.enabled },
+        after: { enabled: after.enabled },
+        reversible: "toggle",
+      });
+    }
+    return after;
+  });
   const editionRuntime = () => ({ platform: process.platform, packaged: app.isPackaged, resourcesPath: process.resourcesPath });
   handle("app:account-policy", () => resolveAccountPolicy(editionRuntime()));
   registerAiCredentialsIpc(handle, currentAiStore, async (store) => {

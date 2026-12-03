@@ -62,6 +62,8 @@ export interface ElectronAPI {
     planTempCleanup: () => Promise<import("@cybersafe/shared-types").TempCleanupPlan>;
     cleanTemp: (planId: string) => Promise<import("@cybersafe/shared-types").TempCleanupResult>;
     actions: () => Promise<import("@cybersafe/shared-types").OptimizationActionRecord[]>;
+    startupApps: () => Promise<import("@cybersafe/shared-types").StartupApp[]>;
+    setStartupEnabled: (id: string, enable: boolean) => Promise<import("@cybersafe/shared-types").StartupApp>;
   };
   reputation?: {
     status: () => Promise<ReputationStatus>;

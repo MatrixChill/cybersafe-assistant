@@ -305,6 +305,7 @@ export const CANAIS_PERMITIDOS: ReadonlySet<string> = new Set([
   "app:optimization-get",
   "app:optimization-temp-plan",
   "app:optimization-actions",
+  "app:optimization-startup-list",
   "app:update-get-snapshot",
   "app:account-policy",
   // Leituras RPC com equivalente permitido no gate do serviço.
@@ -362,6 +363,7 @@ export const CANAIS_NEGADOS: ReadonlySet<string> = new Set([
   "app:optimization-set",
   "app:optimization-undo",
   "app:optimization-temp-clean",
+  "app:optimization-startup-set",
   "app:open-report-window",
   "app:export-pdf",
   "dialog:open-file",

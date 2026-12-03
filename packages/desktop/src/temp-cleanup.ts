@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import type { TempCleanupPlan, TempCleanupResult, OptimizationActionRecord } from "@cybersafe/shared-types";
+import type { TempCleanupPlan, TempCleanupResult, OptimizationActionRecord, TempCleanupRecord } from "@cybersafe/shared-types";
 
 /**
  * Old files in the signed-in user's temporary folder are sent to the Recycle
@@ -115,7 +115,7 @@ export async function executeTempCleanup(
   };
 }
 
-export function actionRecord(plan: InternalPlan, result: TempCleanupResult): OptimizationActionRecord {
+export function actionRecord(plan: InternalPlan, result: TempCleanupResult): TempCleanupRecord {
   return {
     id: plan.id,
     action: "temp-cleanup",
@@ -131,9 +131,19 @@ export function actionRecord(plan: InternalPlan, result: TempCleanupResult): Opt
 
 function isRecord(v: unknown): v is OptimizationActionRecord {
   if (typeof v !== "object" || v === null) return false;
-  const r = v as Partial<OptimizationActionRecord>;
-  return typeof r.id === "string" && r.action === "temp-cleanup" && typeof r.at === "string" &&
-    typeof r.problem === "string" && typeof r.change === "string" && typeof r.before === "object" && typeof r.after === "object";
+  const r = v as Record<string, unknown>;
+  if (typeof r.id !== "string" || typeof r.at !== "string") return false;
+  if (r.action === "temp-cleanup") {
+    return typeof r.problem === "string" && typeof r.change === "string" &&
+      typeof r.before === "object" && r.before !== null && typeof r.after === "object" && r.after !== null;
+  }
+  if (r.action === "startup-disable" || r.action === "startup-enable") {
+    const t = r.target as Record<string, unknown> | undefined;
+    return !!t && typeof t.id === "string" && typeof t.name === "string" &&
+      typeof (r.before as { enabled?: unknown } | undefined)?.enabled === "boolean" &&
+      typeof (r.after as { enabled?: unknown } | undefined)?.enabled === "boolean";
+  }
+  return false;
 }
 
 export function readActionHistory(file: string): OptimizationActionRecord[] {
