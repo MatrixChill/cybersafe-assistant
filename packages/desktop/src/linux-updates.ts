@@ -34,7 +34,7 @@ export function runLinuxUpdate(
   edition: "arch-shared" | "nigor" = "arch-shared",
 ): Promise<LinuxUpdateWire> {
   if (platform !== "linux") return Promise.resolve({ ok: false, result: null, error: "not-linux" });
-  if (!(command in TIMEOUTS)) return Promise.resolve({ ok: false, result: null, error: "invalid-response" });
+  if (typeof command !== "string" || !Object.hasOwn(TIMEOUTS, command)) return Promise.resolve({ ok: false, result: null, error: "invalid-response" });
   if (command === "install" && consent !== true) return Promise.resolve({ ok: false, result: null, error: "consent-required" });
   if (command === "install" && (typeof expectedSha256 !== "string" || !/^[a-f0-9]{64}$/.test(expectedSha256))) {
     return Promise.resolve({ok:false,result:null,error:"invalid-response"});
