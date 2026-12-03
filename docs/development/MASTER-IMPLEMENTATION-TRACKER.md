@@ -125,3 +125,11 @@ Linux (laboratório CyberSafeArchLab, utilizador `csbuild`, receitas de ensaio N
 - Nigor `0.2.5rc2-8`: makepkg OK, SHA-256 `fa43c538…295f`. Atualização a partir de 0.2.4-2 aplicada no laboratório. ABI_OK no Electron 45.6.1 (ABI 150).
 - **Problema aberto:** com `systemd-run --user -p MemoryMax=1G` o OOM killer matou a aplicação Nigor ao fim de 12 s (pico de 1 GB). A causa ainda não foi identificada.
 - A publicação Linux 0.2.5 continua bloqueada de propósito: o `prepare-recipe.sh` só aceita versões estáveis.
+
+### 2026-12-03 — diagnóstico de memória e preparação da rc.3
+
+- Os quatro checks do PR #9 passaram em `e416fb4`.
+- O Nigor `0.2.5rc2-8` foi iniciado no Arch WSLg com perfis de teste independentes. Os três ensaios usaram as mesmas definições ClamAV (`main`, `daily` e `bytecode`, verificadas por SHA-256), aceleração gráfica e swap desativada na unidade. A 1 GiB a unidade registou `oom-kill` ao fim de 11,9 s. Sem teto configurado para a unidade, o pico foi de 1,72 GiB, com `clamscan` a cerca de 971 MiB de RSS durante o arranque. A 2 GiB a aplicação ininterrupta completou cinco minutos, com pico de 1,72 GiB e cerca de 0,76 GiB em regime estabilizado. Os erros de GPU na execução de 1 GiB surgiram após o OOM.
+- O controlador passa a considerar o limite efetivo do processo em Linux e mostra-o no painel de recursos. Um teste com o Electron empacotado confirmou que o runtime lê o teto de 1 GiB mesmo quando o sistema reporta cerca de 15 GiB de RAM física. A alteração corrige a classificação. O arranque com os motores e as definições ensaiados continua sem suporte demonstrado a 1 GiB.
+- Regressões locais com a correção: aplicação 3096 aprovados, desktop 773 aprovados e 3 ignorados, contrato da versão 7 aprovados. A poupança de memória da janela escondida ainda requer medição na rc.3 instalada.
+- Versão `0.2.5-rc.3` preparada na branch do PR #9. A sequência é confirmar CI, integrar na main, preparar o inventário no commit de distribuição e obter a aprovação exata de freeze.
