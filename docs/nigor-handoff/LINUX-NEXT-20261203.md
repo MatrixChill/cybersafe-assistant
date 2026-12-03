@@ -2,9 +2,9 @@
 
 ## Candidatas
 
-- Nigor OS `cybersafe-assistant-nigor` 0.2.4-3, x86-64.
-- Arch genérico `cybersafe-assistant-linux-lite` 0.2.4-6, x86-64.
-- Fontes empacotadas no commit `2644b1e847d2d1a8d7dbe81cd172e07d674805de`.
+- Nigor OS `cybersafe-assistant-nigor` 0.2.4-4, x86-64.
+- Arch genérico `cybersafe-assistant-linux-lite` 0.2.4-7, x86-64.
+- Fontes empacotadas no commit `eb2b6306fa750d821f5e73204c41b38b07322128`.
   O `SOURCE-IDENTITY` de cada receita inclui o SHA-256 do arquivo de fontes.
   `SHA256SUMS`, `.PKGINFO` e `.BUILDINFO` acompanham os artefactos locais.
   Ambos contêm o motor nativo, as licenças de distribuição e 157 entradas de
@@ -13,8 +13,8 @@
 
 | Pacote | Bytes | SHA-256 |
 | --- | ---: | --- |
-| Nigor 0.2.4-3 | 112 190 993 | `8781b68ecc5ccb9bdc473a7ce25da8fe6b223f34d250d743e0365f68c6d09022` |
-| Arch 0.2.4-6 | 112 123 863 | `b76c5389f0d2098b0d522b2851e38651ad4090fcee50b36761faf3665d9e5cc3` |
+| Nigor 0.2.4-4 | 112 215 726 | `6caf70dae3adce912bfb247d9ac8840677c23ad37e7cf9827a08d9bb05d2ac18` |
+| Arch 0.2.4-7 | 112 130 193 | `6f5b77739e0b69bbbfee70aab0f54c815cf01109969baeeb84a89741b1cae2ae` |
 
 ## Alterações entregues
 
@@ -35,6 +35,9 @@
    torna o pedido agendado recusado. O calendário seguinte continua válido.
    Durante a análise agendada, alertas e histórico não implicam movimentação ou
    quarentena automática. O pedido aceite pelo timer não prova conclusão.
+   O cliente repete apenas pedidos explicitamente adiados pelo serviço durante
+   o arranque, a prova ClamAV ou a atualização de definições. A espera tem um
+   limite de 45 s e o diagnóstico distingue adiamento de admissão efetiva.
 3. **Inspeção local EXE/MSI.** `cybersafe-nigor-status inspect --consent` lê
    um ficheiro regular por descritor, limita a leitura a 64 MiB e analisa uma
    cópia privada. Associa o resultado ao tamanho e SHA-256 dos bytes copiados.
@@ -64,12 +67,11 @@
   teste C++ do adaptador. As duas edições abriram uma janela X11 de 1200×820
   numa sessão Xvfb com perfil descartável. Nas regressões dirigidas do Arch,
   também passaram 63 testes de serviço e 33 de YARA e cobertura dos motores.
-- No Nigor extraído, sem interface e com os motores prontos, a análise rápida
-  pedida pelo comando de agendamento analisou 3/3 ficheiros em 5,22 s, com
-  zero falhas, inconclusivos ou deteções. Durante um arranque frio, uma análise
-  pedida antes de o ClamAV ficar pronto devolveu inconclusivos. A unidade deve
-  ser validada com esse cenário antes de se contar com a primeira análise
-  agendada após login. O ensaio de CLI não prova um disparo pelo relógio systemd.
+- Um temporizador systemd transitório disparou o comando empacotado 0,5 s após
+  o arranque do serviço extraído do pacote Nigor. O ClamAV ficou ativo em
+  5,49 s, o pedido foi aceite e a análise rápida terminou em 5,25 s com 3/3
+  ficheiros e zero falhas ou inconclusivos. Falta a aceitação do calendário
+  permanente e da sessão gráfica no Nigor OS.
 - A inspeção do pacote encontrou zero indicadores no ficheiro benigno e
   devolveu `threat`, código 1 e o SHA-256 correto no teste EICAR descartável.
   O ficheiro de teste manteve o mesmo hash até ser limpo pelo ensaio. Estas
@@ -97,13 +99,27 @@
   devolveu `up-to-date` em Experimental, com descarga automática desligada.
   Os testes de packaging verificam separação de edições, identidade do
   manifesto e integridade do pacote. A candidata local não entrou nesse canal.
+- Num overlay descartável do Arch, a atualização de **Nigor 0.2.4-2 para
+  0.2.4-4** passou pelo cliente, verificação Ed25519, descarga dos bytes reais,
+  consentimento, helper privilegiado e `pacman -U`. O transporte usou fixtures
+  locais e a chave Ed25519 foi criada em memória para o ensaio. A assinatura
+  inválida e o pedido sem terminal foram recusados. O pacote instalado passou
+  `pacman -Qkk` com **226 ficheiros e zero alterações**. O SQLite passou
+  `integrity_check`. O hash do SQLite e dos metadados de quarentena permaneceu
+  idêntico após atualizar e desinstalar. A prova de polkit gráfico e do feed
+  público continua a exigir o Nigor OS e a assinatura de distribuição.
 - O inventário npm da árvore apontou 9 dependências altas e 1 baixa, incluindo
   cadeias de Vite e Prisma. Os dez nomes assinalados não apareciam no inventário
   de módulos empacotados do Nigor analisado. Isso não elimina a necessidade de
   corrigir e verificar a cadeia de build e os módulos incorporados em bundles.
 - Perfis económico e de desempenho existentes continuam opt-in. Suspensão
-  inteligente durante jogos, timer disparado numa sessão Nigor real e nova
-  atualização aplicada por pacman A→B continuam pendentes para esta candidata.
+  inteligente durante jogos, sensores de um portátil e USB físico continuam
+  pendentes para esta candidata.
+- Os manifestos experimentais foram preparados para os dois pacotes. Para
+  distribuição precisam da assinatura que corresponda ao SHA-256/SPKI
+  `8fa85816e053c0085776cf0b526c56c2e2ab585ac9e7b8d1f1cb461d761cfd8f`. Os
+  pacotes conservam essa chave pública. A chave efémera do laboratório foi
+  usada exclusivamente no overlay e descartada depois do ensaio.
 
 ## Instalação experimental e reversão
 
@@ -177,7 +193,7 @@ Fontes adicionais: [parser CVD](https://github.com/Cisco-Talos/clamav/blob/clama
 
 ## Mensagem para o Higor
 
-> Higor, preparei o pacote local Nigor 0.2.4-3. A central já consegue explicar
+> Higor, preparei o pacote local Nigor 0.2.4-4. A central já consegue explicar
 > a degradação do ClamAV e distinguir a data da base da última atualização.
 > Para testar, valida o SHA-256, instala no teu ambiente de ensaio e confirma
 > o JSON, o serviço com a janela fechada e o estado do FreshClam. Os timers de
