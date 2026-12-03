@@ -6,6 +6,10 @@
 - Seleção da base ClamAV segundo o responsável pelas assinaturas e diagnóstico
   comum às Definições, scanner e serviço.
 - Reputação externa VirusTotal a pedido com chave pessoal e consulta por SHA-256.
+- Resultados do Simulador associados à conta autenticada, com validação da
+  pontuação. Os resultados antigos sem identificação continuam guardados.
+- Índices compatíveis com o formato existente para histórico da conta e
+  eventos recentes.
 - Percurso de distribuição previsto para instalação manual. A instalação assistida
   continua condicionada à confirmação de um publisher Authenticode.
 
