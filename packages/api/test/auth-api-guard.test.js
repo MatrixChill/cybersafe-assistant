@@ -24,7 +24,7 @@ process.env.JWT_SECRET = TEST_SECRET;
 delete process.env.CYBERSAFE_API_ALLOWED_ORIGINS;
 delete process.env.CYBERSAFE_API_ALLOW_NULL_ORIGIN;
 
-const { prisma, closeDb } = await import("../dist/db.js");
+const { prisma, getDb, closeDb } = await import("../dist/db.js");
 const { app, getAllowedOrigins, resolveAllowedOrigin } = await import("../dist/index.js");
 
 let server;
@@ -114,10 +114,10 @@ describe("S3 — rotas privadas: caller anónimo recebe 401 sem qualquer efeito"
   });
 
   test("o POST anónimo de training-score não cria registo", async () => {
-    const before = (await prisma.trainingResult.findMany()).length;
+    const count = () => getDb().prepare("SELECT COUNT(*) AS n FROM training_results").get().n;
+    const before = count();
     await call("POST", "/api/training-score", { body: { correctCount: 5, totalCount: 5 } });
-    const after = (await prisma.trainingResult.findMany()).length;
-    assert.equal(after, before);
+    assert.equal(count(), before);
   });
 
   test("upload anónimo é recusado antes de o ficheiro ser processado", async () => {
@@ -153,12 +153,30 @@ describe("S3 — caminho legítimo continua funcional", () => {
   });
 
   test("POST + GET /api/training-score com token → 201 e leitura coerente", async () => {
+    getDb().prepare(
+      "INSERT INTO training_results (id, gameType, score, maxScore, completedAt) VALUES (?, ?, ?, ?, ?)",
+    ).run("training-legacy", "simulator", 100, 4, "2024-01-01T00:00:00.000Z");
+    getDb().prepare(
+      "INSERT INTO training_results (id, userId, gameType, score, maxScore, completedAt) VALUES (?, ?, ?, ?, ?, ?)",
+    ).run("training-other", "other-fixture-account", "simulator", 50, 4, "2024-01-01T00:00:00.000Z");
     const created = await authed("POST", "/api/training-score", { body: { correctCount: 3, totalCount: 4 } });
     assert.equal(created.status, 201);
+    const saved = await created.json();
+    assert.equal(getDb().prepare("SELECT userId FROM training_results WHERE id = ?").get(saved.id)?.userId, userId);
     const list = await authed("GET", "/api/training-score");
     assert.equal(list.status, 200);
     const json = await list.json();
-    assert.ok(json.totalSessions >= 1);
+    assert.deepEqual(json.recentResults.map(result => result.id), [saved.id]);
+    assert.equal(json.averageScore, 75);
+    assert.equal(getDb().prepare("SELECT userId FROM training_results WHERE id = ?").get("training-legacy").userId, null);
+  });
+
+  test("resultados impossíveis não são gravados", async () => {
+    const count = () => getDb().prepare("SELECT COUNT(*) AS n FROM training_results").get().n;
+    const before = count();
+    const invalid = await authed("POST", "/api/training-score", { body: { correctCount: 5, totalCount: 4 } });
+    assert.equal(invalid.status, 400);
+    assert.equal(count(), before);
   });
 
   test("GET /api/stream com token → 200 (SSE autenticado antes de qualquer header)", async () => {

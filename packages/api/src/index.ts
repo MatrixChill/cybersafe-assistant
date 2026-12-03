@@ -1091,36 +1091,40 @@ app.post("/api/file-scan", requireAuth, upload, async (req, res) => {
 
 // ── Training score ──
 app.post("/api/training-score", requireAuth, async (req, res) => {
+  const { userId } = (req as AuthenticatedRequest).principal!;
+  const { correctCount, totalCount } = (req.body ?? {}) as { correctCount?: unknown; totalCount?: unknown };
+  if (typeof correctCount !== "number" || typeof totalCount !== "number"
+    || !Number.isSafeInteger(correctCount) || !Number.isSafeInteger(totalCount)
+    || totalCount < 1 || correctCount < 0 || correctCount > totalCount) {
+    res.status(400).json({ message: "Resultado do treino inválido." });
+    return;
+  }
+
   try {
-    const { correctCount, totalCount } = req.body as { correctCount: number; totalCount: number };
-    const score = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+    const score = Math.round((correctCount / totalCount) * 100);
     const result = await prisma.trainingResult.create({
       data: {
-        correctCount,
-        totalCount,
+        userId,
         score,
-        // O schema exige gameType e maxScore: sem estas colunas o INSERT
-        // falhava sempre e o resultado do Simulador nunca era guardado
-        // (bug pré-existente, corrigido na ronda S3 para o consumidor deixar
-        // de ter uma falha silenciosa).
         gameType: "simulator",
         maxScore: totalCount,
       }
     });
-    res.status(201).json(result);
-  } catch (error) {
-    res.status(500).json({ message: "Failed to save training score", error: String(error) });
+    res.status(201).json({ ...result, correctCount, totalCount });
+  } catch {
+    res.status(500).json({ message: "Não foi possível guardar o resultado do treino." });
   }
 });
 
-app.get("/api/training-score", requireAuth, async (_req, res) => {
+app.get("/api/training-score", requireAuth, async (req, res) => {
+  const { userId } = (req as AuthenticatedRequest).principal!;
   try {
-    const results = await prisma.trainingResult.findMany({ orderBy: { completedAt: "desc" }, take: 20 });
+    const results = await prisma.trainingResult.findRecentForUser(userId);
     const totalSessions = results.length;
     const avgScore = totalSessions > 0 ? Math.round(results.reduce((acc: number, r: { score: number }) => acc + r.score, 0) / totalSessions) : 0;
     res.json({ totalSessions, averageScore: avgScore, recentResults: results });
-  } catch (error) {
-    res.status(500).json({ message: "Failed to load training scores", error: String(error) });
+  } catch {
+    res.status(500).json({ message: "Não foi possível carregar o histórico de treino." });
   }
 });
 
