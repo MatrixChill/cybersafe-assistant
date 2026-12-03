@@ -43,6 +43,7 @@ test("sem histórico: ClamAV/YARA nunca verificados; HashDB pede configuração"
         assert.equal(f.proximaVerificacaoAtMs, 0, "não se anuncia um próximo ciclo que nunca vai correr");
       } else {
         assert.equal(f.estado, "nunca_verificado", `${f.fonte}: ${JSON.stringify(f)}`);
+        assert.equal(f.proximaVerificacaoAtMs, 0, "uma primeira tentativa ainda sem data não herda a época Unix");
       }
     }
     assert.equal(r.cicloEmCurso, false);

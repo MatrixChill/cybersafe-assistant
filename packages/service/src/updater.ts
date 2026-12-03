@@ -1635,7 +1635,7 @@ export class DefinitionUpdater {
           ? 0
           : emBackoff
             ? (falha as FonteFalha).nextAllowedAtMs
-            : (sucesso ?? 0) + cadenciaMs,
+            : sucesso === null ? 0 : sucesso + cadenciaMs,
         cadenciaMs,
         // Uma fonte só é «nunca verificada» se não houver NEM sucesso NEM
         // tentativa registada — e, no caso dos hashes, a verificação conta mesmo
