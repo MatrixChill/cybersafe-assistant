@@ -148,7 +148,10 @@ async function scanDir(mgr, dir) {
   const finalState = await waitFor(() => {
     const state = mgr.getScan(id);
     return state && (state.status === "completed" || state.status === "failed") ? state : null;
-  });
+    // Isolado demora ~7 s; na suite completa, com motores reais e carga de
+    // outros testes, passava dos 10 s e o hook apagava a pasta a meio do scan
+    // (ENOENT). O limite cobre a carga sem mudar o que o teste prova.
+  }, 60_000);
   assert.equal(finalState.status, "completed", `scan devia completar (erro: ${finalState.error})`);
   return finalState;
 }
