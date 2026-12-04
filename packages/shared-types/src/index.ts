@@ -429,7 +429,8 @@ export type EngineSubsystemCoverage = "normal" | "limited" | "unknown";
 export type EngineSubsystemReason =
   | "not-installed" | "no-definitions" | "exec-failed" | "starting"
   | "definitions-unreadable" | "definitions-incomplete" | "definitions-age-unknown"
-  | "definitions-stale" | "load-failed" | "timeout" | "termination-unconfirmed";
+  | "definitions-stale" | "load-failed" | "timeout" | "termination-unconfirmed" | "memory-budget"
+  | "unsupported-version";
 
 export interface EngineSubsystemHealth {
   status: EngineSubsystemStatus;
@@ -1071,6 +1072,8 @@ export interface ClamavDatabaseStatus {
   daemonVersion: string | null;
   reloadPending: boolean | null;
   checkedAtMs: number;
+  /** Versão observada no executável local clamscan. Não é uma revisão de assinaturas. */
+  executableVersion?: string | null;
   engineStatus: EngineSubsystemHealth["status"];
   engineReason?: EngineSubsystemHealth["reason"];
 }

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { ClamdUnixClient } from '../dist/clamd-linux.js';
 import { ClamavBridge, clamavSlotStats, probeDatabaseDir } from '../dist/clamav.js';
 
-async function fixture(t, reply = 'stream: OK\0', delay = 0) {
+async function fixture(t, reply = 'stream: OK\0', delay = 0, version = '1.5.5') {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'cs-clamd-'));
   await fs.chmod(root, 0o700);
   const socketPath = path.join(root, 'clamd.sock');
@@ -21,7 +21,7 @@ async function fixture(t, reply = 'stream: OK\0', delay = 0) {
     socket.on('data', chunk => {
       input = Buffer.concat([input, chunk]);
       if (!command) { const n = input.indexOf(0); if (n < 0) return;
-        if(input.subarray(0,n).toString()==='zVERSION'){socket.end('ClamAV 1.5.4/1/Test\0');return;}
+        if(input.subarray(0,n).toString()==='zVERSION'){socket.end(`ClamAV ${version}/1/Test\0`);return;}
         assert.equal(input.subarray(0,n).toString(), 'zINSTREAM'); input = input.subarray(n+1); command = true; }
       while (input.length >= 4) {
         const size = input.readUInt32BE(); if (input.length < size+4) return;
@@ -37,6 +37,10 @@ async function fixture(t, reply = 'stream: OK\0', delay = 0) {
   return { client, file, socketPath, root, order, bytes: () => bytes };
 }
 const linux = { skip: process.platform !== 'linux' };
+test('o daemon com assinaturas atuais continua recusado se o binário está desatualizado', linux, async t => {
+  const f = await fixture(t, 'stream: OK\0', 0, '1.5.4');
+  assert.equal(await f.client.databaseVersion(), null);
+});
 test('Unix INSTREAM transmits exact bytes and requires explicit OK', linux, async t => {
   const f = await fixture(t); const result = await f.client.scan(f.file,{timeoutMs:1000});
   assert.equal(result.outcome.verdict,'clean'); assert.deepEqual(f.bytes(),await fs.readFile(f.file));

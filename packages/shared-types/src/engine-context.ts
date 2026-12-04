@@ -127,6 +127,8 @@ export function engineUserSummary(name: string, sub?: EngineSubsystemHealth): st
     case "no-definitions": return `${label} instalado, sem bases de assinaturas`;
     case "exec-failed": return `${label}: erro ao executar`;
     case "starting": return `${label}: a verificar`;
+    case "memory-budget": return `${label}: memória insuficiente`;
+    case "unsupported-version": return `${label}: versão sem suporte`;
   }
   return `${label}: ${engineStatusPt(sub?.status ?? "unknown")}`;
 }
@@ -152,6 +154,16 @@ export function engineContextCopy(name: string, sub?: EngineSubsystemHealth): En
   }
   if (reason === "starting") {
     return { estado: "A verificar", texto: `A verificar o ${ENGINE_DISPLAY_NAME[name] ?? name}…` };
+  }
+  if (reason === "memory-budget") {
+    return {
+      estado,
+      texto: "Memória insuficiente para carregar as assinaturas ClamAV.",
+      contexto: "O resultado dos outros motores continua disponível. A cobertura ClamAV é reavaliada quando houver memória suficiente.",
+    };
+  }
+  if (reason === "unsupported-version") {
+    return { estado, texto: "A versão instalada do ClamAV precisa de uma atualização de segurança." };
   }
   if (reason === "exec-failed") {
     return {

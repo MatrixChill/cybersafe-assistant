@@ -6,12 +6,47 @@ import path from "node:path";
 
 import {
   CLAMAV_LOAD_PROBE_FIXTURE,
+  ClamavBridge,
   applyClamavLoadProof,
   clamavLoadConfirmed,
   parseClamavKnownViruses,
   parseClamavScanSummary,
   probeClamavLoad,
 } from "../dist/clamav.js";
+
+test("a prova de carga é recusada num grupo Linux de 1 GiB e retoma quando aumenta o teto", async (t) => {
+  t.mock.property(process, "platform", "linux");
+  let bytes = 1024 ** 3;
+  t.mock.method(process, "constrainedMemory", () => bytes);
+  let started = 0;
+  const bridge = new ClamavBridge({ spawn: () => { started++; return null; } });
+  t.after(() => bridge.dispose());
+  const chosen = { dir: os.tmpdir() };
+  const proof = await bridge.runLoadProof(chosen);
+  const health = applyClamavLoadProof({ available: true, health: { status: "active" } }, chosen, proof);
+  assert.equal(health.available, false);
+  assert.equal(health.health.reason, "memory-budget");
+  assert.equal(started, 0);
+
+  bytes *= 2;
+  await bridge.runLoadProof(chosen);
+  assert.equal(started, 1);
+});
+
+test("a análise sem daemon devolve erro por ficheiro se o limite Linux impedir o ClamAV", async (t) => {
+  t.mock.property(process, "platform", "linux");
+  t.mock.method(process, "constrainedMemory", () => 1024 ** 3);
+  let started = 0;
+  const bridge = new ClamavBridge({ spawn: () => { started++; return null; } });
+  t.after(() => bridge.dispose());
+  bridge._hasSignatures = true;
+  t.mock.method(bridge, "isAvailable", async () => true);
+  const outcome = await bridge.scanFiles(["one.txt", "two.txt"]);
+  assert.equal(outcome.status.reason, "memory-budget");
+  assert.equal(outcome.errorCount, 2);
+  assert.deepEqual(outcome.files.map(({ verdict }) => verdict), ["error", "error"]);
+  assert.equal(started, 0);
+});
 
 /**
  * PROVA POSITIVA DE CARGA (TP-PAP-ENGINES-RECOVERY-AND-PACKAGING-20261027, rev 2).

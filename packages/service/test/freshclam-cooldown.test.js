@@ -41,3 +41,22 @@ test('FreshClam cooldown with exit zero cannot report definitions checked', asyn
 test('a past CDN warning does not reject a subsequently successful check', async () => {
   await run('WARNING: FreshClam previously received error code 429 or 403\ndaily.cvd database is up-to-date\n');
 });
+
+test('FreshClam is deferred at 1 GiB and releases the update lease', async (t) => {
+  t.mock.property(process, 'platform', 'linux');
+  t.mock.method(process, 'constrainedMemory', () => 1024 ** 3);
+  const gate = new ClamDatabaseGate();
+  let started = 0;
+  const updater = new DefinitionUpdater(tmpdir(), { gate, spawnFreshclam() {
+    started++;
+    throw new Error('unexpected spawn');
+  } });
+  const lease = await gate.beginUpdate();
+  assert.ok(lease?.valid);
+  await assert.rejects(new Promise((resolve, reject) => {
+    updater.runFreshclam([], tmpdir(), 'unused.conf', resolve, reject, {}, lease);
+  }), /memória/i);
+  assert.equal(started, 0);
+  assert.equal(gate.state.updatePending, false);
+  assert.equal(gate.state.updateActive, false);
+});
