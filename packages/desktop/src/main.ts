@@ -75,7 +75,7 @@ import { changeOptimizationPreference, optimizationPreference } from "./optimiza
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
 import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
-import { hiddenReleaseDelayMs, shouldReleaseHiddenWindow } from "./window-release.js";
+import { hiddenReleaseDelayMs, hiddenReleaseRemainingMs, shouldReleaseHiddenWindow } from "./window-release.js";
 import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, memoryBudget, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
@@ -1245,26 +1245,32 @@ function prepareMainWindow(): BrowserWindow | null {
   return win;
 }
 
-let hiddenReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+let hiddenRelease: {
+  window: BrowserWindow;
+  since: number;
+  level: ResourceControllerState["level"];
+  timer: ReturnType<typeof setTimeout>;
+} | null = null;
 function cancelHiddenRelease(): void {
-  if (hiddenReleaseTimer) clearTimeout(hiddenReleaseTimer);
-  hiddenReleaseTimer = null;
+  if (hiddenRelease) clearTimeout(hiddenRelease.timer);
+  hiddenRelease = null;
 }
 /** A hidden window keeps its renderer and GPU surfaces; after a while it is destroyed and recreated on demand. */
-function scheduleHiddenRelease(win: BrowserWindow): void {
+function scheduleHiddenRelease(win: BrowserWindow, since = performance.now()): void {
   cancelHiddenRelease();
-  const delayMs = hiddenReleaseDelayMs(controllerState?.level);
-  hiddenReleaseTimer = setTimeout(() => {
-    hiddenReleaseTimer = null;
+  const level = controllerState?.level ?? "normal";
+  const timer = setTimeout(() => {
+    hiddenRelease = null;
     if (win.isDestroyed() || mainWindow !== win) return;
     if (!shouldReleaseHiddenWindow({ visible: win.isVisible(), quitting: isQuitting, awaitingRenderer: exitConfirmResolve !== null })) return;
-    logExitEvent("window-released", { delayMs, level: controllerState?.level ?? null });
+    logExitEvent("window-released", { delayMs: hiddenReleaseDelayMs(level), level });
     initialWindowPresentation?.dispose();
     initialWindowPresentation = null;
     mainWindow = null;
     win.destroy();
-  }, delayMs);
-  hiddenReleaseTimer.unref?.();
+  }, hiddenReleaseRemainingMs(level, performance.now() - since));
+  timer.unref?.();
+  hiddenRelease = { window: win, since, level, timer };
 }
 
 /** Traz a janela para a frente (restaura se minimizada, mostra se escondida). */
@@ -1635,6 +1641,9 @@ function controllerTick(): ResourceControllerState {
     gameMode: { active: gameActive, until: gameModeUntilIso, automatic: gameModeUntilIso === null && autoGame.active },
     backgroundPriority, self: selfUsage(), sampledAt: new Date(now).toISOString(),
   };
+  if (hiddenRelease && hiddenRelease.level !== level) {
+    scheduleHiddenRelease(hiddenRelease.window, hiddenRelease.since);
+  }
   return controllerState;
 }
 

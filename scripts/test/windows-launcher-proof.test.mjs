@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { inspectLauncher, assertRebuiltLauncher, assertExtractedLauncher, verifySetupLauncher, buildCleanLauncher } from '../windows-launcher-proof.mjs';
-import { runFreezeGatedPipeline } from '../package-windows.mjs';
+import { runFreezeGatedPipeline, verifyCurrentSetupPath } from '../package-windows.mjs';
 import { validateExactApproval } from '../source-freeze.mjs';
 
 const wide = s => Buffer.from(s + '\0', 'utf16le');
@@ -51,6 +52,28 @@ test('package pipeline verifies clean build and extracted installer before promo
   const packageScript = fs.readFileSync(new URL('../package-windows.mjs', import.meta.url), 'utf8');
   assert.match(packageScript, /verifyCleanLauncher\(\)/);
   assert.match(packageScript, /verifySetupLauncher\(/);
+});
+
+test('verification selects the current NSIS output with other versions in the directory', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cybersafe-setup-output-'));
+  t.after(() => {
+    for (const file of fs.readdirSync(dir)) fs.unlinkSync(path.join(dir, file));
+    fs.rmdirSync(dir);
+  });
+  fs.writeFileSync(path.join(dir, 'CyberSafe Assistant-0.2.5-rc.2-setup.exe'), 'previous');
+  const manifest = { version: '0.2.5-rc.3', build: {
+    productName: 'CyberSafe Assistant', artifactName: '${productName}-${version}-setup.${ext}',
+  } };
+  const confirm = verifyCurrentSetupPath(dir, manifest);
+  assert.throws(confirm, /did not write/);
+  const expected = path.join(dir, 'CyberSafe Assistant-0.2.5-rc.3-setup.exe');
+  fs.writeFileSync(expected, 'current');
+  assert.equal(confirm(), expected);
+
+  const confirmReplacement = verifyCurrentSetupPath(dir, manifest);
+  assert.throws(confirmReplacement, /did not change/);
+  fs.writeFileSync(expected, 'deliberately different fixture');
+  assert.equal(confirmReplacement(), expected);
 });
 
 test('a failed payload check prevents promotion', () => {
