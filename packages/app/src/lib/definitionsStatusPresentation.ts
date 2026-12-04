@@ -55,6 +55,8 @@ const BASE_CAUSAS: Record<string, string> = {
   "load-failed": "falha na confirmação de carga da base",
   timeout: "o motor excedeu o tempo disponível",
   "termination-unconfirmed": "encerramento do motor anterior por confirmar",
+  "memory-budget": "memória insuficiente para carregar o motor",
+  "unsupported-version": "versão do motor sem suporte de segurança",
 };
 
 /** Severidade visual: apenas `degradado`/`indisponivel`/`desactualizado` chamam a atenção. */
@@ -147,6 +149,7 @@ export function linhaDasDefinicoes(f: DefinitionsSourceStatus, agora: number): L
       `diagnóstico do motor ${tempo(base.checkedAtMs, agora)}`,
     );
     if (base.reloadPending === true && base.daemonVersion) partes.push(`clamd carrega ${base.daemonVersion} e aguarda recarga`);
+    if (base.executableVersion) partes.push(`clamscan ${base.executableVersion}`);
     if (base.engineReason && Object.hasOwn(BASE_CAUSAS, base.engineReason)) partes.push(BASE_CAUSAS[base.engineReason]);
     if (f.ultimaTentativaAtMs) partes.push(`tentativa do updater local ${tempo(f.ultimaTentativaAtMs, agora)}`);
     if (f.ultimaBemSucedidaAtMs) partes.push(`último sucesso do updater local ${tempo(f.ultimaBemSucedidaAtMs, agora)}`);

@@ -3,7 +3,7 @@
  *
  * O que este ficheiro prova, com o bundle REAL (só corre se ele existir):
  *   1. AS DLLs CARREGAM de uma cópia RELOCALIZADA em %TEMP%, com PATH limpo e
- *      sem dados pessoais: `clamscan --version` tem de dizer `ClamAV 1.5.4`.
+ *      sem dados pessoais: `clamscan --version` tem de dizer `ClamAV 1.5.5`.
  *      Nada é varrido, nada é analisado — só a versão;
  *   2. o runtime NÃO precisa da fonte correspondente (61 MiB): a cópia que
  *      corre não a leva;
@@ -82,7 +82,7 @@ after(() => {
 });
 
 describe("motor relocalizado em %TEMP%, PATH limpo", () => {
-  it("as DLLs carregam: clamscan --version diz ClamAV 1.5.4 numa cópia fora do repo", (t) => {
+  it("as DLLs carregam: clamscan --version diz ClamAV 1.5.5 numa cópia fora do repo", (t) => {
     if (!hasBundle) {
       t.skip("bundle não vendorizado nesta máquina (node scripts/vendor-clamav.mjs)");
       return;
@@ -95,7 +95,7 @@ describe("motor relocalizado em %TEMP%, PATH limpo", () => {
       windowsHide: true,
     });
     assert.equal(result.status, 0, `exit ${result.status}: ${result.stderr}`);
-    assert.match(String(result.stdout), /ClamAV 1\.5\.4/, "o motor relocalizado tem de reportar a versão fixada");
+    assert.match(String(result.stdout), /ClamAV 1\.5\.5/, "o motor relocalizado tem de reportar a versão fixada");
     assertNoPersonalData(result.stdout, result.stderr);
     const missing = String(result.stderr).match(/cannot find|não foi possível|not found/i);
     assert.equal(missing, null, `não pode haver DLL em falta: ${result.stderr}`);
@@ -116,7 +116,7 @@ describe("motor relocalizado em %TEMP%, PATH limpo", () => {
       windowsHide: true,
     });
     assert.equal(result.status, 0, `exit ${result.status}: ${result.stderr}`);
-    assert.match(String(result.stdout), /1\.5\.4/);
+    assert.match(String(result.stdout), /1\.5\.5/);
     assertNoPersonalData(result.stdout, result.stderr);
   });
 });
@@ -147,7 +147,7 @@ describe("freshclam com configuração ISOLADA (sem actualizar a base)", () => {
     });
 
     assert.equal(result.status, 0, `exit ${result.status}: ${result.stderr}`);
-    assert.match(String(result.stdout), /ClamAV 1\.5\.4/);
+    assert.match(String(result.stdout), /ClamAV 1\.5\.5/);
     assertNoPersonalData(result.stdout, result.stderr);
     // A base continua VAZIA: nenhum `main.cvd`/`daily.cld` foi descarregado e
     // nenhum `freshclam.dat` foi escrito. Isto corre offline por construção.

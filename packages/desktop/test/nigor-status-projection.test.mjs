@@ -33,7 +33,7 @@ test('motivo do motor é exposto sem o detalhe técnico; desconhecido fica null'
 });
 
 test('Nigor transmite causas conhecidas de degradação ClamAV sem caminhos nem mensagens do processo', () => {
-  for (const reason of ['definitions-stale', 'definitions-unreadable', 'definitions-age-unknown', 'definitions-incomplete', 'load-failed', 'timeout', 'termination-unconfirmed']) {
+  for (const reason of ['definitions-stale', 'definitions-unreadable', 'definitions-age-unknown', 'definitions-incomplete', 'load-failed', 'timeout', 'termination-unconfirmed', 'memory-budget', 'unsupported-version']) {
     const snapshot = projectNigorStatus(base([], {
       clamav: { status: 'degraded', reason, detail: '/private/signatures/daily.cvd' },
     }));
@@ -91,7 +91,7 @@ test('Nigor usa o mesmo snapshot de saúde e apresenta a versão em memória sep
   source.definitions = { fontes: [{
     fonte: 'clamav', estado: 'actualizado', identificadorBase: '28199',
     clamavDatabase: {
-      source: 'clamconf', loadedVersion: '28199', daemonVersion: '28185',
+      source: 'clamconf', executableVersion: '1.5.5', loadedVersion: '28199', daemonVersion: '28185',
       loadedAtMs: 2000, checkedAtMs: 3000, reloadPending: true, engineStatus: 'active',
     },
   }] };
@@ -99,6 +99,7 @@ test('Nigor usa o mesmo snapshot de saúde e apresenta a versão em memória sep
   assert.equal(status.engines.clamav, 'active');
   assert.equal(status.engineReasons.clamav, null);
   assert.equal(status.definitions.clamav.loadedVersion, '28199');
+  assert.equal(status.definitions.clamav.executableVersion, '1.5.5');
   assert.equal(status.definitions.clamav.daemonVersion, '28185');
   assert.equal(status.definitions.clamav.reloadPending, true);
 });

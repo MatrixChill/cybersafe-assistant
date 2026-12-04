@@ -7,6 +7,7 @@ import { spawn } from "node:child_process";
 import {
   CLAMAV_BINARY_ENV,
   CYBERSAFE_EICAR_POSITIVE_CONTROL_RULE,
+  coldClamavMemoryRefusal,
   countReportableYaraRules,
   validateYaraSource,
   type YaraClassicDiagnostic,
@@ -1248,6 +1249,11 @@ export class DefinitionUpdater {
     options: { diagnostic?: boolean },
     posse: NonNullable<Awaited<ReturnType<ClamDatabaseGate["beginUpdate"]>>>,
   ): void {
+    if (coldClamavMemoryRefusal()) {
+      posse.release();
+      reject(new Error("Atualização de assinaturas ClamAV adiada por falta de memória disponível para o motor."));
+      return;
+    }
     try {
       const child = this.spawnFreshclam(this.freshclamBinary(), args, {
         stdio: "pipe",

@@ -7,6 +7,7 @@ import * as path from "node:path";
 import * as os from "node:os";
 import { promisify } from "node:util";
 import { ClamdUnixClient } from "./clamd-linux.js";
+import { supportedLinuxClamavVersion } from "./clamav-version.js";
 import { platformFileKey } from "./file-path-key.js";
 import type { ClamavDatabaseStatus, EngineSubsystemHealth } from "@cybersafe/shared-types";
 import {
@@ -22,6 +23,20 @@ import {
  * resto da bridge já usa para os argumentos de scan.
  */
 const execFileAsync = promisify(execFile);
+
+/** A 1 GiB, o laboratório Linux perdeu a unidade tanto no FreshClam como
+ * na carga local do ClamAV. Esta recusa antecede novos processos pesados.
+ * O teto é reavaliado a cada tentativa. Um daemon já iniciado continua
+ * sujeito à validação de identidade e base no percurso habitual. */
+export function coldClamavMemoryRefusal(): string | null {
+  if (process.platform !== "linux") return null;
+  const physical = os.totalmem();
+  const constrained = process.constrainedMemory();
+  const budget = constrained > 0 ? Math.min(physical, constrained) : physical;
+  return budget > 0 && budget <= 1024 ** 3
+    ? "Memória insuficiente para carregar as assinaturas ClamAV no processo local."
+    : null;
+}
 
 export interface ClamavScanResult {
   detected: boolean;
@@ -2872,6 +2887,7 @@ export interface ClamavLoadProof {
   exitCode: number | null;
   /** erro de spawn/timeout/lease/modo; ausente quando o processo correu. */
   error?: string;
+  reason?: "memory-budget";
   /**
    * A prova NÃO correu por o motor estar ocupado (sem vaga no prazo de espera).
    * Não é falha de carga: não pode degradar um estado já comprovado.
@@ -3033,6 +3049,9 @@ export function applyClamavLoadProof(
   }
   if (outcome.health.status !== "active" || !chosen) return outcome;
   if (clamavLoadConfirmed(proof)) return outcome;
+  if (proof.reason === "memory-budget") {
+    return { available: false, health: { status: "degraded", reason: proof.reason, detail: proof.error } };
+  }
   const error = proof.error ?? "";
   const reason = /vaga envenenada|morte não confirmada/i.test(error) ? "termination-unconfirmed"
     : /^timeout/i.test(error) ? "timeout" : "load-failed";
@@ -3487,6 +3506,7 @@ export class ClamavBridge {
   private _dailyDefinitions: DailyMetadata | null = null;
   private selectedDatabase: ClamavDbCandidate | null = null;
   private databaseCheckedAt = 0;
+  private executableVersion: string | null = null;
   private loadedDatabase: { version: string; at: number } | null = null;
   private daemonVersion: string | null = null;
   private databaseGeneration = 0;
@@ -3556,6 +3576,7 @@ export class ClamavBridge {
       daemonVersion: this.daemonVersion,
       reloadPending: diskVersion && this.daemonVersion ? diskVersion !== this.daemonVersion : null,
       checkedAtMs: this.databaseCheckedAt,
+      executableVersion: this.executableVersion,
       engineStatus: this._health.status,
       engineReason: this._health.reason,
     };
@@ -3570,7 +3591,11 @@ export class ClamavBridge {
   /** Revalida mudanças externas sem recarregar a base em cada leitura da UI. */
   async refreshDatabaseIfChanged(): Promise<void> {
     if (this.disposed || this.probeInFlight) return;
-    if (!this.databaseCheckedAt || !this._binaryPath) { await this.isAvailable(); return; }
+    if (!this.databaseCheckedAt || !this._binaryPath ||
+        this._health.reason === "memory-budget" || this._health.reason === "unsupported-version") {
+      await this.isAvailable();
+      return;
+    }
     const current = selectDatabaseCandidate(await this.collectDatabaseCandidates());
     if (this.disposed || this.probeInFlight) return;
     const aged = current?.dailyPublishedAtMs && Date.now() - current.dailyPublishedAtMs > SIGNATURE_MAX_AGE_MS;
@@ -3825,18 +3850,27 @@ export class ClamavBridge {
       candidates = await this.collectDatabaseCandidates();
     }
 
-    const outcome = classifyClamavHealth({
-      versionOutput,
-      versionError,
-      dbDir: candidates?.[0]?.dir ?? null,
-      dbFiles: null,
-      candidates,
-      binarioRecusado: recusados,
-    });
+    const installedVersion = /^ClamAV (\S+?)(?:\/|\s|$)/.exec(versionOutput ?? "")?.[1];
+    const executableVersion = installedVersion && /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(installedVersion) ? installedVersion : null;
+    const sameVersion = this.executableVersion === executableVersion;
+    this.executableVersion = executableVersion;
+    const unsupportedVersion = process.platform === "linux" && Boolean(versionOutput) &&
+      !supportedLinuxClamavVersion(installedVersion ?? "");
+    const outcome: { available: boolean; health: EngineSubsystemHealth } = unsupportedVersion
+      ? { available: false, health: { status: "degraded", reason: "unsupported-version",
+          detail: "O binário ClamAV precisa de uma versão de segurança suportada (1.4.7 ou 1.5.5 nas respetivas séries)." } }
+      : classifyClamavHealth({
+          versionOutput,
+          versionError,
+          dbDir: candidates?.[0]?.dir ?? null,
+          dbFiles: null,
+          candidates,
+          binarioRecusado: recusados,
+        });
 
     const chosen = candidates ? selectDatabaseCandidate(candidates) : null;
     const sameDatabase = this.sameDatabase(chosen, this.selectedDatabase);
-    if (!sameDatabase) {
+    if (!sameDatabase || !sameVersion) {
       this.databaseGeneration++;
       this.loadedDatabase = null;
       this.daemonVersion = null;
@@ -3844,7 +3878,7 @@ export class ClamavBridge {
     }
     this.selectedDatabase = chosen;
     this._dbDir = chosen?.dir ?? null;
-    this._hasSignatures = chosen?.state === "ready";
+    this._hasSignatures = chosen?.state === "ready" && !unsupportedVersion;
     this._dailyDefinitions = chosen?.dailyPublishedAtMs && chosen.dailyDatabaseVersion
       ? { publishedAtMs: chosen.dailyPublishedAtMs, version: chosen.dailyDatabaseVersion } : null;
 
@@ -3854,7 +3888,7 @@ export class ClamavBridge {
     // o motor fica `degraded` com a razão honesta.
     let decided: { available: boolean; health: EngineSubsystemHealth } = outcome;
     if (decided.health.status === "active" && chosen) {
-      const previous = sameDatabase ? previousHealth : undefined;
+      const previous = sameDatabase && sameVersion ? previousHealth : undefined;
       // Modo readonly/fixture (por opção OU por ENV — fail-closed): sem spawn
       // e sem fixture — degradado honesto.
       const proof =
@@ -3891,7 +3925,7 @@ export class ClamavBridge {
     // `decided` continua a expor a falha até haver essa prova de execução.
     this._databaseHealth = outcome.health;
     this._health = decided.health;
-    this.observeDaemonVersion(chosen ? await this.versionOfDaemonFor(chosen) : null);
+    this.observeDaemonVersion(chosen && !unsupportedVersion ? await this.versionOfDaemonFor(chosen) : null);
     this.databaseCheckedAt = Date.now();
     return decided.available;
   }
@@ -3918,6 +3952,10 @@ export class ClamavBridge {
    * vida dos scans. `probeClamavLoad` ficou como runner puro dos testes.
    */
   private async runLoadProof(chosen: ClamavDbCandidate): Promise<ClamavLoadProof> {
+    const memoryRefusal = coldClamavMemoryRefusal();
+    if (memoryRefusal) {
+      return { stdout: null, stderr: null, exitCode: null, reason: "memory-budget", error: memoryRefusal };
+    }
     const proofId = `p${++clamavProofSeq}`;
     const proofT0 = Date.now();
     const plog = (ev: string, extra = "") => {
@@ -4039,6 +4077,10 @@ export class ClamavBridge {
       }
 
       const spawnFn = this.options.spawn ?? spawnClamav;
+      const memoryRefusal = coldClamavMemoryRefusal();
+      if (memoryRefusal) {
+        return { stdout: null, stderr: null, exitCode: null, reason: "memory-budget", error: memoryRefusal };
+      }
       handle = spawnFn(clamavSpawnFile(this._binaryPath), ["--database", chosen.dir, fixturePath], {
         timeoutMs: probeTimeoutMs,
         windowsHide: true,
@@ -4690,6 +4732,11 @@ export class ClamavBridge {
       }
       if (revision !== this.databaseGeneration) {
         return unavailable("As definições ClamAV mudaram enquanto a análise aguardava vaga. Repete a análise.");
+      }
+      const memoryRefusal = coldClamavMemoryRefusal();
+      if (memoryRefusal) {
+        this._health = { status: "degraded", reason: "memory-budget", detail: memoryRefusal };
+        return { ...unavailable(memoryRefusal), status: this._health };
       }
 
       scanPerfLog(

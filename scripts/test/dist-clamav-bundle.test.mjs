@@ -385,7 +385,7 @@ describe("o bundle REAL publicado por vendor-clamav.mjs", () => {
     }
     const result = verifyClamavBundle();
     assert.equal(result.ok, true, `bundle inválido: ${result.problems.join("; ")}`);
-    assert.equal(result.version, "1.5.4", "a versão fixada é 1.5.4");
+    assert.equal(result.version, "1.5.5", "a versão fixada é 1.5.5");
     assert.equal(result.sourceBundled, true, "a fonte correspondente tem de estar dentro do bundle");
     assert.ok(result.licenses >= 13, `licenças presentes: ${result.licenses} (esperado >= 13)`);
     assert.ok(result.filesChecked >= 44, `ficheiros verificados: ${result.filesChecked} (43 do arquivo + a fonte)`);
@@ -453,7 +453,7 @@ describe("o bundle REAL publicado por vendor-clamav.mjs", () => {
       assert.ok(!text.includes(personal), `o bundle não pode referir ${personal}`);
     }
     assert.ok(
-      fs.readFileSync(path.join(BUNDLE_DIR, "SOURCE-OFFER.txt"), "utf8").includes("source/clamav-1.5.4.tar.gz"),
+      fs.readFileSync(path.join(BUNDLE_DIR, "SOURCE-OFFER.txt"), "utf8").includes("source/clamav-1.5.5.tar.gz"),
       "a oferta de fonte tem de apontar para o ficheiro REALMENTE incluído no bundle",
     );
   });
@@ -463,7 +463,7 @@ describe("o bundle REAL publicado por vendor-clamav.mjs", () => {
       t.skip("bundle não vendorizado nesta máquina");
       return;
     }
-    const source = path.join(BUNDLE_DIR, "source", "clamav-1.5.4.tar.gz");
+    const source = path.join(BUNDLE_DIR, "source", "clamav-1.5.5.tar.gz");
     const before = fs.statSync(source);
     // O `--check` pode sair 1 por um gate alheio ao bundle (licenciamento em
     // aberto); este teste mede o bundle e exige que o código corresponda ao
@@ -477,7 +477,7 @@ describe("o bundle REAL publicado por vendor-clamav.mjs", () => {
     assert.equal(status, report.ok ? 0 : 1, `código de saída incoerente com o relatório: ${stderr ?? ""}`);
     assert.equal(report.bundle.ok, true, `bundle com problemas: ${report.bundle.problems.join("; ")}`);
     assert.equal(report.bundle.sourceBundled, true);
-    assert.equal(report.bundle.version, "1.5.4");
+    assert.equal(report.bundle.version, "1.5.5");
     assert.equal(report.staging.created, false, "o --check não cria staging");
     const after = fs.statSync(source);
     assert.equal(after.mtimeMs, before.mtimeMs, "o --check não pode reescrever a fonte (nem descarregar nada)");
@@ -495,7 +495,8 @@ describe("publicação do bundle no pacote", () => {
     assert.ok(source, "a fonte correspondente tem de ser verificada");
     assert.ok(source.fix.includes("vendor-clamav.mjs"), "e o check tem de dizer como se regenera");
     if (hasBundle) {
-      assert.equal(path.basename(source.path), "clamav-1.5.4.tar.gz", "o caminho vem do manifesto, não de um literal");
+      const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
+      assert.equal(path.basename(source.path), path.basename(manifest.correspondingSource.bundledPath));
       assert.equal(source.exists, true);
     }
     for (const check of checks.filter((c) => c.id.startsWith("bundle-clamav:"))) {

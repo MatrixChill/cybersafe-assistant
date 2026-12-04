@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
 import type { ClamavFileOutcome } from "./clamav.js";
+import { supportedLinuxClamavVersion } from "./clamav-version.js";
 
 export interface ClamdResult {
   outcome: ClamavFileOutcome;
@@ -43,8 +44,8 @@ export class ClamdUnixClient {
       socket.on("data", bytes => {
         data += bytes.toString("utf8"); if (data.length > 4096) return finish(null);
         if (!data.includes("\0")) return;
-        const match = /^ClamAV [^/\r\n]+\/(\d+)\//.exec(data);
-        finish(match ? Number(match[1]) : null);
+        const match = /^ClamAV ([^/\r\n]+)\/(\d+)\//.exec(data);
+        finish(match && supportedLinuxClamavVersion(match[1]) ? Number(match[2]) : null);
       });
       socket.on("error", () => finish(null));
       socket.on("close", () => { this.sockets.delete(socket); finish(null); });

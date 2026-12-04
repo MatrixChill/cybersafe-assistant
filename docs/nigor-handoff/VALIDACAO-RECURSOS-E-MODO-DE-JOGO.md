@@ -39,3 +39,19 @@ Na próxima build, o painel de recursos mostra o limite efetivo do processo quan
 ## O que enviar de volta
 
 O resultado de cada passo (passou/falhou), as linhas do journal dos passos 4 e 5 e a versão do pacote. Não envies tokens nem ficheiros pessoais.
+
+## Aceitação conjunta no Nigor OS
+
+Higor reportou que o pacote experimental Nigor `0.2.4-8` arrancou o serviço automaticamente, validou a assinatura do canal experimental e detetou e isolou EICAR em Downloads em cerca de cinco segundos. O monitor reportou `post-write` com `preventionConfirmed: false`. Reportou também `clamscan` perto de um núcleo e de 1 GiB de RSS por processo. São resultados em Nigor OS real reportados pelo integrador. O ensaio de memória em WSLg tem medições próprias.
+
+A edição publicada `0.2.4-8` usa Electron `33.4.11`. A RC3 Nigor interna instalada em WSLg confirmou Electron `45.6.1` no executável empacotado. Essa RC3 ainda usou ClamAV `1.5.4-2`. Para a próxima entrega, confirmar a versão de cada executável usado, incluindo o daemon quando configurado, antes de aceitar o estado do motor. Para a série ClamAV 1.5, a correção começa em `1.5.5`. Em 4 de dezembro de 2026, o Arch indicava `1.5.4-2` em `extra` e `1.5.5-1` em `extra-testing`, com dependências de teste. A receita atual usa `optdepends`, que não resolve nem impõe versões. Validar um canal de pacotes compatível e uma política que mostre a versão efetiva e o motivo de degradação. [Electron 45.6.1](https://releases.electronjs.org/release/v45.6.1) · [Aviso ClamAV](https://blog.clamav.net/2026/11/clamav-155-147-security-patch-release.html) · [Arch extra](https://archlinux.org/packages/extra/x86_64/clamav/) · [PKGBUILD(5)](https://man.archlinux.org/man/PKGBUILD.5).
+
+| Ensaio | Procedimento | Aceitação |
+|---|---|---|
+| Versões e estados | Registar pacote Nigor, Electron, versão efetiva de ClamAV, modo do motor e versões da base em disco e carregada. Repetir com o motor indisponível num perfil isolado. | O estado e o motivo correspondem ao motor efetivamente usado. Uma base recente e um binário corrigido são campos distintos. |
+| Prevenção antes da execução | Num ambiente descartável, usar um executável benigno que deixa um marcador ao começar. Exercitar permitir, recusar e indisponibilidade do motor. Repetir para o percurso Wine separadamente. | O marcador só existe quando a execução ocorre. O resultado distingue observação, inspeção e decisão antes da execução. `preventionConfirmed` só é confirmado no percurso e âmbito demonstrados. |
+| Agrupamento da fila | Copiar o mesmo lote de ficheiros benignos para Downloads em duas rajadas. Repetir nos perfis Economia e Desempenho com as mesmas bases. | Registar eventos observados, veredictos terminais, p50/p95 até ao resultado, processos ClamAV simultâneos, CPU e pico RSS. Confirmar cancelamento e contabilizar falhas e inconclusivos. |
+| Quarentena e restauro USB | Usar um USB descartável montado e ficheiros benignos, com a política de ensaio explícita. Retirar o suporte antes de um pedido, voltar a ligar e testar também um conflito com o destino. | Confrontar SHA-256, eventos, metadados e destino. Suporte ausente ou conflito produz motivo verificável e preserva a entrada de quarentena. |
+| Atualização e reinício | Usar duas versões experimentais verificadas. Registar assinatura, hash, consentimento e versão antes e depois do reinício, com dados de teste conhecidos. | O serviço volta sozinho e os dados de teste ficam disponíveis. O estado indica a versão efetivamente instalada. Uma falha deixa causa verificável e preserva a versão ou o mecanismo de recuperação. |
+
+O CyberSafe publica resultados e razões estruturadas e mantém os motores, o serviço, a quarentena e a assinatura dos pacotes. O Nigor apresenta esses estados e encaminha os pedidos aprovados pelo utilizador. Os dois lados registam versão, duração e resultado por ensaio, com dados de laboratório e sem caminhos pessoais.

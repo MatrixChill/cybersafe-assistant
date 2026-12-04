@@ -185,7 +185,7 @@ enum class EngineState { Active, Degraded, Unavailable, Error, Unknown };
 enum class EngineReason {
   None, NotInstalled, NoDefinitions, ExecFailed, Starting, DefinitionsUnreadable,
   DefinitionsIncomplete, DefinitionsAgeUnknown, DefinitionsStale, LoadFailed,
-  Timeout, TerminationUnconfirmed
+  Timeout, TerminationUnconfirmed, MemoryBudget, UnsupportedVersion
 };
 enum class ProtectionStatus { Safe, Attention, Critical, Degraded, Unknown };
 enum class ScanStatus { Completed, Cancelled, Failed, Unknown };
@@ -269,6 +269,8 @@ inline EngineReason engineReason(const Json* j) {
   if (*s == "load-failed") return EngineReason::LoadFailed;
   if (*s == "timeout") return EngineReason::Timeout;
   if (*s == "termination-unconfirmed") return EngineReason::TerminationUnconfirmed;
+  if (*s == "memory-budget") return EngineReason::MemoryBudget;
+  if (*s == "unsupported-version") return EngineReason::UnsupportedVersion;
   return EngineReason::None;
 }
 inline std::optional<int64_t> count(const Json* j) {
@@ -599,6 +601,8 @@ inline const char* toText(EngineReason r) {
     case EngineReason::LoadFailed: return "Falha ao carregar as assinaturas";
     case EngineReason::Timeout: return "Tempo limite excedido";
     case EngineReason::TerminationUnconfirmed: return "Encerramento do motor por confirmar";
+    case EngineReason::MemoryBudget: return "Memória insuficiente para carregar o motor";
+    case EngineReason::UnsupportedVersion: return "Versão do motor sem suporte de segurança";
     default: return "";
   }
 }

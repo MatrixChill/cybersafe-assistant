@@ -12,7 +12,7 @@ const engineStates = new Set(["active", "degraded", "unavailable", "error"]);
 const engineReasons = new Set([
   "not-installed", "no-definitions", "exec-failed", "starting", "definitions-unreadable",
   "definitions-incomplete", "definitions-age-unknown", "definitions-stale", "load-failed",
-  "timeout", "termination-unconfirmed",
+  "timeout", "termination-unconfirmed", "memory-budget", "unsupported-version",
 ]);
 const protectionStates = new Set(["safe", "attention", "critical", "degraded"]);
 const scanStates = new Set(["completed", "cancelled", "failed"]);
@@ -136,6 +136,8 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
         nextCheckAt: epoch(clamavDefinitions.proximaVerificacaoAtMs),
         ...(clamavDatabase ? {
           source: known(clamavDatabase.source ?? undefined, databaseSources),
+          executableVersion: /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(clamavDatabase.executableVersion ?? "")
+            ? clamavDatabase.executableVersion : null,
           loadedVersion: /^\d{1,12}$/.test(clamavDatabase.loadedVersion ?? "") ? clamavDatabase.loadedVersion : null,
           daemonVersion: /^\d{1,12}$/.test(clamavDatabase.daemonVersion ?? "") ? clamavDatabase.daemonVersion : null,
           loadedAt: epoch(clamavDatabase.loadedAtMs),
