@@ -181,6 +181,23 @@ if (process.env.NODE_ENV !== "production" && process.env.CYBERSAFE_DEV_ISOLATION
   process.on("disconnect", closeOwnedService);
 }
 
+// POSIX: SIGTERM/SIGINT/SIGHUP chegam ao serviço diretamente quando o systemd
+// termina o grupo inteiro (fim de sessão, `systemctl stop`). Sem handler, o Node
+// terminava a meio de uma escrita. Fecha pelo caminho normal, com prazo, para
+// não segurar o encerramento da sessão.
+if (process.platform !== "win32") {
+  let signalShutdown: Promise<void> | undefined;
+  const onSignal = (signal: NodeJS.Signals) => {
+    if (signalShutdown) return;
+    logToFile("INFO", `Encerramento pedido por ${signal}`);
+    const deadline = new Promise<void>((resolve) => setTimeout(resolve, 2500).unref());
+    signalShutdown = Promise.race([service.shutdown().then(() => undefined), deadline])
+      .catch((error) => safeWrite("err", ["[Service] Encerramento por sinal falhou:", error]))
+      .finally(() => process.exit(0));
+  };
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) process.on(signal, onSignal);
+}
+
 async function main() {
   logToFile("INFO", "Service starting...");
   safeWrite("out", ["[Service] Starting init..."]);

@@ -443,6 +443,7 @@ function createWindow() {
   });
   // The window-test sandbox evaluates createWindow alone; the release helpers exist in the real process.
   const win = mainWindow;
+  rendererRecovery.reset();
   win.on("hide", () => { if (typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win); });
   win.on("show", () => { if (typeof cancelHiddenRelease === "function") cancelHiddenRelease(); });
   // A window created hidden never emits `hide` on startup.
@@ -457,12 +458,21 @@ function createWindow() {
       exitCode: details?.exitCode ?? null,
     });
     console.error("[Electron] Renderer terminou inesperadamente:", details?.reason);
-    if (isQuitting || !mainWindow || mainWindow.isDestroyed()) return;
-    try {
-      mainWindow.reload();
-    } catch (error) {
-      console.error("[Electron] Falha ao recarregar a janela após a queda do renderer:", error);
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const decision = rendererRecovery.decide(details?.reason, Date.now(), isQuitting);
+    if (decision.action === "give-up") {
+      if (decision.reason === "too-many-failures") logExitEvent("renderer-recovery-gave-up", { reason: details?.reason ?? "unknown" });
+      return;
     }
+    const target = mainWindow;
+    setTimeout(() => {
+      if (isQuitting || target.isDestroyed()) return;
+      try {
+        target.reload();
+      } catch (error) {
+        console.error("[Electron] Falha ao recarregar a janela após a queda do renderer:", error);
+      }
+    }, decision.delayMs).unref?.();
   });
   mainWindow.webContents.on("unresponsive", () => {
     logExitEvent("renderer-unresponsive");
@@ -471,6 +481,9 @@ function createWindow() {
 }
 
 import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { createRendererRecovery } from "./renderer-recovery.js";
+
+const rendererRecovery = createRendererRecovery();
 
 let isServiceRunning = false;
 let serviceProcess: ChildProcess | null = null;
@@ -2476,6 +2489,21 @@ if (!gotTheLock) {
     console.error("[Electron] Falha não tratada no arranque:", error);
     logExitEvent("boot-failure", { classification: classifyStartupError(error) });
   });
+}
+
+// Sinais POSIX (fim de sessão, `systemctl stop`, `kill`): sem isto o pedido só
+// chegava ao Chromium e a recuperação do renderer continuava ativa enquanto os
+// filhos morriam com o mesmo sinal. Marca a saída de imediato e usa o caminho
+// normal do `before-quit`.
+if (process.platform !== "win32") {
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) {
+    process.on(signal, () => {
+      if (isQuitting) return;
+      isQuitting = true;
+      logExitEvent("signal", { signal });
+      app.quit();
+    });
+  }
 }
 
 // Fecha apenas os filhos CyberSafe deste processo (nunca processos alheios).
