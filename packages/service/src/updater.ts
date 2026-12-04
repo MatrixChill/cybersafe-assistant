@@ -64,6 +64,10 @@ export function agendadorDefinicoesDeveArrancar(env: NodeJS.ProcessEnv = process
 
 // ── Configuration ────────────────────────────────────────────────────────────
 const UPDATE_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 horas
+/** Erro de `runFreshclam` quando a memória não chega para um FreshClam frio. */
+export const CLAMAV_MEMORY_DEFERRED = "CLAMAV_MEMORY_DEFERRED";
+/** Nova tentativa depois de um adiamento por memória (não é backoff de falha). */
+export const MEMORY_DEFERRAL_RETRY_MS = 15 * 60 * 1000;
 /** Limite do corpo do feed de hashes. O feed real é pequeno; isto fecha DoS de memória. */
 export const MAX_HASH_FEED_BYTES = 8 * 1024 * 1024;
 
@@ -682,7 +686,8 @@ export class DefinitionUpdater {
       } catch (err: any) {
         // ClamAV não é obrigatório — freshclam pode não estar instalado
         result.errors.push(`ClamAV: ${err.message}`);
-        this.registarFalha("clamav", err.message);
+        if (err?.code === CLAMAV_MEMORY_DEFERRED) this.registarAdiamentoPorMemoria("clamav", err.message);
+        else this.registarFalha("clamav", err.message);
         console.warn("[Updater] freshclam indisponível ou falhou:", err.message);
       }
     }
@@ -1251,7 +1256,10 @@ export class DefinitionUpdater {
   ): void {
     if (coldClamavMemoryRefusal()) {
       posse.release();
-      reject(new Error("Atualização de assinaturas ClamAV adiada por falta de memória disponível para o motor."));
+      reject(Object.assign(
+        new Error("Atualização de assinaturas ClamAV adiada por falta de memória disponível para o motor."),
+        { code: CLAMAV_MEMORY_DEFERRED },
+      ));
       return;
     }
     try {
@@ -1685,6 +1693,26 @@ export class DefinitionUpdater {
     fs.mkdirSync(path.dirname(this.metaPath), { recursive: true });
     fs.writeFileSync(this.metaPath, JSON.stringify({ ...meta, falhas }, null, 2), "utf-8");
     console.warn(`[Updater] Falha registada em ${componente} (tentativa ${count}): nova tentativa não antes de ${Math.round(espera / 60000)} min.`);
+  }
+
+  /**
+   * Um adiamento por falta de memória não é uma falha da fonte: o fornecedor
+   * não foi contactado e o limite pode subir no próximo arranque. Não conta
+   * tentativas nem aplica o backoff de horas; volta a tentar em pouco tempo.
+   */
+  private registarAdiamentoPorMemoria(componente: UpdateComponent, erro: string): void {
+    const meta = this.readUpdateMeta();
+    const anterior = meta.falhas?.[componente];
+    const agora = Date.now();
+    const falhas = { ...(meta.falhas ?? {}) };
+    falhas[componente] = {
+      count: anterior?.count ?? 0,
+      nextAllowedAtMs: agora + MEMORY_DEFERRAL_RETRY_MS,
+      lastError: erro.slice(0, 400),
+      lastAttemptAtMs: agora,
+    };
+    fs.mkdirSync(path.dirname(this.metaPath), { recursive: true });
+    fs.writeFileSync(this.metaPath, JSON.stringify({ ...meta, falhas }, null, 2), "utf-8");
   }
 
   /** Um sucesso limpa o histórico dessa fonte — o backoff é de FALHAS consecutivas. */
