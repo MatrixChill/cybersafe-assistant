@@ -1,4 +1,18 @@
-# Avisos de dependências (npm audit), 2026-12-03
+# Avisos de dependências (npm audit), 2026-12-03 a 2026-12-04
+
+## Atualização de 4 de dezembro
+
+| Dependência | Antes | Depois |
+|---|---:|---:|
+| `tsx` | 4.21.0 | 4.23.15 |
+| `esbuild` | 0.27.4 | 0.28.2 |
+| `brace-expansion` (ramo 1.x) | 1.1.12 | 1.1.22 |
+
+A auditoria do lockfile passou de 10 para 8 avisos, sete moderados e um alto. A consulta com `--omit=dev` passou de um aviso para zero. As versões atualizadas encaixam nos intervalos já declarados. [Notas do tsx](https://github.com/privatenumber/tsx/releases/tag/v4.23.15) · [Correção do esbuild](https://github.com/evanw/esbuild/releases/tag/v0.28.1).
+
+Restam avisos nas cadeias de build do electron-builder, node-gyp, glob e minimatch. As versões corrigidas do tar e do minimatch continuam fora dos intervalos que essas ferramentas declaram. A resolução automática do npm propõe descer o electron-builder para 25.1.0.
+
+## Registo de 3 de dezembro
 
 Ponto de partida: 40 avisos. Correções sem saltos de versão major: 24. Atualização do Electron para 45.6.1 e do better-sqlite3 para 13.2.0: 14. Remoção do Prisma: **10** (1 baixo, 7 moderados, 2 altos).
 
