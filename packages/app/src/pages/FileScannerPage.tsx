@@ -16,7 +16,7 @@ import { ScanHistoryPanel } from "../components/ScanHistoryPanel"
 import { UsbProtectionPanel } from "../components/UsbProtectionPanel"
 import {
   NO_DETECTIONS_NOTE,
-  SCAN_ACTION_CARDS,
+  scanActionCards,
   SCAN_CANCEL_REQUESTED_NOTE,
   SCAN_HYDRATING_DETAIL,
   SCAN_HYDRATING_TITLE,
@@ -234,6 +234,7 @@ export function PerFileEngineCard({ estado, onAnalisar, scanAtivo }: PerFileEngi
 }
 
 interface FileScannerPageProps {
+  linuxDesktop?: boolean
   /** Current service snapshot; never evidence of participation in a scan. */
   engineHealth?: EngineHealth;
   serviceConnected?: boolean | null;
@@ -493,7 +494,8 @@ export function ScanProgressBar({ bar: reading, label }: { bar: { percent: numbe
   )
 }
 
-export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThreats, engineHealth, serviceConnected }: FileScannerPageProps) {
+export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThreats, engineHealth, serviceConnected, linuxDesktop = false }: FileScannerPageProps) {
+  const actionCards = scanActionCards(linuxDesktop)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState("")
   /**
@@ -864,7 +866,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
       // quick/full continuam a ser ordens explícitas do utilizador: sem alvo
       // pessoal escolhido por um diálogo, mantêm o contrato anterior.
       const kind: ScanIntentKind = pendingScan.type === "full" ? "full" : "quick"
-      const card = SCAN_ACTION_CARDS.find(c => c.kind === kind)!
+      const card = actionCards.find(c => c.kind === kind)!
       launchScan(kind, undefined, `${card.title} iniciada`, kind)
     }
   }, [folderGate, pendingScan, launchScan, onScanConsumed])
@@ -1563,7 +1565,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               cartões são AÇÕES que arrancam análise, não um seletor de modo, por
               isso não levam `.radio-dot` nem `aria-pressed`. */}
           <div className="scan-options grid grid-cols-1 md:grid-cols-2 gap-4">
-            {SCAN_ACTION_CARDS.map((card) => {
+            {actionCards.map((card) => {
               const Icon = ACTION_ICON[card.kind]
               const onClick = card.kind === "quick"
                 ? handleQuickScan

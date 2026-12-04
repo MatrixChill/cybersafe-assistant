@@ -129,7 +129,7 @@ function ClamavDefinitionsSection() {
   );
 }
 
-export default function SettingsPage() {
+export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: boolean } = {}) {
   // Metadata do aviso local: o `sub` do token já emitido. Não é uma sessão
   // nova nem uma autorização — o DELETE continua a ser validado pelo servidor.
   const contaId = contaDoTokenDeSessao(tokenDeSessao());
@@ -156,7 +156,7 @@ export default function SettingsPage() {
   const [consentimentoVersao, setConsentimentoVersao] = useState(0);
 
   useEffect(() => {
-    if (window.electronAPI?.getAutoStart) {
+    if (!linuxDesktop && window.electronAPI?.getAutoStart) {
       window.electronAPI.getAutoStart().then((config) => {
         setAutoStart(config?.enabled ?? false);
         setStartMinimized(config?.startMinimized ?? false);
@@ -167,7 +167,7 @@ export default function SettingsPage() {
         setNotificationsEnabled(config?.enabled ?? true);
       }).catch(() => {});
     }
-  }, []);
+  }, [linuxDesktop]);
 
   async function refreshAutoStart() {
     const actual = await window.electronAPI?.getAutoStart?.();
@@ -362,12 +362,14 @@ export default function SettingsPage() {
             <Power className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h2 className="font-mono font-semibold text-foreground">Iniciar com o Windows</h2>
-            <p className="text-xs text-muted-foreground">O CyberSafe inicia automaticamente quando o computador arranca</p>
+            <h2 className="font-mono font-semibold text-foreground">{linuxDesktop ? "Arranque na sessão Linux" : "Iniciar com o Windows"}</h2>
+            <p className="text-xs text-muted-foreground">{linuxDesktop
+              ? "Os serviços e aplicações de arranque são geridos na sessão Linux."
+              : "O CyberSafe inicia automaticamente quando o computador arranca"}</p>
           </div>
         </div>
 
-        <div className="space-y-4">
+        {!linuxDesktop && <><div className="space-y-4">
           <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border border-border">
             <div>
               <p className="text-sm font-mono text-foreground">Iniciar automaticamente</p>
@@ -411,7 +413,7 @@ export default function SettingsPage() {
 
         <p className="text-xs text-muted-foreground mt-4 font-mono">
           Requer que o CyberSafe esteja instalado no sistema. O registo no Windows é feito de forma segura.
-        </p>
+        </p></>}
       </section>
       <section className="surface-elevated cyber-border rounded-xl p-6">
         <div className="flex items-center gap-3 mb-6">
@@ -420,14 +422,14 @@ export default function SettingsPage() {
           </div>
           <div>
             <h2 className="font-mono font-semibold text-foreground">Notificações</h2>
-            <p className="text-xs text-muted-foreground">Notificações do Windows para alertas de segurança importantes</p>
+            <p className="text-xs text-muted-foreground">Notificações nativas para alertas de segurança importantes</p>
           </div>
         </div>
 
         <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/50 border border-border">
           <div>
             <p className="text-sm font-mono text-foreground">Notificações do sistema</p>
-            <p className="text-xs text-muted-foreground mt-0.5">Avisos do Windows para ameaças detetadas e processos bloqueados</p>
+            <p className="text-xs text-muted-foreground mt-0.5">Avisos para deteções e outros eventos de segurança</p>
           </div>
           <button
             onClick={() => toggleNotifications(!notificationsEnabled)}
@@ -957,7 +959,7 @@ export default function SettingsPage() {
       <div id="settings-atualizacoes" role="region" aria-labelledby="settings-atualizacoes-title" tabIndex={-1} className="space-y-4 scroll-mt-32">
         <h2 id="settings-atualizacoes-title" className="font-mono text-lg font-semibold text-foreground">Atualizações</h2>
       {/* Linux: canal próprio (pacote Arch); Windows mantém o updater existente. */}
-      {typeof window !== "undefined" && window.electronAPI?.linuxUpdate ? <LinuxUpdatesSection /> : <UpdatesSection />}
+      {linuxDesktop ? <LinuxUpdatesSection /> : <UpdatesSection />}
       </div>
 
       <ReputationSection />
