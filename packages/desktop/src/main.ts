@@ -443,6 +443,7 @@ function createWindow() {
   });
   // The window-test sandbox evaluates createWindow alone; the release helpers exist in the real process.
   const win = mainWindow;
+  if (typeof rendererRecovery !== "undefined") rendererRecovery.reset();
   win.on("hide", () => { if (typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win); });
   win.on("show", () => { if (typeof cancelHiddenRelease === "function") cancelHiddenRelease(); });
   // A window created hidden never emits `hide` on startup.
@@ -457,12 +458,23 @@ function createWindow() {
       exitCode: details?.exitCode ?? null,
     });
     console.error("[Electron] Renderer terminou inesperadamente:", details?.reason);
-    if (isQuitting || !mainWindow || mainWindow.isDestroyed()) return;
-    try {
-      mainWindow.reload();
-    } catch (error) {
-      console.error("[Electron] Falha ao recarregar a janela após a queda do renderer:", error);
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    const decision = typeof rendererRecovery !== "undefined"
+      ? rendererRecovery.decide(details?.reason, Date.now(), isQuitting)
+      : (isQuitting ? { action: "give-up" as const, reason: "quitting" as const } : { action: "reload" as const, delayMs: 250 });
+    if (decision.action === "give-up") {
+      if (decision.reason === "too-many-failures") logExitEvent("renderer-recovery-gave-up", { reason: details?.reason ?? "unknown" });
+      return;
     }
+    const target = mainWindow;
+    setTimeout(() => {
+      if (isQuitting || target.isDestroyed()) return;
+      try {
+        target.reload();
+      } catch (error) {
+        console.error("[Electron] Falha ao recarregar a janela após a queda do renderer:", error);
+      }
+    }, decision.delayMs).unref?.();
   });
   mainWindow.webContents.on("unresponsive", () => {
     logExitEvent("renderer-unresponsive");
@@ -471,6 +483,9 @@ function createWindow() {
 }
 
 import { execFile, spawn, type ChildProcess } from "node:child_process";
+import { createRendererRecovery } from "./renderer-recovery.js";
+
+const rendererRecovery = createRendererRecovery();
 
 let isServiceRunning = false;
 let serviceProcess: ChildProcess | null = null;
@@ -2478,9 +2493,35 @@ if (!gotTheLock) {
   });
 }
 
+// Sinais POSIX (fim de sessão, `systemctl stop`, `kill`): sem isto o pedido só
+// chegava ao Chromium e a recuperação do renderer continuava ativa enquanto os
+// filhos morriam com o mesmo sinal. Marca a saída de imediato e usa o caminho
+// normal do `before-quit`.
+// Quando a sessão termina, o zygote e o processo GPU recebem o mesmo sinal. O
+// Chromium tenta relançar a GPU, falha e aborta com "GPU process isn't usable"
+// (SIGTRAP). Só durante o encerramento desligamos esse limite: em uso normal o
+// limite continua a permitir o recurso ao modo por software.
+function relaxGpuCrashLimitForShutdown() {
+  if (process.platform !== "linux") return;
+  try { app.commandLine.appendSwitch("disable-gpu-process-crash-limit"); } catch { /* best effort */ }
+}
+
+if (process.platform !== "win32") {
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"] as const) {
+    process.on(signal, () => {
+      relaxGpuCrashLimitForShutdown();
+      if (isQuitting) return;
+      isQuitting = true;
+      logExitEvent("signal", { signal });
+      app.quit();
+    });
+  }
+}
+
 // Fecha apenas os filhos CyberSafe deste processo (nunca processos alheios).
 let quitCleanupStarted = false;
 app.on("before-quit", (event) => {
+  if (typeof relaxGpuCrashLimitForShutdown === "function") relaxGpuCrashLimitForShutdown();
   isQuitting = true;
   logExitEvent("before-quit", {
     service: Boolean(serviceProcess && serviceProcess.pid),

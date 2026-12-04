@@ -9,7 +9,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Próxima ação exata
 
-Para retomar, consultar a secção «2026-12-04 — RC4 publicada e instalada» no fim deste ficheiro. A secção «RC3 e ensaios prolongados» fica como histórico. As tabelas iniciais e os bloqueios originais ficam como histórico da auditoria de 3 de dezembro.
+Para retomar, consultar a secção «2026-12-04 (tarde) — preparação da 0.2.5 estável» no fim deste ficheiro. A secção «RC3 e ensaios prolongados» fica como histórico. As tabelas iniciais e os bloqueios originais ficam como histórico da auditoria de 3 de dezembro.
 
 ## Otimização (ordem 1–8)
 
@@ -194,3 +194,29 @@ Linux (laboratório CyberSafeArchLab, utilizador `csbuild`, receitas de ensaio N
   7. Preparar a 0.2.5 estável.
 
   O VirusTotal continua dependente de uma chave nova; não usar a que foi exposta.
+
+### 2026-12-04 (tarde) — preparação da 0.2.5 estável
+
+Política: não se publica nova candidata para uma correção isolada. As melhorias juntam-se numa candidata, salvo correção urgente de segurança.
+
+- **Versão instalada no PC.** `0.2.5-rc.4`, por utilizador, com 5 processos ativos. A atualização autorizada está concluída.
+- **TRAP no SIGTERM (Linux). Validado em execução.**
+  - *Causa.* O `systemctl stop` e o fim de sessão enviam SIGTERM a todo o cgroup. Foi isolada por eliminação, processo a processo e depois aos pares, no laboratório Nigor RC4. Nenhum filho sozinho derruba o principal. O par zygote + GPU derruba-o 47 ms depois: o Chromium não consegue relançar a GPU e aborta de propósito (SIGTRAP).
+  - *Defeito secundário.* A recarga da janela em `render-process-gone` não tinha limite. Com o zygote morto, entrava num ciclo de `launch-failed`.
+  - *Correções* (`10ac6ae`, `f8400bb`):
+    - política `renderer-recovery.ts`: atraso crescente e no máximo 3 recargas por minuto;
+    - em Linux, `disable-gpu-process-crash-limit` só a partir do `before-quit` ou de um sinal (em uso normal, o recurso ao modo por software não muda);
+    - o serviço trata SIGTERM, SIGINT e SIGHUP em POSIX com `shutdown()` e um prazo de 2,5 s.
+  - *Prova.* Pacote de laboratório `0.2.5rc4.sig2-8`. Três `systemctl stop` e um SIGTERM direto ao processo principal terminaram `success`, com a base SQLite `integrity_check ok` e 0 processos restantes no cgroup. Antes, os três cenários davam `status=5/TRAP`. O switch passado na linha de comandos tinha sido confirmado antes como causa (A/B: base TRAP, switch OK, base TRAP).
+  - *Testes.* 6 novos testes. Desktop: 781 aprovados, 0 falhas, 3 ignorados. Serviço: 1029 + 12, 0 falhas.
+  - *Notas.* O registo `signal` do handler Node não aparece no `exit.log`: o Chromium trata o SIGTERM primeiro e chama o `before-quit`, que agora cobre o caso. Os 2 testes desktop e os 7 de serviço que falharam num worktree novo deviam-se à falta de `native-engine/build/Release`. Com o motor compilado, passaram.
+- **Comparação RC2 vs RC4 no Windows. Preparada, mas não executada.**
+  - *Banco de ensaio.* `auditoria-global-20261203/ab-rc2-rc4/` (`ab-run.mjs` e `sample.ps1`). Cada versão corre a partir do payload extraído do seu Setup (RC2: 439 ficheiros; RC4: 443 ficheiros, `app.asar` `918d0ca2…`, igual ao publicado). Usa `USERPROFILE` e `--user-data-dir` isolados, as mesmas bases ClamAV, YARA e HashDB copiadas do perfil, e o mesmo corpus de 150 DLL do sistema.
+  - *Fases.* Arranque até à janela; interface aberta (12 × 5 s); 3 análises com amostragem; janela escondida aos 30 s e aos 11 min; saída por `Browser.close`, com tempo e processos restantes.
+  - *Bloqueio.* O pipe e a porta 4000 são partilhados, por isso a RC4 instalada tem de sair primeiro pela tray. O ecrã do PC estava bloqueado e a saída pela tray não foi possível. Não se termina a app à força.
+- **Próxima ação exata.**
+  1. Com o PC desbloqueado: sair pela tray, correr `node ab-run.mjs rc2` e depois `node ab-run.mjs rc4`, e reabrir a RC4 instalada.
+  2. Ensaios Nigor prolongados (30–120 min) a 1, 1,5, 2 e 4 GiB, com análises, atualização de assinaturas e validação do PR #13.
+  3. Prevenção e Wine no laboratório isolado.
+  4. Pacotes NigorOS com o ClamAV 1.5.5 e o relatório para o Higor.
+  5. Auditoria das funcionalidades e candidata única da 0.2.5 com freeze reprodutível (`/Brepro` antes do digest).
