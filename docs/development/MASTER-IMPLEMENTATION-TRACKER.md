@@ -1,7 +1,7 @@
 # Master implementation tracker
 
 Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
-O PR #9 está integrado na `main`. A atualização do laboratório e do empacotamento está em `codex/rc3-lab-followup`. A versão estável publicada é `v0.2.4`.
+A `main` inclui o PR #15. A RC4 pública do Windows é a pré-release `v0.2.5-rc.4`; a versão estável publicada continua `v0.2.4`.
 
 Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
 Validado em execução · Bloqueado · Não aplicável · Concluído.
@@ -9,7 +9,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Próxima ação exata
 
-Para retomar, consultar a secção «2026-12-04 (tarde) — preparação da 0.2.5 estável» no fim deste ficheiro. A secção «RC3 e ensaios prolongados» fica como histórico. As tabelas iniciais e os bloqueios originais ficam como histórico da auditoria de 3 de dezembro.
+Para retomar, consultar as secções finais de 4 de dezembro e o [handoff](../../HANDOFF-CHATGPT.md). As tabelas iniciais e as secções anteriores conservam o estado de cada auditoria.
 
 ## Otimização (ordem 1–8)
 
@@ -220,3 +220,12 @@ Política: não se publica nova candidata para uma correção isolada. As melhor
   3. Prevenção e Wine no laboratório isolado.
   4. Pacotes NigorOS com o ClamAV 1.5.5 e o relatório para o Higor.
   5. Auditoria das funcionalidades e candidata única da 0.2.5 com freeze reprodutível (`/Brepro` antes do digest).
+
+### 2026-12-04 — PR #15 na main e série Nigor de 30 minutos
+
+- **Base de distribuição.** `main` em `3bc33ddf8905dfd5a269ce2d7964db31407b495c`, merge do [PR #15](https://github.com/MatrixChill/cybersafe-assistant/pull/15), com [CI Windows e Linux aprovada](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47345448307). A RC4 pública aponta para `35feeb5`. Os PRs #12 a #15 entraram depois desse commit. Uma nova distribuição tem de congelar uma descendente da `main` que inclua essas correções.
+- **Série Nigor `0.2.5rc4.sig2-8`.** ClamAV 1.5.5, base `daily` 28201, sem swap na unidade. Cada execução durou cerca de 1 800 s e completou seis análises de 24 ficheiros. A 1 GiB, `memory-budget`, 144/144 inconclusivos e pico de 462 MiB. A 1,5, 2 e 4 GiB, zero inconclusivos por teto e picos respetivos de 1 502, 1 505 e 1 560 MiB. Nenhuma unidade registou OOM e o encerramento terminou normalmente.
+- **Âmbito da série.** O tempo real estava desativado pelo perfil do laboratório. O registo `mainInUnit` confirma que o processo principal saiu do grupo em todos os tetos quase logo após a primeira amostra. Os picos descrevem a unidade medida. Para medir a aplicação toda, repetir com bus privado, validar todos os PIDs e ativar o tempo real expressamente no perfil descartável. O cenário de 1 GiB tem cobertura ClamAV limitada e os tetos não estabelecem requisitos mínimos do computador.
+- **Windows instalado.** A intenção do serviço está em `disabled` desde 13 de novembro de 2026, acompanhada por um evento `protection.changed`. A cópia fria feita antes da RC4 tem o mesmo SHA-256 do ficheiro atual. A atualização preservou esta preferência, que o serviço mapeia para `off_manual`. A RC4 saiu normalmente. O novo backup confirmou 922 ficheiros e SQLite 11/11. A RC2 extraída do Setup oficial arrancou num perfil descartável e confirmou o listener da sua API. A comparação mantém as interações com o antivírus manuais.
+- **ClamAV residente.** A prova de disponibilidade analisa um ficheiro benigno pelo daemon quando este confirma o diretório e a versão das assinaturas selecionadas. O scanner usa a mesma vaga, o mesmo cancelamento e a mesma lease da base. A comparação real com ClamAV 1.5.5 e a base 28201 confirmou `clamscan` 1 → 0, 6 383 → 24 ms e pico da unidade 1 941,7 → 988,8 MiB. Uma execução por variante, teto 4 GiB, sem OOM. A unidade inclui o daemon. [Gestão da memória de clamd e FreshClam](https://docs.clamav.net/manual/Installing/Docker.html).
+- **1 GiB com tempo real ativo.** Cgroup de laboratório com rede e D-Bus privados, processo principal contido durante 600,8 s e pico de 438,6 MiB, sem OOM. Os 72 ficheiros das três análises manuais ficaram inconclusivos devido à indisponibilidade do ClamAV. O limite da unidade não representa um requisito de RAM do computador.
