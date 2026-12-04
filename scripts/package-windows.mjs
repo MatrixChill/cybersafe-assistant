@@ -544,6 +544,31 @@ export function candidateOutput(shellDir, id) {
   return {output: path.join(shellDir, "release", `candidate-${id}`), artifactName: '${productName}-${version}-candidate-' + id + '-setup.${ext}'};
 }
 
+/** Bind payload verification to this build's manifest and reject an unchanged output. */
+export function verifyCurrentSetupPath(directory, manifest) {
+  const { artifactName, productName } = manifest.build;
+  const values = { productName, version: manifest.version, ext: "exe" };
+  const filename = artifactName.replace(/\$\{(productName|version|ext)\}/g, (_token, key) => values[key]);
+  if (filename !== path.win32.basename(filename) || filename.includes("${") || !filename.endsWith(".exe")) {
+    throw new Error("Invalid NSIS artifact name for launcher verification");
+  }
+  const setup = path.join(directory, filename);
+  function stat() {
+    const result = fs.lstatSync(setup, { bigint: true, throwIfNoEntry: false });
+    if (result && !result.isFile()) throw new Error("NSIS output is not a regular file");
+    return result;
+  }
+  const before = stat();
+  return () => {
+    const after = stat();
+    if (!after || after.size === 0n) throw new Error("NSIS did not write the expected Setup");
+    if (before && ["ino", "size", "mtimeNs", "ctimeNs"].every((field) => before[field] === after[field])) {
+      throw new Error("NSIS did not change the expected Setup");
+    }
+    return setup;
+  };
+}
+
 export function buildAppManifest({ desktopManifest, tarballs, electronVersion, scanEngine, outDir: outputDir, desktopDir: shellDir, clamavDir = vendorClamavDir, clamavSeedDir: seedDir = null, licensesFrom = licensesDir, candidateId, productVersion }) {
   // A versão do produto vem de `product-version.json` (fonte única), não do
   // `package.json` do desktop: é este campo que o electron-builder usa para o
@@ -1711,6 +1736,7 @@ function runPipeline() {
   // nem re-pin automático: o único caminho é um manifesto novo aprovado.
   let approvedLauncher = null;
   let appDir = null;
+  let verifiedSetup = null;
   runFreezeGatedPipeline({
     stages: {
       workspaces: () => {
@@ -1723,13 +1749,13 @@ function runPipeline() {
       },
       builder: () => {
         for (const moved of archiveStaleFailureMarkers(outDir)) console.log(`[package]      marcador antigo arquivado: ${moved}`);
+        const confirmSetup = dirOnly ? null : verifyCurrentSetupPath(outDir, JSON.parse(fs.readFileSync(path.join(appDir, "package.json"), "utf8")));
         stageBuilder(appDir);
         try {
           assertExtractedLauncher(approvedLauncher, fs.readFileSync(path.join(outDir, "win-unpacked", "resources", "cybersafe-update-launcher.exe")));
-          if (!dirOnly) {
-            const setups = fs.readdirSync(outDir).filter((entry) => entry.endsWith(".exe") && /setup/i.test(entry));
-            if (setups.length !== 1) throw new Error("Expected exactly one Setup for launcher payload verification");
-            verifySetupLauncher(path.join(outDir, setups[0]), approvedLauncher);
+          if (confirmSetup) {
+            verifiedSetup = confirmSetup();
+            verifySetupLauncher(verifiedSetup, approvedLauncher);
           }
           assertExtractedLauncher(approvedLauncher, fs.readFileSync(launcherPath));
         } catch (error) {
@@ -1737,7 +1763,7 @@ function runPipeline() {
           throw error;
         }
       },
-      promote: () => stagePromote({ stagingRoot }),
+      promote: () => stagePromote({ stagingRoot, verifiedSetup }),
     },
     onGateFail: (phase, freeze) => {
       logFreezeFailure(phase, freeze);
@@ -1951,7 +1977,7 @@ function stageBuilder(appDir) {
 }
 
 /** Declaração final da candidata (só corre com os três gates verdes). */
-function stagePromote({ stagingRoot }) {
+function stagePromote({ stagingRoot, verifiedSetup }) {
   const winUnpacked = path.join(outDir, "win-unpacked");
   const asar = path.join(winUnpacked, "resources", "app.asar");
   const unpacked = path.join(winUnpacked, "resources", "app.asar.unpacked");
@@ -1968,10 +1994,7 @@ function stagePromote({ stagingRoot }) {
     const stats = fs.statSync(file);
     log(`     ${stats.isDirectory() ? "dir " : "file"} ${(stats.size / 1024 / 1024).toFixed(1)} MB  ${file}`);
   }
-  const setup = fs.existsSync(outDir)
-    ? fs.readdirSync(outDir).find((entry) => entry.endsWith(".exe") && /setup/i.test(entry))
-    : null;
-  if (setup) log(`     instalador: ${path.join(outDir, setup)}`);
+  if (verifiedSetup) log(`     instalador: ${verifiedSetup}`);
   log(keepStaging ? `     staging mantido (--keep): ${stagingRoot}` : `     staging removido no fim desta execução (usa --keep para o inspecionar): ${stagingRoot}`);
 }
 
