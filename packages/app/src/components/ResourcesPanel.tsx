@@ -61,7 +61,7 @@ export default function ResourcesPanel({ processes = [] }: { processes?: Process
       <p className="row-meta">
         Este computador: {state.machine.totalRamGb.toString().replace(".", ",")} GB de RAM, {state.machine.logicalCpus} processadores lógicos
         {state.machine.processMemoryLimitGiB !== undefined &&
-          <>. Limite de memória do CyberSafe nesta sessão: {state.machine.processMemoryLimitGiB.toString().replace(".", ",")} GiB</>}
+          <>. Limite de memória do processo principal: {state.machine.processMemoryLimitGiB.toString().replace(".", ",")} GiB</>}
         {state.machine.weak ? ". Os perfis Automático e Ultra Lite reduzem o trabalho em segundo plano." : "."}
       </p>
       <div className="flex flex-wrap items-center gap-2">

@@ -16,6 +16,10 @@ export function hiddenReleaseDelayMs(level: ResourceControllerState["level"] | n
   return HIDDEN_RELEASE_MS[level ?? "normal"] ?? HIDDEN_RELEASE_MS.normal;
 }
 
+export function hiddenReleaseRemainingMs(level: ResourceControllerState["level"], elapsedMs: number): number {
+  return Math.max(0, hiddenReleaseDelayMs(level) - elapsedMs);
+}
+
 /** Release only a hidden, idle window: never while quitting or while a modal waits for an answer. */
 export function shouldReleaseHiddenWindow(s: { visible: boolean; quitting: boolean; awaitingRenderer: boolean }): boolean {
   return !s.visible && !s.quitting && !s.awaitingRenderer;
