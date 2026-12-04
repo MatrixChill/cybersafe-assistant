@@ -36,7 +36,7 @@ test("main: recarga passa pela política, com atraso, e sinais POSIX marcam a sa
 test("main: limite de falhas da GPU só é relaxado no encerramento Linux", () => {
   const src = readFileSync(new URL("../src/main.ts", import.meta.url), "utf8");
   assert.match(src, /function relaxGpuCrashLimitForShutdown\(\) \{\s*if \(process\.platform !== "linux"\) return;/);
-  assert.match(src, /app\.on\("before-quit", \(event\) => \{\s*relaxGpuCrashLimitForShutdown\(\);/);
+  assert.match(src, /app\.on\("before-quit", \(event\) => \{\s*if \(typeof relaxGpuCrashLimitForShutdown === "function"\) relaxGpuCrashLimitForShutdown\(\);/);
   const chamadas = src.match(/appendSwitch\("disable-gpu-process-crash-limit"\)/g) ?? [];
   assert.equal(chamadas.length, 1, "só dentro da função de encerramento, nunca no arranque");
 });

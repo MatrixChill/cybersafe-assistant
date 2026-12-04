@@ -2521,7 +2521,7 @@ if (process.platform !== "win32") {
 // Fecha apenas os filhos CyberSafe deste processo (nunca processos alheios).
 let quitCleanupStarted = false;
 app.on("before-quit", (event) => {
-  relaxGpuCrashLimitForShutdown();
+  if (typeof relaxGpuCrashLimitForShutdown === "function") relaxGpuCrashLimitForShutdown();
   isQuitting = true;
   logExitEvent("before-quit", {
     service: Boolean(serviceProcess && serviceProcess.pid),
