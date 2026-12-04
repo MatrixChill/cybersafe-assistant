@@ -39,8 +39,8 @@ const OUT = "C:\\out\\clamav";
 const target = (entry) => safeExtractTarget(OUT, entry);
 
 describe("especificação fixada do pacote oficial", () => {
-  it("fixa 1.5.4 (nunca 1.5.2) e digests em forma", () => {
-    assert.equal(SPEC.package.version, "1.5.4");
+  it("fixa a release de segurança 1.5.5 e digests em forma", () => {
+    assert.equal(SPEC.package.version, "1.5.5");
     assert.equal(SPEC.package.platform, "win-x64");
     assert.equal(SPEC.archive.name, `clamav-${SPEC.package.version}.win.x64.zip`);
     assert.match(SPEC.archive.sha256, /^[0-9a-f]{64}$/);

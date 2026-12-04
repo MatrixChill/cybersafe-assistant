@@ -69,46 +69,46 @@ const AdmZip = require("adm-zip");
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const vendorDir = path.join(root, "vendor", "clamav");
 
-// ── Especificação fixada (metadados oficiais, 2026-10-13) ────────────────────
+// ── Especificação fixada (metadados oficiais, 2026-12-04) ────────────────────
 export const SPEC = {
   package: {
     name: "ClamAV",
-    /** Fixado em 1.5.4 (autorizado). 1.5.2 nunca: afectado por CVEs de 1.5.3/1.5.4. */
-    version: "1.5.4",
+    /** Atualização de segurança de 18-11-2026 da série 1.5. */
+    version: "1.5.5",
     platform: "win-x64",
     /** GPL-2.0-only; `COPYING.txt` viaja no bundle. */
     license: "GPL-2.0-only",
     licenseFile: "COPYING.txt",
   },
   archive: {
-    name: "clamav-1.5.4.win.x64.zip",
-    url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.4/clamav-1.5.4.win.x64.zip",
-    bytes: 225_774_978,
-    sha256: "0d9e0228b2674137ea1a2853566c98a0278ad52ab2582c3d6dbd75373848c395",
+    name: "clamav-1.5.5.win.x64.zip",
+    url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.5/clamav-1.5.5.win.x64.zip",
+    bytes: 225_800_047,
+    sha256: "90169f5e551010bfbd0208b50d9b2fa8988ef396cccbd46b0cc8cae03e22a4a4",
   },
   signature: {
-    name: "clamav-1.5.4.win.x64.zip.sig",
-    url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.4/clamav-1.5.4.win.x64.zip.sig",
+    name: "clamav-1.5.5.win.x64.zip.sig",
+    url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.5/clamav-1.5.5.win.x64.zip.sig",
     bytes: 801,
-    sha256: "42189dd43040cd5fe4ba71a963f8d7a402b6cd2284099b653f42ca73f4055f50",
+    sha256: "c416e8cc1f6587537d49dbc4151446731a02cacfdf5957d9e119b0f00fbc43fa",
   },
   /**
    * Fonte correspondente (GPLv2 §3) — EMPACOTADA no bundle, com assinatura.
    * sha256/bytes/digest do `.sig` confirmados por METADATA OFICIAL da release
    * (asset `digest` da API de releases do `github.com/Cisco-Talos/clamav`,
-   * 2026-10-13): o tar.gz medido bate certo com o que a release publica.
+   * 2026-12-04).
    */
   source: {
-    name: "clamav-1.5.4.tar.gz",
-    url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.4/clamav-1.5.4.tar.gz",
-    bytes: 63_702_396,
-    sha256: "1af1117a228f1b5bc7fa91a0dabc37848a99e7d25188e9be8043332ce721dfd3",
+    name: "clamav-1.5.5.tar.gz",
+    url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.5/clamav-1.5.5.tar.gz",
+    bytes: 63_759_806,
+    sha256: "90284644e5568732c15fc4f4312fd0f09ac14c14e5b29fba3909d4da4e281b1e",
     /** Assinatura Talos da fonte — mesmo gate do ZIP, não "confiar no HTTPS". */
     sig: {
-      name: "clamav-1.5.4.tar.gz.sig",
-      url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.4/clamav-1.5.4.tar.gz.sig",
+      name: "clamav-1.5.5.tar.gz.sig",
+      url: "https://github.com/Cisco-Talos/clamav/releases/download/clamav-1.5.5/clamav-1.5.5.tar.gz.sig",
       bytes: 801,
-      sha256: "8acf5816c3c9dc8b02a2e11f93d90d37b25845a0481e16873454df4a30a375c0",
+      sha256: "78d28ab2a2ea5b1b8fd51dd0eecaa9a6334e88fbc8bc24e43132a0a8884791e2",
     },
     /** Directório, dentro do bundle, onde a fonte (e a sua assinatura) vão. */
     dir: "source",
