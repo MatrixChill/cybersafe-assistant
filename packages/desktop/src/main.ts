@@ -75,7 +75,8 @@ import { changeOptimizationPreference, optimizationPreference } from "./optimiza
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
 import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
-import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
+import { hiddenReleaseDelayMs, shouldReleaseHiddenWindow } from "./window-release.js";
+import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, memoryBudget, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
 import { appendActionHistory, actionRecord, executeTempCleanup, planTempCleanup, publicPlan, readActionHistory, type InternalPlan } from "./temp-cleanup.js";
@@ -408,8 +409,9 @@ function createWindow() {
   );
 
   initialWindowPresentation?.dispose();
+  const startsHidden = launchHidden && !pendingForegroundRequest;
   initialWindowPresentation = installInitialWindowReveal(mainWindow, {
-    hidden: launchHidden && !pendingForegroundRequest,
+    hidden: startsHidden,
     isQuitting: () => isQuitting,
   });
   pendingForegroundRequest = false;
@@ -439,6 +441,12 @@ function createWindow() {
       mainWindow?.hide();
     }
   });
+  // The window-test sandbox evaluates createWindow alone; the release helpers exist in the real process.
+  const win = mainWindow;
+  win.on("hide", () => { if (typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win); });
+  win.on("show", () => { if (typeof cancelHiddenRelease === "function") cancelHiddenRelease(); });
+  // A window created hidden never emits `hide` on startup.
+  if (startsHidden && typeof scheduleHiddenRelease === "function") scheduleHiddenRelease(win);
 
   // Um renderer morto deixava uma página em branco que nunca mais se pintava:
   // a janela ficava "branca" de forma permanente, sem forma de a recuperar.
@@ -1237,6 +1245,28 @@ function prepareMainWindow(): BrowserWindow | null {
   return win;
 }
 
+let hiddenReleaseTimer: ReturnType<typeof setTimeout> | null = null;
+function cancelHiddenRelease(): void {
+  if (hiddenReleaseTimer) clearTimeout(hiddenReleaseTimer);
+  hiddenReleaseTimer = null;
+}
+/** A hidden window keeps its renderer and GPU surfaces; after a while it is destroyed and recreated on demand. */
+function scheduleHiddenRelease(win: BrowserWindow): void {
+  cancelHiddenRelease();
+  const delayMs = hiddenReleaseDelayMs(controllerState?.level);
+  hiddenReleaseTimer = setTimeout(() => {
+    hiddenReleaseTimer = null;
+    if (win.isDestroyed() || mainWindow !== win) return;
+    if (!shouldReleaseHiddenWindow({ visible: win.isVisible(), quitting: isQuitting, awaitingRenderer: exitConfirmResolve !== null })) return;
+    logExitEvent("window-released", { delayMs, level: controllerState?.level ?? null });
+    initialWindowPresentation?.dispose();
+    initialWindowPresentation = null;
+    mainWindow = null;
+    win.destroy();
+  }, delayMs);
+  hiddenReleaseTimer.unref?.();
+}
+
 /** Traz a janela para a frente (restaura se minimizada, mostra se escondida). */
 function revealMainWindow(win: BrowserWindow | null): void {
   if (!win || win.isDestroyed()) return;
@@ -1575,12 +1605,16 @@ function controllerTick(): ResourceControllerState {
   const cpuPercent = cpuPercentBetween(lastCpus, cpus);
   lastCpus = cpus;
   const total = os.totalmem();
-  const availableRamFraction = total > 0 ? os.freemem() / total : 1;
+  // On Linux the desktop and its bundled children can have far less memory than the host.
+  const limit = process.platform === "linux" ? process.constrainedMemory?.() : undefined;
+  const available = limit && limit < total ? process.availableMemory?.() : undefined;
+  const budget = memoryBudget(total, os.freemem(), limit, available);
+  const availableRamFraction = budget.availableFraction;
   let onBattery: boolean | null = null;
   try { onBattery = powerMonitor.isOnBatteryPower(); } catch { /* unknown */ }
   controllerMemory = updatePressure(controllerMemory, { cpuPercent, availableRamFraction, onBattery });
   const totalRamGb = Math.round((total / 1024 ** 3) * 10) / 10;
-  const weak = isWeakMachine(totalRamGb, cpus.length);
+  const weak = isWeakMachine(budget.effectiveBytes / 1024 ** 3, cpus.length);
   const profile = (preferences.optimization ?? optimizationPreference(undefined)).profile;
   const { level, reasons } = decideLevel({ profile, weak, pressure: controllerMemory.pressure, gameMode: gameActive, onBattery });
   const backgroundPriority = priorityFor(level);
@@ -1592,8 +1626,12 @@ function controllerTick(): ResourceControllerState {
   }
   syncServiceResourceLevel(level, gameActive);
   controllerState = {
-    level, reasons, machine: { totalRamGb, logicalCpus: cpus.length, weak },
-    system: { cpuPercent, availableRamFraction: Math.round(availableRamFraction * 1000) / 1000 },
+    level, reasons,
+    machine: {
+      totalRamGb, logicalCpus: cpus.length, weak,
+      ...(budget.limitBytes === null ? {} : { processMemoryLimitGiB: Math.round(budget.limitBytes / 1024 ** 3 * 100) / 100 }),
+    },
+    system: { cpuPercent, availableRamFraction: availableRamFraction === null ? null : Math.round(availableRamFraction * 1000) / 1000 },
     gameMode: { active: gameActive, until: gameModeUntilIso, automatic: gameModeUntilIso === null && autoGame.active },
     backgroundPriority, self: selfUsage(), sampledAt: new Date(now).toISOString(),
   };
@@ -2263,6 +2301,10 @@ if (!gotTheLock) {
     requestMainWindowForeground();
   });
 
+  // The window is released while hidden (window-release.ts); CyberSafe stays in the tray.
+  app.on("window-all-closed", () => {
+    if (isQuitting) app.quit();
+  });
   app.whenReady().then(async () => {
     logStartup("electron-ready", { pid: process.pid, port: perfil.apiPort });
     loadPreferences();

@@ -16,7 +16,18 @@ export const WEAK_CPUS = 2;
 export const PRESSURE_ENTER = { cpu: 85, ramFree: 0.1, samples: 3 } as const;
 export const PRESSURE_EXIT = { cpu: 60, ramFree: 0.2, samples: 5 } as const;
 
-export interface Sample { cpuPercent: number | null; availableRamFraction: number; onBattery: boolean | null }
+export interface Sample { cpuPercent: number | null; availableRamFraction: number | null; onBattery: boolean | null }
+
+export function memoryBudget(physicalBytes: number, freeBytes: number, constraint?: number, available?: number) {
+  const hasLimit = typeof constraint === "number" && Number.isSafeInteger(constraint) && constraint > 0 && constraint < physicalBytes;
+  const limitBytes = hasLimit ? constraint : null;
+  const effectiveBytes = limitBytes ?? physicalBytes;
+  const measuredFree = hasLimit ? available : freeBytes;
+  const availableFraction = effectiveBytes <= 0 || typeof measuredFree !== "number" || !Number.isFinite(measuredFree) || measuredFree < 0
+    ? null
+    : Math.min(1, measuredFree / effectiveBytes);
+  return { effectiveBytes, limitBytes, availableFraction };
+}
 
 export interface ControllerMemory { pressure: boolean; streak: number }
 
@@ -28,8 +39,11 @@ export function isWeakMachine(totalRamGb: number, logicalCpus: number): boolean 
 
 /** Hysteresis: enter after 3 hot samples in a row, leave after 5 calm ones in a row. */
 export function updatePressure(mem: ControllerMemory, s: Sample): ControllerMemory {
-  const hot = (s.cpuPercent !== null && s.cpuPercent >= PRESSURE_ENTER.cpu) || s.availableRamFraction <= PRESSURE_ENTER.ramFree;
-  const calm = (s.cpuPercent === null || s.cpuPercent <= PRESSURE_EXIT.cpu) && s.availableRamFraction >= PRESSURE_EXIT.ramFree;
+  const availableRam = s.availableRamFraction;
+  const hot = (s.cpuPercent !== null && s.cpuPercent >= PRESSURE_ENTER.cpu) ||
+    (availableRam !== null && availableRam <= PRESSURE_ENTER.ramFree);
+  const calm = (s.cpuPercent === null || s.cpuPercent <= PRESSURE_EXIT.cpu) &&
+    availableRam !== null && availableRam >= PRESSURE_EXIT.ramFree;
   if (!mem.pressure) {
     const streak = hot ? mem.streak + 1 : 0;
     return streak >= PRESSURE_ENTER.samples ? { pressure: true, streak: 0 } : { pressure: false, streak };

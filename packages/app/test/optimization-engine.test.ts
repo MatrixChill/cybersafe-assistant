@@ -74,3 +74,18 @@ test("findingPriority: attention first, then actionable, then lower risk", () =>
   const sorted = [...order].sort((a, b) => findingPriority(b) - findingPriority(a));
   assert.deepEqual(sorted.map((f) => `${f.severity}/${f.action}`), ["attention/temp-cleanup", "attention/close-apps", "info/power-plan", "info/none"]);
 });
+
+test("tiny system partitions (System Reserved, EFI, recovery) never raise a low-space finding", () => {
+  const volumes = [
+    { mount: "C:", totalGb: 500, freeGb: 200, usedGb: 300, usagePercent: 60, readOnly: false },
+    { mount: "D:", totalGb: 0.05, freeGb: 0.018, usedGb: 0.032, usagePercent: 64, readOnly: false },
+  ];
+  const r = analyseComputer({ ...base, hardware: hw({ disk: { readStatus: "ok", volumes, physical: [] } }) });
+  assert.equal(r.findings.find((f) => f.id === "disk-space:D:"), undefined);
+});
+
+test("a small but real data volume that is nearly full is still reported", () => {
+  const volumes = [{ mount: "E:", totalGb: 32, freeGb: 1, usedGb: 31, usagePercent: 97, readOnly: false }];
+  const r = analyseComputer({ ...base, hardware: hw({ disk: { readStatus: "ok", volumes, physical: [] } }) });
+  assert.ok(r.findings.find((f) => f.id === "disk-space:E:"));
+});

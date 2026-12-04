@@ -1,0 +1,200 @@
+# Transferência de contexto: CyberSafe Assistant (2026-12-03)
+
+Este ficheiro chega para retomar o trabalho sem a conversa anterior. Não contém segredos. Lê também `docs/development/MASTER-IMPLEMENTATION-TRACKER.md`: a secção mais recente é a de 2026-12-03 (noite).
+
+## 1. Onde está o código
+
+- Repositório: `MatrixChill/cybersafe-assistant` (GitHub). Ramo por omissão: `main`.
+- Worktree de trabalho: `C:\Users\caioc\.cybersafe-integration\cross-platform-20261203`.
+- Ramo ativo: `codex/weak-pc-memory`. Árvore limpa e tudo enviado para a origem.
+- Commits do ramo, por cima da `main` (`1129046`):
+  - `2bd7059` perf(desktop): liberta o renderer da janela escondida
+  - `593c659` fix(linux): só exige o app-builder-bin quando o app-builder-lib o declara
+  - `994ffb6` fix(linux): usa os prebuilds N-API do better-sqlite3 13
+  - `69c3310` fix(optimize): ignora partições de sistema com menos de 4 GB
+  - (+ o commit deste handoff)
+- PR aberto: **#9**, em rascunho ("perf: weak-PC memory … for rc.3"). A CI ainda não foi confirmada no head final.
+- PR #4 (documentação bilingue) está aberto e não foi tocado nesta sessão.
+- PRs integrados hoje: #6 (cross-platform, merge `1ac544e`), #7 (7zip-bin, merge `bafb474`), #8 (docs e correções de empacotamento, merge `1129046`).
+
+## 2. Estado das versões
+
+| Edição | Versão | Estado |
+|---|---|---|
+| Windows estável | 0.2.4 | Publicada (`v0.2.4`), com update-manifest |
+| Windows candidata | **0.2.5-rc.2** | Prerelease `v0.2.5-rc.2` publicada, **sem** update-manifest (não chega pela atualização automática). Setup SHA-256 `1187d5bd6c02528bd2955314ebd2e9024421901d57ae9ee794206e6ac4d9d0af`, 216 671 237 bytes, sem Authenticode. Freeze `windows-025-rc2-bafb474`: 2170 ficheiros, digest `5fcf2bd75eaa235927e9ca42d3c8aa9bfe0bc55263ce574273c99889407e6ee6`, CI run 47197283325 verde |
+| Instalada no PC do utilizador | 0.2.5-rc.2 | Instalada por utilizador (`/S`). Backup prévio em `C:\Users\caioc\AppData\Local\CyberSafe-Backups\pre-0.2.5-rc.2-20261203-204020` (perfil/quarentena: 94 ficheiros; programa: 426) |
+| Arch / Nigor / Linux Lite | 0.2.4-11 / 0.2.4-8 / 0.2.4 | Publicadas. A 0.2.5 só se publica com versão estável (o `prepare-recipe.sh` recusa rc, de propósito) |
+
+Rollback no PC: reinstalar o Setup `v0.2.4` e repor `%APPDATA%\CyberSafe Assistant` a partir do backup.
+
+## 3. O que foi implementado e validado
+
+- **Controlador de recursos ligado ao serviço:** `resources.setLevel`; lotes agendados de 32, 16 ou 8. Testado.
+- **Modo de jogo automático:**
+  - Windows: `scan-engine.exe --focus-state` (QUNS). Validado em execução real: estado 2 com a partilha de ecrã do Zoom, e o painel mostrou "ativo automaticamente".
+  - Linux: Feral GameMode via `busctl`. Testado em unidades; validado no laboratório.
+- **Smart Optimization:** análise ordenada por benefício e risco, otimização automática com histórico e reversão. Na app instalada: a análise corre e os cartões aparecem.
+- **Dependências:** os avisos passaram de 40 para 10. Os que restam são só de build/dev (`docs/security/DEPENDENCY-ADVISORIES-2026-12.md`).
+- **Base de dados:** a API instalada responde em `/health` com `databaseReady: true`. Os índices e o histórico limitado à conta (da rc.1) estão incluídos.
+- **VirusTotal:** consulta por SHA-256, a pedido e com a chave pessoal do utilizador. Testado com mocks. Não há envio automático de ficheiros.
+- **Suites (última execução completa):**
+  - core 1243
+  - app 3096
+  - desktop 771
+  - service 1027+12
+  - api 439
+  - native-windows 149+6
+  - scripts 532 (mais 3 novos de Linux)
+  - teste de integração de hardware 2/2
+  - Linux Lite 56/56
+
+## 4. Medições
+
+- **rc.2 em repouso:** 6 processos, cerca de 430 MB privados (709 MB de working set somado), CPU médio de 0,16 % de um núcleo.
+- **Por papel (privada/WS, MB):**
+
+  | Papel | Privada | WS |
+  |---|---|---|
+  | GPU | 170 | 123 |
+  | main | 90 | 118 |
+  | serviço | 76 | 96 |
+  | renderer | 48 | 100 |
+  | API | 35 | 103 |
+  | rede | 12 | 54 |
+
+- **Janela escondida na tray:** igual à visível. Foi isto que motivou o `2bd7059`, cujo efeito ainda está por medir.
+- **Nigor no laboratório com `MemoryMax=1G`:** o OOM killer matou a aplicação ao fim de 12 s (pico de 1 GB). Causa por identificar.
+- **Script de medição no Windows:** `C:\Users\caioc\AppData\Local\Temp\claude\140a7e6f48a35001\5ee1e8f2-4b13-47b6-91a2-0bbf52823559\scratchpad\mem.ps1` (`-Wait <s> -Label <texto>`). Está numa pasta temporária: copia-o para `scripts/` se for para manter.
+
+## 5. Ambientes e artefactos
+
+- **Laboratório Linux:** distro WSL `CyberSafeArchLab` (Arch, systemd, WSLg/Wayland). Utilizador sem privilégios: `csbuild` (o makepkg não corre como root).
+  - No Git Bash usa `MSYS_NO_PATHCONV=1 wsl -d CyberSafeArchLab -u csbuild -- bash <script em /mnt/c/...>`.
+  - Instalado no laboratório: `cybersafe-assistant-nigor 0.2.5rc2-8` (ensaio).
+  - Pacotes de ensaio: `/home/csbuild/cybersafe-arch-025rc2-test/` e `/home/csbuild/cybersafe-nigor-025rc2-test/`.
+  - SHA-256: Arch `5f73ca773cbf9975ff5eb713f3db8e3bad15c83f8572716019d15975b9ba6088`; Nigor `fa43c538dd02d19bcd751034e4bd7d319d4633735cc65c5389f053edc628295f`. Não publicar: a versão `0.2.5rc2` é só de ensaio.
+- **Instalador rc.2:** `packages/desktop/release/CyberSafe Assistant-0.2.5-rc.2-setup.exe`.
+- **Aprovações do proprietário:** `C:/Users/caioc/.cybersafe-integration/cybersafe-approvals/` (`approvers.json`, `windows-025-rc2-*.json`). O manifesto `scripts/source-freeze.approved.json` está no gitignore.
+
+## 6. Problemas encontrados e decisões
+
+| Problema | Decisão / solução |
+|---|---|
+| O electron-builder 26 deixou de trazer o `7zip-bin` | Declarado como devDependency 5.2.0 (PR #7) |
+| No Windows, o npm apaga as entradas `@emnapi` do lock | Repor a partir do HEAD e validar com `npm ci --ignore-scripts --dry-run` no laboratório |
+| O `npm ci` às vezes não corre o postinstall do Electron | `node node_modules/electron/install.js` |
+| O launcher tem de ser idêntico byte a byte a uma recompilação | CMake com `/Brepro`, configurado a partir do PowerShell (o Git Bash estraga `/O2`) |
+| Ficava um marcador antigo `LAUNCHER-VERIFICATION-FAILED.json` | Passa a ser arquivado em `stale-markers/` (PR #8) |
+| O teste de higiene esperava o `build/Release` do better-sqlite3 | Aceita `prebuilds/win32-x64.node` (PR #8) |
+| O README só aceita um download por edição | A rc.2 fica numa nota por baixo da tabela |
+| A rc.2 não vai no update-manifest | Decisão: as candidatas não chegam por atualização automática |
+| Desligar a aceleração por GPU | NÃO foi feito sem medição: pode trocar RAM por CPU nos efeitos de desfoque |
+| Sandbox dos testes de janela | Os helpers novos chamados em `createWindow` têm guarda `typeof fn === "function"` |
+
+## 7. Pendente, por ordem exata
+
+1. **CI do PR #9.** `gh pr checks 9`. Se algo falhar, corrigir no ramo `codex/weak-pc-memory`.
+   - Concluído quando os 4 checks estão verdes no head.
+2. **Investigar o OOM com 1 GB no Linux.**
+   - Correr a aplicação Nigor no laboratório sem limite.
+   - Medir o RSS por processo de 5 em 5 s durante 60 s (`/proc/<pid>/status`, cgroup da unidade `systemd-run --user --unit=cs-mem`).
+   - Hipóteses a separar: o processo GPU a falhar sob WSLg em ciclo; o ClamAV ou o serviço a carregar a base de assinaturas na memória; o renderer.
+   - Corrigir a causa e repetir com `MemoryMax=1G`.
+   - Concluído quando a aplicação fica estável 5 min com 1 GB, ou quando o mínimo real ficar medido e documentado.
+3. **Medir os perfis no Windows.**
+   - Medir em Ultra Lite, Económico e Equilibrado, com a janela visível e com a janela escondida há mais de 30 s/2 min/10 min. Só é possível depois de instalar a rc.3.
+   - Avaliar `--disable-gpu` com uma medição de CPU e de RAM antes de decidir.
+   - Concluído quando houver uma tabela com números reais em `docs/` e no tracker.
+4. **Candidata rc.3** (nunca reutilizar ids de candidata):
+   - Subir a versão para `0.2.5-rc.3` no `product-version.json`, nos testes de coerência (`scripts/test/product-version-coherence.test.mjs`, `scripts/app-version.test.mjs`) e no `CHANGELOG.md`.
+   - Recompilar o native-engine com `/Brepro` (o launcher inclui a versão).
+   - PR e CI verde.
+   - Merge na main.
+   - Aprovação nova `windows-025-rc3-<head>`: copiar a estrutura da rc.2; o `scope` cita a CI do head exato.
+   - Correr `source-freeze --write`, `--verify` e `npm run dist`.
+   - Calcular o SHA-256.
+   - Publicar a prerelease `v0.2.5-rc.3` sem update-manifest.
+   - Descarregar e verificar com `sha256sum -c`.
+   - Fazer backup e instalar com `/S`.
+   - Medir.
+   - Validar no ecrã: o utilizador inicia sessão; nunca escrever a palavra-passe dele.
+5. **Atualizar o README/notas** com a rc.3 e o tracker.
+6. **Linux 0.2.5:** só quando houver 0.2.5 estável. Gerar com `prepare-recipe.sh` (Arch e `--nigor`) e `makepkg` como `csbuild`. Testar a atualização e o `cybersafe-nigor-status` com a app aberta. Seguir `docs/nigor-handoff/VALIDACAO-RECURSOS-E-MODO-DE-JOGO.md`.
+7. **Ainda por fazer:**
+   - prevenção antes da execução e integração com Wine (não começado nesta sessão);
+   - modo de jogo com um jogo real (FPS);
+   - NigorOS real (o Higor corre o guia de validação);
+   - medições num PC realmente fraco.
+
+## 8. Comandos de validação
+
+```bash
+# testes (a partir da raiz do worktree)
+(cd packages/core && npm test); (cd packages/app && npm test)
+(cd packages/desktop && node --import tsx --test test/*.test.mjs)
+(cd packages/service && npm test); (cd packages/api && npm test)
+npm run test:scripts
+npm run typecheck
+CYBERSAFE_HW_INTEGRATION=1 npm run test:hw --workspace packages/core
+node scripts/check-readme-downloads.mjs
+# lock em Linux
+MSYS_NO_PATHCONV=1 wsl -d CyberSafeArchLab -- bash -c 'cd /mnt/c/Users/caioc/.cybersafe-integration/cross-platform-20261203 && npm ci --ignore-scripts --dry-run'
+```
+
+```powershell
+# freeze e Setup (Windows)
+$env:CYBERSAFE_APPROVERS_FILE='C:/Users/caioc/.cybersafe-integration/cybersafe-approvals/approvers.json'
+node scripts/source-freeze.mjs --verify --json
+node scripts/source-freeze.mjs --write --approval <ficheiro-de-aprovação>
+cd packages/desktop; npm run dist
+```
+
+## 9. Autorizações do proprietário (válidas, não voltar a pedir)
+
+- Commits, push, PRs, merge na main e releases elegíveis no GitHub. Proibido: force push, apagar histórico, substituir artefactos antigos em silêncio.
+- Preparar source freezes e registar a aprovação do proprietário, só com CI verde e a árvore exata validada. A aprovação é do proprietário, não de um revisor independente: nunca a apresentar como revisão independente nem inventar revisores ou assinaturas.
+- Instalar no PC do utilizador builds validadas, com verificação de integridade, backup e rollback. Preservar dados, configuração e quarentena. Nunca reiniciar o computador. Nunca instalar componentes privilegiados experimentais (drivers, mecanismos de bloqueio).
+- Acesso visual (computer-use) à aplicação CyberSafe Assistant para validação.
+- Instalar dependências de desenvolvimento verificadas nos ambientes de teste.
+
+**Restrições permanentes:**
+- Não desligar o Defender, a firewall nem o Windows Update.
+- Não matar processos desconhecidos.
+- Não mudar programas de arranque, planos de energia ou ficheiros pessoais só para demonstrar.
+- Sem comandos arbitrários a partir da UI e sem alterações aleatórias ao registo.
+- Não enfraquecer os testes de segurança do IPC.
+- Não reutilizar ids de candidata.
+- Não publicar um manifesto de atualização inseguro.
+- Não editar o repositório do NigorOS/Higor.
+- Sem APK Android.
+- VirusTotal: sem envio automático de amostras e sem evasão.
+- A chave VirusTotal que o utilizador mostrou no chat não pode ser escrita em ficheiros. Recomendar que a rode.
+- Não inventar testes, medições nem funcionalidades.
+
+## 10. Ferramentas usadas
+
+- Node 24, npm workspaces, tsx, `node:test`.
+- CMake com Visual Studio 18 2026.
+- electron-builder 26.18 e Electron 45.6.1.
+- gh CLI.
+- WSL (Arch) com makepkg e systemd-run.
+- PowerShell (medições).
+- `ai-quiet -- <cmd>` para comandos com muita saída.
+- computer-use para a validação visual.
+
+Textos em português de Portugal, sem inventar dados.
+
+## 11. Prompt para o ChatGPT (copiar tal como está)
+
+```text
+Vais continuar o projeto CyberSafe Assistant (repositório MatrixChill/cybersafe-assistant) no ponto exato onde outro agente parou.
+
+1. Lê primeiro, por inteiro, HANDOFF-CHATGPT.md na raiz do ramo codex/weak-pc-memory (worktree C:\Users\caioc\.cybersafe-integration\cross-platform-20261203). Depois lê a secção mais recente de docs/development/MASTER-IMPLEMENTATION-TRACKER.md.
+2. Confirma o estado real antes de agir: git status, git log origin/main..HEAD, gh pr checks 9. Não repitas investigações que o handoff dá como concluídas.
+3. Executa a secção 7 ("Pendente, por ordem exata"), cumprindo os critérios de conclusão de cada passo. Se um passo ficar bloqueado por algo que só o utilizador pode fazer, regista-o no tracker e passa ao seguinte.
+4. As autorizações da secção 9 já foram dadas pelo proprietário: não as voltes a pedir. Respeita todas as restrições dessa secção. Nunca apresentes a aprovação do proprietário como revisão independente, nunca escrevas palavras-passe nem chaves de API e nunca publiques uma versão que falhe a CI, o source freeze ou a verificação de integridade.
+5. Distingue sempre o que foi escrito, compilado, testado e validado em execução real. Não inventes medições nem resultados.
+6. Escreve em português de Portugal. Atualiza o tracker no fim de cada passo, com a próxima ação exata.
+7. Trabalha de forma autónoma até ao fim da secção 7. Não termines depois de um único commit nem me perguntes o que fazer a seguir.
+```

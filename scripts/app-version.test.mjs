@@ -7,7 +7,7 @@ import { readProductVersion, isValidVersion, verifyBuiltRenderer } from './app-v
 test('candidate, product and Windows versions are distinct and consistent',()=>{
  const v=readProductVersion();
  // Release de manutenção estável em preparação (product-version.json).
- assert.equal(v.version,'0.2.5-rc.2');
+ assert.equal(v.version,'0.2.5-rc.3');
  assert.equal(v.channel,'preview');
  assert.equal(v.productVersion,'0.2.5'); assert.equal(v.windowsVersion,'0.2.5.0');
 });

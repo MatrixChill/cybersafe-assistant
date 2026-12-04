@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { updatePressure, decideLevel, isWeakMachine, INITIAL_MEMORY, cpuPercentBetween, gameModeUntil, priorityFor } from "../src/resource-controller.ts";
+import { updatePressure, decideLevel, isWeakMachine, memoryBudget, INITIAL_MEMORY, cpuPercentBetween, gameModeUntil, priorityFor } from "../src/resource-controller.ts";
 
 const hot = { cpuPercent: 95, availableRamFraction: 0.5, onBattery: false };
 const calm = { cpuPercent: 20, availableRamFraction: 0.5, onBattery: false };
@@ -57,4 +57,22 @@ test("game mode always ends: 15 min to 4 h, 0 turns it off", () => {
   assert.equal(gameModeUntil(0, 0), null);
   assert.equal(gameModeUntil(60, 0), new Date(3600e3).toISOString());
   for (const bad of [5, 241, -1, 1.5, "60", Infinity]) assert.throws(() => gameModeUntil(bad, 0));
+});
+
+test("Linux resource classification uses the actual process cap without changing physical RAM", () => {
+  const GiB = 1024 ** 3;
+  const limited = memoryBudget(15 * GiB, 10 * GiB, 2 * GiB, GiB / 4);
+  assert.deepEqual(limited, { effectiveBytes: 2 * GiB, limitBytes: 2 * GiB, availableFraction: 0.125 });
+  assert.equal(isWeakMachine(limited.effectiveBytes / GiB, 8), true);
+  assert.equal(memoryBudget(15 * GiB, 10 * GiB, GiB, 0).availableFraction, 0);
+  assert.equal(memoryBudget(15 * GiB, 10 * GiB, GiB, undefined).availableFraction, null);
+  for (const limit of [undefined, 0, -1, Infinity, 15 * GiB, 30 * GiB]) {
+    assert.deepEqual(memoryBudget(15 * GiB, 10 * GiB, limit, 0), { effectiveBytes: 15 * GiB, limitBytes: null, availableFraction: 2 / 3 });
+  }
+});
+
+test("unknown memory headroom does not report recovery from pressure", () => {
+  let state = { pressure: true, streak: 3 };
+  for (let i = 0; i < 6; i++) state = updatePressure(state, { ...calm, availableRamFraction: null });
+  assert.deepEqual(state, { pressure: true, streak: 0 });
 });
