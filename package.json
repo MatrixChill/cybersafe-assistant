@@ -43,6 +43,9 @@
     "wait-on": "^9.0.5"
   },
   "overrides": {
+    "cacache@20.0.4": {
+      "glob": "14.0.6"
+    },
     "systeminformation": "5.33.19",
     "zod": "4.6.7",
     "proxy-addr": "2.0.8",

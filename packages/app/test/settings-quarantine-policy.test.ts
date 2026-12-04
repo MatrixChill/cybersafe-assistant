@@ -11,7 +11,14 @@ const store: Record<string, string> = {};
 const { AppearanceProvider } = await import("../src/contexts/AppearanceContext");
 const { default: SettingsPage } = await import("../src/pages/SettingsPage");
 
-const html = () => renderToStaticMarkup(createElement(AppearanceProvider, null, createElement(SettingsPage)));
+const html = (linuxDesktop = false) => renderToStaticMarkup(createElement(AppearanceProvider, null, createElement(SettingsPage, { linuxDesktop })));
+
+test("Linux has no Windows login-item controls and describes native notifications", () => {
+  const markup = html(true);
+  assert.match(markup, /Arranque na sessão Linux/);
+  assert.doesNotMatch(markup, /Iniciar com o Windows|Iniciar minimizado|Avisos do Windows|Notificações do Windows/);
+  assert.match(markup, /Notificações do sistema/);
+});
 
 describe("Configurações → quarentena automática", () => {
   test("a opção existe desligada e sem afirmar estado que o serviço não confirmou", () => {

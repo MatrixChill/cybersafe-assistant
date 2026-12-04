@@ -77,6 +77,16 @@ export const SCAN_ACTION_CARDS: ScanActionCard[] = [
   },
 ];
 
+const LINUX_SCAN_ACTION_CARDS = SCAN_ACTION_CARDS.map((card) =>
+  card.kind === "full"
+    ? { ...card, description: "Verifica de forma abrangente a sua pasta pessoal. Pode demorar mais tempo." }
+    : card
+);
+
+export function scanActionCards(linuxDesktop: boolean): readonly ScanActionCard[] {
+  return linuxDesktop ? LINUX_SCAN_ACTION_CARDS : SCAN_ACTION_CARDS;
+}
+
 /** Nota técnica mostrada na UI (é verdadeira: o ZIP é inspecionado por conteúdo). */
 export const ZIP_CONTENT_NOTE = "Ficheiros ZIP são inspecionados pelo conteúdo, não apenas pelo nome.";
 

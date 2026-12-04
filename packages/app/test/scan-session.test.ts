@@ -1,5 +1,13 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
+import * as scanCopy from "../src/lib/scanSession";
+
+test("a análise profunda Linux descreve as pastas do utilizador", () => {
+  const linux = scanCopy.scanActionCards(true).find((card) => card.kind === "full");
+  assert.match(linux?.description ?? "", /pasta pessoal/);
+  assert.doesNotMatch(linux?.description ?? "", /Windows|Program Files/);
+  assert.match(scanCopy.scanActionCards(false).find((card) => card.kind === "full")?.description ?? "", /Program Files/);
+});
 import {
   NO_DETECTIONS_NOTE,
   SCAN_ACTION_CARDS,

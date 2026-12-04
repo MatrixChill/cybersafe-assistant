@@ -858,6 +858,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   // PC Center: com a ligação caída mostra a última leitura real (CACHED), sem fixtures.
   const pcCenterHardware = hardware ?? (serviceConnected === false ? lastRealHardwareRef.current : null);
   const pcCenterOrigin = pcCenterDataOrigin({ hasSnapshot: pcCenterHardware !== null, serviceConnected });
+  const linuxDesktop = Boolean(globalThis.window?.electronAPI?.linuxUpdate);
 
   function renderPage() {
     switch (page) {
@@ -880,7 +881,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
           />
         );
       case "scanner":
-        return <FileScannerPage pendingScan={pendingScan} onScanConsumed={() => setPendingScan(null)} onOpenThreats={() => setPage("threats")} engineHealth={serviceConnected === true ? protection?.engine : undefined} serviceConnected={serviceConnected} />;
+        return <FileScannerPage pendingScan={pendingScan} onScanConsumed={() => setPendingScan(null)} onOpenThreats={() => setPage("threats")} engineHealth={serviceConnected === true ? protection?.engine : undefined} serviceConnected={serviceConnected} linuxDesktop={linuxDesktop} />;
 
       case "taskmanager":
         return <TaskManagerPage processes={processes} serviceConnected={serviceConnected} processesObservedAt={processesObservedAt} processTruth={processesTruth} aEnumerar={processesInFlight} onRefreshProcesses={refreshProcesses} diagnostic={processDiagnostic ?? undefined} onExplainProcess={explainProcess} />;
@@ -929,7 +930,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
           />
         );
       case "settings":
-        return <SettingsPage />;
+        return <SettingsPage linuxDesktop={linuxDesktop} />;
       case "reports":
         if (!canUserAccess(FEATURES.REPORTS, user)) {
           return <DashboardPage dashboard={dashboard} isLoading={isLoading} hardware={hardware} pcState={pcState} realtime={realtimeInfo} serviceConnected={serviceConnected} serviceGeneration={connectionGeneration.current} events={events} eventsReadPhase={eventsObservation.generation===connectionGeneration.current?eventsObservation.phase:"a_consultar"} onOpenScanner={openScanner} onOpenPC={()=>setPage("pccenter")} />;

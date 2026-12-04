@@ -1,5 +1,11 @@
 # Avisos de dependências (npm audit), 2026-12-03 a 2026-12-04
 
+## Correção adicional na cadeia de compilação
+
+O `cacache` 20.0.4 era o único consumidor do `glob` 13.0.7 no lockfile. A resolução substitui esse `glob` por 14.0.6 apenas nessa cadeia. A API usada pelo `cacache` passou um ensaio local com escrita, leitura, verificação de integridade e remoção da cache. O `npm ci` também passou no Windows. [Aviso corrigido](https://github.com/advisories/GHSA-qxr8-q827-836c).
+
+A auditoria passou de 8 para 7 entradas, seis moderadas e uma alta, com 0 na consulta `--omit=dev`. As entradas restantes incluem efeitos transitivos de `minimatch` e `tar`. Esses dois pacotes requerem novas versões principais fora dos intervalos declarados nas cadeias afetadas. As verificações de integridade dos artefactos de build continuam necessárias.
+
 ## Atualização de 4 de dezembro
 
 | Dependência | Antes | Depois |
