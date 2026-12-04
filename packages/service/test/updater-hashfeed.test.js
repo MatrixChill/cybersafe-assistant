@@ -24,6 +24,7 @@ import {
   HASH_FEED_INTERVAL_MS,
   MALWAREBAZAAR_AUTH_KEY_ENV,
   MAX_HASH_RECORDS,
+  MEMORY_DEFERRAL_RETRY_MS,
   normalizarAuthMalwareBazaar,
 } from "../dist/updater.js";
 
@@ -435,5 +436,21 @@ describe("backoff e concorrência por fonte (requisito 4)", () => {
     libertar();
     await primeiro;
     assert.ok(updater.operationInProgress === false, "o ciclo liberta a operação");
+  });
+});
+
+describe("adiamento do ClamAV por falta de memória", () => {
+  test("não conta como falha nem herda o backoff de horas", () => {
+    const defs = path.join(ROOT, "memoria");
+    const updater = new DefinitionUpdater(defs, { hashAuthKey: KEY });
+    const ler = () => JSON.parse(fs.readFileSync(path.join(defs, ".update-meta.json"), "utf8")).falhas.clamav;
+    updater["registarFalha"]("clamav", "rede indisponível");
+    assert.equal(ler().count, 1);
+    updater["registarAdiamentoPorMemoria"]("clamav", "Atualização de assinaturas ClamAV adiada por falta de memória disponível para o motor.");
+    const depois = ler();
+    assert.equal(depois.count, 1, "o adiamento não soma uma tentativa falhada");
+    const esperaMin = Math.round((depois.nextAllowedAtMs - Date.now()) / 60000);
+    assert.equal(esperaMin, MEMORY_DEFERRAL_RETRY_MS / 60000, "volta a tentar ao fim de 15 min, não de 6 h");
+    assert.match(depois.lastError, /falta de memória/);
   });
 });
