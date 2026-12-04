@@ -9,6 +9,7 @@ export const QUNS_PRESENTATION = 4; // modo de apresentação
 
 export const ENTER_SAMPLES = 2;
 export const EXIT_SAMPLES = 3;
+const MAX_MISSING_SAMPLES = 3;
 
 export function isFocusBusy(state: number | null): boolean {
   return state === QUNS_BUSY || state === QUNS_D3D_FULLSCREEN || state === QUNS_PRESENTATION;
@@ -23,19 +24,24 @@ export function parseFocusState(stdout: string): number | null {
   }
 }
 
-export interface AutoGameMemory { active: boolean; busyRun: number; idleRun: number }
-export const AUTO_GAME_IDLE: AutoGameMemory = { active: false, busyRun: 0, idleRun: 0 };
+export interface AutoGameMemory { active: boolean; busyRun: number; idleRun: number; missingRun: number }
+export const AUTO_GAME_IDLE: AutoGameMemory = { active: false, busyRun: 0, idleRun: 0, missingRun: 0 };
 
-/** Estado desconhecido (null) não muda nada: não entra nem sai por falta de leitura. */
+/** Uma leitura em falta interrompe a sequência e o estado ativo tem prazo para voltar a ser confirmado. */
 export function updateAutoGame(mem: AutoGameMemory, state: number | null): AutoGameMemory {
-  if (state === null) return mem;
+  if (state === null) {
+    const missingRun = mem.missingRun + 1;
+    return mem.active && missingRun < MAX_MISSING_SAMPLES
+      ? { ...AUTO_GAME_IDLE, active: true, missingRun }
+      : AUTO_GAME_IDLE;
+  }
   const busy = isFocusBusy(state);
   const busyRun = busy ? mem.busyRun + 1 : 0;
   const idleRun = busy ? 0 : mem.idleRun + 1;
   let active = mem.active;
   if (!active && busyRun >= ENTER_SAMPLES) active = true;
   if (active && idleRun >= EXIT_SAMPLES) active = false;
-  return { active, busyRun, idleRun };
+  return { active, busyRun, idleRun, missingRun: 0 };
 }
 
 /** Linux: Feral GameMode `ClientCount` via busctl (só observa; nunca ativa o GameMode). */

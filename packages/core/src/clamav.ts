@@ -3889,14 +3889,14 @@ export class ClamavBridge {
     let decided: { available: boolean; health: EngineSubsystemHealth } = outcome;
     if (decided.health.status === "active" && chosen) {
       const previous = sameDatabase && sameVersion ? previousHealth : undefined;
+      const daemonConfirmed = this.loadProofEnabled && await this.proveResidentDaemon(chosen);
       // Modo readonly/fixture (por opção OU por ENV — fail-closed): sem spawn
       // e sem fixture — degradado honesto.
-      const proof =
-        this.loadProofEnabled === false
+      const proof = daemonConfirmed ? null : this.loadProofEnabled === false
           ? { stdout: null, stderr: null, exitCode: null, error: "prova de carga desativada neste modo (readonly/fixture)" }
           : await this.runLoadProof(chosen);
-      decided = applyClamavLoadProof(decided, chosen, proof, previous);
-      if (clamavLoadConfirmed(proof)) {
+      if (proof) decided = applyClamavLoadProof(decided, chosen, proof, previous);
+      if (daemonConfirmed || (proof && clamavLoadConfirmed(proof))) {
         const verified = await probeDatabaseDir(chosen.dir, chosen.source, this.options.requireDailyMetadata);
         if (!this.sameDatabase(chosen, verified)) {
           this.databaseGeneration++;
@@ -3906,15 +3906,15 @@ export class ClamavBridge {
         } else if (chosen.dailyDatabaseVersion) {
           this.loadedDatabase = { version: chosen.dailyDatabaseVersion, at: Date.now() };
         }
-      } else if (!proof.deferred) {
+      } else if (!proof?.deferred) {
         this.loadedDatabase = null;
       }
-      if (proof.deferred === true) this.probeDeferredPending = true;
+      if (proof?.deferred === true) this.probeDeferredPending = true;
       if (this.options.probeTimeoutMs === undefined) {
         if (decided.health.status === "active") this.adaptiveProbeTimeoutMs = null;
         // v0.2.4: também quando a morte não foi confirmada — a vaga continua
         // envenenada até ao close, mas a prova seguinte já tem mais tempo.
-        else if (/^timeout/i.test(proof.error ?? "")) {
+        else if (/^timeout/i.test(proof?.error ?? "")) {
           const atual = this.adaptiveProbeTimeoutMs ?? CLAMAV_LOAD_PROBE_TIMEOUT_MS;
           this.adaptiveProbeTimeoutMs = Math.min(atual * 2, CLAMAV_LOAD_PROBE_MAX_TIMEOUT_MS);
         }
@@ -3928,6 +3928,31 @@ export class ClamavBridge {
     this.observeDaemonVersion(chosen && !unsupportedVersion ? await this.versionOfDaemonFor(chosen) : null);
     this.databaseCheckedAt = Date.now();
     return decided.available;
+  }
+
+  private async proveResidentDaemon(candidate: ClamavDbCandidate): Promise<boolean> {
+    if (!this.daemon || !candidate.dailyDatabaseVersion || this.disposed ||
+        Date.now() < this.daemonUnavailableUntil) return false;
+    if (await this.versionOfDaemonFor(candidate) !== candidate.dailyDatabaseVersion) return false;
+    const leaseBox: { lease: ClamDatabaseLeaseHandle | null; deferred: boolean } = { lease: null, deferred: false };
+    const fixture = path.join(os.tmpdir(), `cybersafe-clamav-load-probe-${randomBytes(8).toString("hex")}.txt`);
+    try {
+      const lease = this.options.acquireDatabaseLease?.("load-proof") ?? null;
+      if (lease && "refused" in lease) return false;
+      if (this.options.acquireDatabaseLease && !lease) return false;
+      leaseBox.lease = lease;
+      await writeFile(fixture, CLAMAV_LOAD_PROBE_FIXTURE, { flag: "wx", mode: 0o600 });
+      this.activeProbePaths.add(path.resolve(fixture));
+      if (this.disposed) return false;
+      const signal = AbortSignal.timeout(this.options.probeTimeoutMs ?? CLAMAV_LOAD_PROBE_TIMEOUT_MS);
+      const result = await this.scanWithDaemon([fixture], { priority: "health", scanId: "load-proof", signal }, leaseBox, false);
+      return result?.files[0]?.verdict === "clean" &&
+        await this.versionOfDaemonFor(candidate) === candidate.dailyDatabaseVersion;
+    } catch { return false; }
+    finally {
+      if (!leaseBox.deferred) leaseBox.lease?.release();
+      if (this.activeProbePaths.delete(path.resolve(fixture))) await rm(fixture, { force: true }).catch(() => undefined);
+    }
   }
 
   /**
@@ -4470,6 +4495,7 @@ export class ClamavBridge {
   private async scanWithDaemon(
     files: string[], options: ClamavScanOptions,
     leaseBox: { lease: ClamDatabaseLeaseHandle | null; deferred: boolean },
+    publishHealth = true,
   ): Promise<ClamavBatchOutcome | null> {
     const started = Date.now();
     const priority = options.priority ?? (options.scanId ? "user" : "background");
@@ -4521,7 +4547,7 @@ export class ClamavBridge {
       const status: EngineSubsystemHealth = errorCount
         ? { status: "degraded", reason, detail: "ClamAV persistente: análise incompleta; aguarde a recuperação do motor." }
         : { ...(this._databaseHealth ?? this._health), detail: `${(this._databaseHealth ?? this._health).detail ?? "ClamAV"} · backend persistente clamd` };
-      if (revision === this.databaseGeneration) {
+      if (publishHealth && revision === this.databaseGeneration) {
         this._health = status;
         if (errorCount === 0 && version) this.loadedDatabase = { version, at: Date.now() };
       }

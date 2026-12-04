@@ -100,6 +100,24 @@ test('daemon loaded daily version is observable for freshness gating',linux,asyn
  const f=await fixture(t);assert.equal(await f.client.databaseVersion(),1);
 });
 
+test('a prova de saúde usa o daemon com as assinaturas corretas sem duplicar a carga local', linux, async t => {
+  const f = await fixture(t);
+  const versionOnly = path.join(f.root, 'clamscan');
+  await fs.writeFile(versionOnly, '#!/bin/sh\nprintf "ClamAV 1.5.5\\n"\n', { mode: 0o700 });
+  const now = Math.floor(Date.now() / 1000);
+  await fs.writeFile(path.join(f.root, 'daily.cvd'), `ClamAV-VDB:Test:1:10:90:hash:sig:builder:${now}`.padEnd(512));
+  let coldStarts = 0;
+  const b = new ClamavBridge({ datadir: f.root, requireDailyMetadata: true,
+    linuxDaemonSocket: f.socketPath, linuxDaemonDatabaseDir: f.root,
+    spawn: () => { coldStarts++; return null; } });
+  t.after(() => b.dispose());
+  t.mock.method(b, 'resolveBinaryPath', async () => ({ path: versionOnly, recusados: [] }));
+  assert.equal(await b.isAvailable(), true);
+  assert.equal(coldStarts, 0);
+  assert.equal(b.databaseStatus.loadedVersion, '1');
+  assert.equal(f.order.length, 1);
+});
+
 test('stale daemon uses the explicit cold fallback, never reports it as persistent coverage',linux,async t=>{
  const f=await fixture(t);const b=bridge(t,f);let fallback=0;
  await fs.writeFile(path.join(f.root,'daily.cvd'),'ClamAV-VDB:Test:2:10:90:hash:sig:builder:1'.padEnd(512));

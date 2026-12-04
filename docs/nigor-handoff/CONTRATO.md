@@ -49,7 +49,7 @@ O adiamento só se aplica antes de submeter o pedido agendado.
   "latestScan": { "id": "UUID|null", "status": "completed|cancelled|failed|null", "endedAt": "ISO|null",
                   "filesAnalyzed": 0, "filesFailed": 0, "filesInconclusive": 0, "threatsFound": 0 },
   "history": [ "… até 5 análises, mesmo formato …" ],
-  "alerts": [ { "id": "UUID|null", "scanId": "UUID|null", "type": "threat.detected|quarantine.added|quarantine.failed|process.blocked", "severity": "low|medium|high|critical|null", "timestamp": "ISO|null" } ],
+  "alerts": [ { "id": "evt-<milissegundos>-<sequência>|UUID|null", "scanId": "UUID|null", "type": "threat.detected|quarantine.added|quarantine.failed|process.blocked", "severity": "low|medium|high|critical|null", "timestamp": "ISO|null" } ],
   "alertsScope": "service-session",
   "metrics": { "cpuPercent": 0, "ramPercent": 0 }
 }
