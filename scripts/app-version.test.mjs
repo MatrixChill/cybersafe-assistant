@@ -7,8 +7,8 @@ import { readProductVersion, isValidVersion, verifyBuiltRenderer } from './app-v
 test('candidate, product and Windows versions are distinct and consistent',()=>{
  const v=readProductVersion();
  // Release de manutenção estável em preparação (product-version.json).
- assert.equal(v.version,'0.2.5-rc.4');
- assert.equal(v.channel,'preview');
+ assert.equal(v.version,'0.2.5');
+ assert.equal(v.channel,'stable');
  assert.equal(v.productVersion,'0.2.5'); assert.equal(v.windowsVersion,'0.2.5.0');
 });
 test('rejects ambiguous semver identifiers',()=>{

@@ -1,5 +1,11 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
+## 0.2.5 — Em validação
+
+- Quando o daemon ClamAV tem a revisão de assinaturas esperada, o serviço confirma a disponibilidade com uma análise desse daemon. Mantém a carga local como fallback para casos compatíveis e apresenta a limitação quando a memória não chega.
+- Em Linux, adia o FreshClam sob pressão de memória e volta a verificar a disponibilidade. O encerramento da aplicação limita as tentativas de relançamento do renderer e distingue o fim da interface do fim do serviço.
+- Atualiza tsx, esbuild e brace-expansion para incorporar correções de segurança.
+
 ## 0.2.5-rc.4 — Preview Windows publicada
 
 - Em Linux, tetos de memória até 1 GiB adiam novos processos locais do ClamAV e FreshClam. O diagnóstico mostra a limitação e uma análise sem veredicto ClamAV fica incompleta.
