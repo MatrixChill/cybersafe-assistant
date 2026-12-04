@@ -5,7 +5,7 @@
 - PR #9 integrado na `main` pelo commit `b93ac5b5518488ae17b478ed75d9522c17325972`. CI Windows e Linux aprovada na execução `47289619410`. A secção mais recente do [tracker](docs/development/MASTER-IMPLEMENTATION-TRACKER.md) prevalece sobre o registo histórico abaixo.
 - Windows [`0.2.5-rc.3`](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.5-rc.3) publicado como pré-release manual a partir do freeze `windows-025-rc3-b93ac5b`. Setup online com 216 672 017 bytes, SHA-256 `73e2b9abd620545d470dfed3b12f521cb76d58a6b2f25bf6eae473718f336066`, 439 ficheiros conferidos no payload, sem Authenticode. Download anónimo e `SHA256SUMS.txt` verificados. A versão Latest continua `v0.2.4`; a RC3 acompanha apenas o Setup e as somas.
 - Recuperação Windows: RC2 preservada, Setup com SHA-256 verificado, backup frio com 917 ficheiros e SQLite 11/11. Confirmar saída normal da RC2 e verificar alterações ao perfil antes da instalação. O ensaio comparativo exige a API Windows com o encaminhamento de porta do WSL inativo. Correlacionar o boot ID do processo e só então comparar as duas versões.
-- Linux: nos ensaios WSLg com bases completas a unidade a 1 GiB voltou a provocar OOM. As unidades de 1,5, 2 e 4 GiB foram ensaiadas com três análises de 24 ficheiros. Chromium moveu o processo principal para um scope separado, pelo que estes tetos descrevem a unidade medida. Os dois pacotes Arch/Nigor RC3 são de laboratório. Consultar o tracker para as provas mais recentes.
+- Linux: a série corrigida em WSLg conteve o processo principal no cgroup sem swap. A 1 GiB ocorreu OOM aos 26,61 s antes da análise, com `freshclam` a cerca de 623 MiB USS na amostra anterior. A 1,5, 2 e 4 GiB completaram-se cerca de 652 s e três análises de 24 ficheiros por teto, sem falhas nem inconclusivos. A unidade de 1,5 GiB atingiu o teto. `Clamscan` atingiu 962–963 MiB USS. Os dois pacotes Arch/Nigor RC3 são de laboratório. O tracker contém a matriz e o contexto de medição.
 - A RC3 Nigor instalada no laboratório libertou o renderer aos 600,5 s e reabriu com outro renderer, preservando a API e o serviço. Durante a ausência da interface, concluiu um lote benigno de 24 ficheiros e publicou três deteções EICAR. O `clamd` isolado confirmou os três formatos e a quarentena num ensaio separado. O serviço sem interface terminou por OOM a 1 GiB.
 - Prevenção: o kernel WSL demonstrou autorizar e recusar um executável ELF benigno marcado com `FAN_OPEN_EXEC_PERM`, numa prova privilegiada restrita ao ficheiro. Wine 11.21 executou um PE benigno com saída 42 sem gerar esse evento para o PE. O lançador assistido e a validação Nigor OS real permanecem em aberto.
 - O [PR #10](https://github.com/MatrixChill/cybersafe-assistant/pull/10) mantém o ajuste do verificador NSIS e o temporizador adaptativo fora da árvore congelada da RC3. A RC3 pública continua no commit `b93ac5b`.
@@ -15,7 +15,7 @@
 ## 1. Onde está o código
 
 - Repositório: `MatrixChill/cybersafe-assistant` (GitHub). Ramo por omissão: `main`.
-- Worktree de trabalho: `C:\Users\caioc\.cybersafe-integration\cross-platform-20261203`.
+- Worktree de trabalho: `%USERPROFILE%\.cybersafe-integration\cross-platform-20261203`.
 - Ramo ativo: `codex/weak-pc-memory`. Árvore limpa e tudo enviado para a origem.
 - Commits do ramo, por cima da `main` (`1129046`):
   - `2bd7059` perf(desktop): liberta o renderer da janela escondida
@@ -33,7 +33,7 @@
 |---|---|---|
 | Windows estável | 0.2.4 | Publicada (`v0.2.4`), com update-manifest |
 | Windows candidata | **0.2.5-rc.2** | Prerelease `v0.2.5-rc.2` publicada, **sem** update-manifest (não chega pela atualização automática). Setup SHA-256 `1187d5bd6c02528bd2955314ebd2e9024421901d57ae9ee794206e6ac4d9d0af`, 216 671 237 bytes, sem Authenticode. Freeze `windows-025-rc2-bafb474`: 2170 ficheiros, digest `5fcf2bd75eaa235927e9ca42d3c8aa9bfe0bc55263ce574273c99889407e6ee6`, CI run 47197283325 verde |
-| Instalada no PC do utilizador | 0.2.5-rc.2 | Instalada por utilizador (`/S`). Backup prévio em `C:\Users\caioc\AppData\Local\CyberSafe-Backups\pre-0.2.5-rc.2-20261203-204020` (perfil/quarentena: 94 ficheiros; programa: 426) |
+| Instalada no PC do utilizador | 0.2.5-rc.2 | Instalada por utilizador (`/S`). Backup prévio em `%LOCALAPPDATA%\CyberSafe-Backups\pre-0.2.5-rc.2-20261203-204020` (perfil/quarentena: 94 ficheiros; programa: 426) |
 | Arch / Nigor / Linux Lite | 0.2.4-11 / 0.2.4-8 / 0.2.4 | Publicadas. A 0.2.5 só se publica com versão estável (o `prepare-recipe.sh` recusa rc, de propósito) |
 
 Rollback no PC: reinstalar o Setup `v0.2.4` e repor `%APPDATA%\CyberSafe Assistant` a partir do backup.
@@ -75,7 +75,7 @@ Rollback no PC: reinstalar o Setup `v0.2.4` e repor `%APPDATA%\CyberSafe Assista
 
 - **Janela escondida na tray:** igual à visível. Foi isto que motivou o `2bd7059`, cujo efeito ainda está por medir.
 - **Nigor no laboratório com `MemoryMax=1G`:** o OOM killer matou a aplicação ao fim de 12 s (pico de 1 GB). Causa por identificar.
-- **Script de medição no Windows:** `C:\Users\caioc\AppData\Local\Temp\claude\140a7e6f48a35001\5ee1e8f2-4b13-47b6-91a2-0bbf52823559\scratchpad\mem.ps1` (`-Wait <s> -Label <texto>`). Está numa pasta temporária: copia-o para `scripts/` se for para manter.
+- **Scripts de medição no Windows:** `Measure-CyberSafeWindowsStartup.ps1` e `Measure-CyberSafeWindowsMemory.ps1`, na pasta privada de evidências indicada no `CHECKPOINT-PR9.md`.
 
 ## 5. Ambientes e artefactos
 
@@ -85,7 +85,7 @@ Rollback no PC: reinstalar o Setup `v0.2.4` e repor `%APPDATA%\CyberSafe Assista
   - Pacotes de ensaio: `/home/csbuild/cybersafe-arch-025rc2-test/` e `/home/csbuild/cybersafe-nigor-025rc2-test/`.
   - SHA-256: Arch `5f73ca773cbf9975ff5eb713f3db8e3bad15c83f8572716019d15975b9ba6088`; Nigor `fa43c538dd02d19bcd751034e4bd7d319d4633735cc65c5389f053edc628295f`. Não publicar: a versão `0.2.5rc2` é só de ensaio.
 - **Instalador rc.2:** `packages/desktop/release/CyberSafe Assistant-0.2.5-rc.2-setup.exe`.
-- **Aprovações do proprietário:** `C:/Users/caioc/.cybersafe-integration/cybersafe-approvals/` (`approvers.json`, `windows-025-rc2-*.json`). O manifesto `scripts/source-freeze.approved.json` está no gitignore.
+- **Aprovações do proprietário:** `%USERPROFILE%\.cybersafe-integration\cybersafe-approvals` (`approvers.json`, `windows-025-rc2-*.json`). O manifesto `scripts/source-freeze.approved.json` está no gitignore.
 
 ## 6. Problemas encontrados e decisões
 
@@ -149,12 +149,12 @@ npm run typecheck
 CYBERSAFE_HW_INTEGRATION=1 npm run test:hw --workspace packages/core
 node scripts/check-readme-downloads.mjs
 # lock em Linux
-MSYS_NO_PATHCONV=1 wsl -d CyberSafeArchLab -- bash -c 'cd /mnt/c/Users/caioc/.cybersafe-integration/cross-platform-20261203 && npm ci --ignore-scripts --dry-run'
+wsl -d CyberSafeArchLab --cd ((Get-Location).Path) -- npm ci --ignore-scripts --dry-run
 ```
 
 ```powershell
 # freeze e Setup (Windows)
-$env:CYBERSAFE_APPROVERS_FILE='C:/Users/caioc/.cybersafe-integration/cybersafe-approvals/approvers.json'
+$env:CYBERSAFE_APPROVERS_FILE=Join-Path $env:USERPROFILE '.cybersafe-integration/cybersafe-approvals/approvers.json'
 node scripts/source-freeze.mjs --verify --json
 node scripts/source-freeze.mjs --write --approval <ficheiro-de-aprovação>
 cd packages/desktop; npm run dist
