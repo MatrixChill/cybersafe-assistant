@@ -1,7 +1,7 @@
 # Master implementation tracker
 
 Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
-A `main` inclui o PR #15. A RC4 pública do Windows é a pré-release `v0.2.5-rc.4`; a versão estável publicada continua `v0.2.4`.
+A `main` inclui o PR #17. A RC4 pública do Windows é a pré-release `v0.2.5-rc.4`; a versão estável publicada continua `v0.2.4`.
 
 Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
 Validado em execução · Bloqueado · Não aplicável · Concluído.
@@ -9,7 +9,15 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Próxima ação exata
 
-O Setup de `56d8ae3` já passou pelo empacotamento e pela verificação dos 438 ficheiros. A secção abaixo regista o que ainda separa a candidata de uma distribuição estável.
+### Aceitação instalada e candidata 0.2.6-rc.1
+
+- A instalação pessoal 0.2.5 veio do freeze `56d8ae3`. Orbital B concluiu, os 438 ficheiros conferem, a base SQLite está íntegra e a API local está ativa. Não houve nova instalação nem publicação. O autostart está desativado pelo Windows desde 8 de novembro, antes da instalação. O próximo reinício exige autorização e deve respeitar essa preferência.
+- Na 0.2.5, o Defender bloqueou a leitura do EICAR com Win32 225, sem alterar a proteção. O parser devolveu erro de acesso. Esta candidata distingue 225 (bloqueado) e 226 (remoção reportada pelo Windows) por caminho exato, separadamente de `FOUND` e de problemas genéricos de leitura. A suíte cobre também o código 225 num caminho UTF-8 dividido entre blocos do stderr e o erro de I/O genérico com o ClamAV saudável.
+- ClamAV, YARA e HashDB acertaram nos controlos sintéticos positivo e negativo. O motor nativo devolveu o SHA-256 correto para ambos. No perfil isolado Windows, o watcher real detetou a assinatura sintética conhecida, recuperou os seis ficheiros do teste de saturação e confirmou o encerramento. Os testes preservaram a monitorização pessoal. Passaram 49 testes dirigidos de otimização, modo de jogo, perfis, histórico, reversão, arranque e VirusTotal. A consulta real do VirusTotal requer chave configurada e consentimento.
+- Cruzamento do log com as amostras Windows. A destruição da janela ocorreu 69,87 s e 29,11 s após a primeira amostra oculta de dois ciclos. Os 71,01 s eram a primeira amostra sem renderer do primeiro ciclo. A versão instalada só registava o último nível e o atraso nominal. É possível reproduzir uma entrada tardia em `minimal`, mas os dados históricos não provam essa transição. O código novo inicializa o controlador de imediato e conserva o prazo mais cedo já armado para a janela oculta. O temporizador real do processo principal foi exercitado com relógio controlado. A janela minimizada mantém-se disponível para restauro.
+- O [PR Linux #17](https://github.com/MatrixChill/cybersafe-assistant/pull/17) foi integrado na main em `cefbcf4` após CI Windows e Linux. Os quatro pacotes de laboratório, produzidos de `e6e43fb`, continuam identificados com esse commit. Em Nigor `0.2.5-9` o EXE benigno foi inspecionado e executado pelo Wine a partir de bytes selados. O MSI teve inspeção estática; a DLL foi inconclusiva. As respostas mantiveram `launchAuthorised:false` e `preventionConfirmed:false`. O guia do Higor separa a evidência de laboratório da aceitação em hardware.
+- **Gates de Stable.** Exigir integridade e reversão, cobertura reportada com precisão, aceitação instalada das operações suportadas, Authenticode confiável, manifesto Ed25519 e prova instalada para ativar o updater. O Nigor/Arch permanece experimental, assim como a prevenção pré-execução e o suporte do carregador Wine. Não anunciar essas garantias a partir de inspeção ou deteção pós-gravação.
+- **Sequência da candidata.** Concluir revisão, suites e CI da mesma 0.2.6-rc.1. Fechar os binários reproduzíveis e calcular o inventário depois da integração. Preservar a 0.2.5 existente. Um novo identificador de versão só é necessário após distribuir a candidata ou se o contrato o exigir.
 
 Para retomar, consultar as secções finais de 4 de dezembro e o [handoff](../../HANDOFF-CHATGPT.md). As tabelas iniciais e as secções anteriores conservam o estado de cada auditoria.
 
