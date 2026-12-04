@@ -20,7 +20,15 @@ export function hiddenReleaseRemainingMs(level: ResourceControllerState["level"]
   return Math.max(0, hiddenReleaseDelayMs(level) - elapsedMs);
 }
 
+/** An earlier deadline stays armed until the same window is shown again. */
+export function hiddenReleaseLevel(
+  level: ResourceControllerState["level"],
+  armed?: ResourceControllerState["level"],
+): ResourceControllerState["level"] {
+  return armed && hiddenReleaseDelayMs(armed) <= hiddenReleaseDelayMs(level) ? armed : level;
+}
+
 /** Release only a hidden, idle window: never while quitting or while a modal waits for an answer. */
-export function shouldReleaseHiddenWindow(s: { visible: boolean; quitting: boolean; awaitingRenderer: boolean }): boolean {
-  return !s.visible && !s.quitting && !s.awaitingRenderer;
+export function shouldReleaseHiddenWindow(s: { visible: boolean; minimized: boolean; quitting: boolean; awaitingRenderer: boolean }): boolean {
+  return !s.visible && !s.minimized && !s.quitting && !s.awaitingRenderer;
 }

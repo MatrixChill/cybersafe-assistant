@@ -75,7 +75,7 @@ import { changeOptimizationPreference, optimizationPreference } from "./optimiza
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
 import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
-import { hiddenReleaseDelayMs, hiddenReleaseRemainingMs, shouldReleaseHiddenWindow } from "./window-release.js";
+import { hiddenReleaseDelayMs, hiddenReleaseLevel, hiddenReleaseRemainingMs, shouldReleaseHiddenWindow } from "./window-release.js";
 import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, memoryBudget, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
 import { plausibleTemp, readPowerPlans, setPowerPlan } from "./power-plan.js";
@@ -1271,13 +1271,18 @@ function cancelHiddenRelease(): void {
   hiddenRelease = null;
 }
 /** A hidden window keeps its renderer and GPU surfaces; after a while it is destroyed and recreated on demand. */
-function scheduleHiddenRelease(win: BrowserWindow, since = performance.now()): void {
+function scheduleHiddenRelease(win: BrowserWindow): void {
+  const armed = hiddenRelease?.window === win ? hiddenRelease : null;
+  const level = hiddenReleaseLevel(controllerState?.level ?? "normal", armed?.level);
+  if (level === armed?.level) return;
+  const since = armed?.since ?? performance.now();
   cancelHiddenRelease();
-  const level = controllerState?.level ?? "normal";
   const timer = setTimeout(() => {
     hiddenRelease = null;
     if (win.isDestroyed() || mainWindow !== win) return;
-    if (!shouldReleaseHiddenWindow({ visible: win.isVisible(), quitting: isQuitting, awaitingRenderer: exitConfirmResolve !== null })) return;
+    if (!shouldReleaseHiddenWindow({
+      visible: win.isVisible(), minimized: win.isMinimized(), quitting: isQuitting, awaitingRenderer: exitConfirmResolve !== null,
+    })) return;
     logExitEvent("window-released", {
       delayMs: hiddenReleaseDelayMs(level), hiddenElapsedMs: Math.round(performance.now() - since), level,
     });
@@ -1664,13 +1669,15 @@ function controllerTick(): ResourceControllerState {
     backgroundPriority, self: selfUsage(), sampledAt: new Date(now).toISOString(),
   };
   if (hiddenRelease && hiddenRelease.level !== level) {
-    scheduleHiddenRelease(hiddenRelease.window, hiddenRelease.since);
+    scheduleHiddenRelease(hiddenRelease.window);
   }
   return controllerState;
 }
 
 function startResourceController(): void {
-  setInterval(() => { try { controllerTick(); } catch (err) { console.warn("[resources] tick failed:", err); } }, 10_000).unref?.();
+  const tick = () => { try { controllerTick(); } catch (err) { console.warn("[resources] tick failed:", err); } };
+  tick();
+  setInterval(tick, 10_000).unref?.();
 }
 
 /** Set by registerIpc; the scheduler below only calls it. */
