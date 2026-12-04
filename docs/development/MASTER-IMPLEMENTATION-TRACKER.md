@@ -229,3 +229,31 @@ Política: não se publica nova candidata para uma correção isolada. As melhor
 - **Windows instalado.** A intenção do serviço está em `disabled` desde 13 de novembro de 2026, acompanhada por um evento `protection.changed`. A cópia fria feita antes da RC4 tem o mesmo SHA-256 do ficheiro atual. A atualização preservou esta preferência, que o serviço mapeia para `off_manual`. A RC4 saiu normalmente. O novo backup confirmou 922 ficheiros e SQLite 11/11. A RC2 extraída do Setup oficial arrancou num perfil descartável e confirmou o listener da sua API. A comparação mantém as interações com o antivírus manuais.
 - **ClamAV residente.** A prova de disponibilidade analisa um ficheiro benigno pelo daemon quando este confirma o diretório e a versão das assinaturas selecionadas. O scanner usa a mesma vaga, o mesmo cancelamento e a mesma lease da base. A comparação real com ClamAV 1.5.5 e a base 28201 confirmou `clamscan` 1 → 0, 6 383 → 24 ms e pico da unidade 1 941,7 → 988,8 MiB. Uma execução por variante, teto 4 GiB, sem OOM. A unidade inclui o daemon. [Gestão da memória de clamd e FreshClam](https://docs.clamav.net/manual/Installing/Docker.html).
 - **1 GiB com tempo real ativo.** Cgroup de laboratório com rede e D-Bus privados, processo principal contido durante 600,8 s e pico de 438,6 MiB, sem OOM. Os 72 ficheiros das três análises manuais ficaram inconclusivos devido à indisponibilidade do ClamAV. O limite da unidade não representa um requisito de RAM do computador.
+
+### 2026-12-04 — comparação Windows, tempo real Nigor e preparação da distribuição
+
+- **Integração.** [PR #16](https://github.com/MatrixChill/cybersafe-assistant/pull/16) integrado em `db369bc8e9ff33ee7a4bfd4cdf82b989da1d8329`. O [PR passou a CI](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47373757925). Contém as correções posteriores ao Setup RC4. O launcher e o motor C++ para Windows coincidiram com compilações limpas independentes usando `/Brepro`. O preflight confirmou os inputs, ClamAV 1.5.5 (44 ficheiros), YARA 4.6.0 e licenças. O manifesto de freeze da nova 0.2.5 ainda está por aprovar.
+- **Windows A/B, scanner.** Serviços dos Setups oficiais, ambos com perfil vazio, as mesmas definições, 150 ficheiros benignos e a mesma sonda de processos, com proteção contínua desativada em ambos. RC2 / RC4: 71,921 / 71,524 s, 150 ficheiros analisados e zero falhas ou inconclusivos. Pico privado 1 282,1 / 1 285,0 MiB, working set somado 1 301,1 / 1 304,9 MiB. `clamscan.exe` atingiu cerca de 1 211 MiB privados em ambas. Uma passagem por variante permite localizar o maior custo, com resolução insuficiente para atribuir uma melhoria inferior a 1 s à versão. Páginas partilhadas podem aparecer em mais de um processo. A comparação gráfica permanece aberta: RC2 tem amostras de janela aberta e escondida, RC4 aguarda saída normal da RC2 de laboratório.
+- **Perfis e modo de jogo.** Três falhas consecutivas da leitura expiram o modo automático, mantendo o modo manual independente. O nível de recursos é reenviado após reconexão do serviço. Regressões cobrem a recuperação da leitura, a sequência de entrada e saída e a reconexão sem duplicar pedidos.
+- **Linux com tempo real ativo.** Quatro execuções de cerca de 10 min com a build de laboratório `0.2.5rc4.sig2-8`, sem swap na unidade, com o processo principal contido. Cada execução teve três análises de 24 ficheiros benignos, um processo concorrente de 96 MiB e duas rondas de EICAR simples, ZIP e ZIP aninhado.
+
+| Teto da unidade | Pico da unidade | Inconclusivos nos 72 ficheiros | Alertas EICAR |
+|---|---:|---:|---:|
+| 1 GiB | 438,6 MiB | 72 | 2/6, só simples |
+| 1,5 GiB | 1 385,5 MiB | 0 | 6/6 |
+| 2 GiB | 1 387,3 MiB | 0 | 6/6 |
+| 4 GiB | 1 413,5 MiB | 0 | 6/6 |
+
+Nenhum OOM. Os alertas publicados apareceram entre 3,02 e 17,21 s depois de escrever os ficheiros. A política de ensaio produziu alertas e conservou os originais. A área monitorizada manteve o modo `post-write` e `preventionConfirmed: false`. A 1 GiB, a cobertura do ClamAV ficou indisponível. O perfil privado arrancou com o corpus inicial YARA limitado e com rede isolada, sem provar uma atualização online de assinaturas. O tempo de fecho da janela no ensaio de memória não ficou confirmado.
+
+- **Wine e prevenção.** Com o pacote Nigor do laboratório e um corpus YARA verificado, a inspeção do PE benigno devolveu `no-indicator`, SHA-256 e tamanho. A cópia selada com o mesmo SHA-256 foi usada pelo Wine e devolveu 42. O contrato devolveu `launchAuthorised: false`; a autorização para o PE benigno foi explícita no ensaio. Uma tentativa inicial durante o arranque devolveu `coverage-incomplete` e não abriu o Wine. O gancho ELF privilegiado foi demonstrado num alvo isolado. A integração de prevenção para os arranques reais do Nigor, DLL e MSI fica por demonstrar.
+- **Pacotes Linux de revisão.** Construídos de `45d5a23cceff23905b797b4029a7a3f6467946b8`, depois integrado sem alterações de código. AppImage e `.deb` passaram os verificadores de conteúdo e identidade; os pacotes Arch passaram `makepkg`, testes e inspeção de metadados. O Nigor abriu o painel sem conta em X11, com pacote montado só para leitura no caminho gerido. A máquina real do Higor, polkit gráfico e atualização instalada continuam a precisar de aceitação.
+
+| Pacote de laboratório | SHA-256 |
+|---|---|
+| Arch 0.2.5-11 | `26c469c6444ae1572cff6a374e6988cd4d4b91fe936e88d568ec2be5c91591b6` |
+| Nigor 0.2.5-8 | `654aded25005c6dac6d51cb6f4f36cb8560d6459e50c3d0bb562bdb52bd7e2e0` |
+| Linux Lite `.deb` 0.2.5 | `4f836d65558e27ff3f4cbd6a1d34166af2e6a314ebe753b211da9b46ef315850` |
+| Linux Lite `.AppImage` 0.2.5 | `abf5da5b455075fdcb200052ecb37b44cfa6662a9a720bebd2ca9b0ab7ad3a7d` |
+
+- **Dependências.** `npm audit` passou de 10 para 8 avisos e `--omit=dev` de 1 para 0. Os 8 avisos restantes atingem ferramentas de build; as alterações e os intervalos que impedem os outros upgrades estão registados no [relatório](../security/DEPENDENCY-ADVISORIES-2026-12.md). O VirusTotal real continua por validar com uma chave nova autorizada.
