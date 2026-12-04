@@ -1,6 +1,13 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
-## 0.2.5-rc.3 — candidata Windows em preparação
+## 0.2.5-rc.4 — Preview em preparação
+
+- Em Linux, tetos de memória até 1 GiB adiam novos processos locais do ClamAV e FreshClam. O diagnóstico mostra a limitação e uma análise sem veredicto ClamAV fica incompleta.
+- O scanner Linux exige uma versão corrigida do ClamAV. O diagnóstico separa a versão do executável e a revisão das assinaturas.
+- O pacote Windows passa a incluir ClamAV 1.5.5, com assinatura do fornecedor e fonte correspondente verificadas no empacotamento.
+- O prazo de libertação da janela escondida acompanha a pressão de memória e conserva o tempo já decorrido.
+
+## 0.2.5-rc.3 — Preview Windows publicada
 
 - A janela escondida pode ser libertada depois de um período de inatividade, incluindo no arranque automático em segundo plano. O serviço de proteção continua disponível e a janela volta a abrir pelo ícone da área de notificações.
 - Em Linux, o controlador de recursos usa o limite de memória do processo quando é inferior à memória física. O painel apresenta os dois valores separadamente.
