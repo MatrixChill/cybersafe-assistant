@@ -1457,6 +1457,7 @@ function wireRealtimeEvents() {
     if (isQuitting) return;
     isServiceRunning = connected;
     if (!connected) {
+      sentServiceLevel = null;
       traySnapshot.paint({ ...DEFAULT_TRAY_SNAPSHOT, protectionEnabled: null, pausedUntil: null });
       // Sem pipe, nenhum estado de análise está confirmado: a linha
       // desaparece até o motor voltar a publicar.
@@ -1567,11 +1568,11 @@ function focusEnginePath(): string {
     ? path.join(process.resourcesPath, "scan-engine.exe")
     : path.resolve(__dirname, "../../native-engine/build/Release/scan-engine.exe");
 }
-/** Lê o estado de ecrã inteiro (só Windows) e atualiza a histerese; falhas não mudam nada. */
+/** Lê o estado de ecrã inteiro no Windows ou o GameMode no Linux. */
 function probeFocusState(): void {
   if (focusProbeRunning) return;
   if (process.platform === "linux") {
-    // Sem GameMode instalado ou sem sessão D-Bus: erro → leitura nula → nada muda.
+    // Sem GameMode instalado ou sem sessão D-Bus, a leitura fica em falta.
     focusProbeRunning = true;
     execFile("/usr/bin/busctl", GAMEMODE_BUSCTL_ARGS, { timeout: 2_000, maxBuffer: 1024 }, (error, stdout) => {
       focusProbeRunning = false;
@@ -1581,7 +1582,10 @@ function probeFocusState(): void {
   }
   if (process.platform !== "win32") return;
   const exe = focusEnginePath();
-  if (!fs.existsSync(exe)) return;
+  if (!fs.existsSync(exe)) {
+    autoGame = updateAutoGame(autoGame, null);
+    return;
+  }
   focusProbeRunning = true;
   execFile(exe, ["--focus-state"], { timeout: 2_000, windowsHide: true }, (error, stdout) => {
     focusProbeRunning = false;
@@ -1606,14 +1610,15 @@ function selfUsage(): SelfUsageProcess[] {
   return out;
 }
 
-let sentServiceLevel: string | null = null;
+let sentServiceLevel: { key: string } | null = null;
 /** Envia o nível ao serviço (lotes e adiamento das análises agendadas). Falha → tenta no próximo tick. */
 function syncServiceResourceLevel(level: ResourceControllerState["level"], gameMode: boolean): void {
   const key = `${level}:${gameMode}`;
-  if (key === sentServiceLevel) return;
-  sentServiceLevel = key;
+  if (!client.isConnected || key === sentServiceLevel?.key) return;
+  const request = { key };
+  sentServiceLevel = request;
   client.request("resources.setLevel", { level, gameMode }).catch(() => {
-    if (sentServiceLevel === key) sentServiceLevel = null;
+    if (sentServiceLevel === request) sentServiceLevel = null;
   });
 }
 
