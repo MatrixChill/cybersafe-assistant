@@ -445,12 +445,13 @@ describe("ClamavBridge — o veredicto vem do OUTPUT, não do exit code", () => 
       spawn: makeFakeSpawner({
         code: 2,
         stdout: "Scanned files: 0\nInfected files: 0\nTotal errors: 1\n",
-        stderr: `LibClamAV Warning: Can't open file ${target}: 225\n`,
+        stderr: `LibClamAV Warning: Can't open file ${target}: Permission denied\n`,
       }).spawn,
     });
     const res = await bridge.scanFile(target);
     assert.equal(res.verdict, "error");
     assert.equal(res.reason, "file-unreadable");
+    assert.equal(res.win32ErrorCode, undefined);
     assert.equal(res.status.status, "active", "um ficheiro ilegível não degrada o ClamAV");
     assert.doesNotMatch(res.status.detail, /carregar a base/);
   });

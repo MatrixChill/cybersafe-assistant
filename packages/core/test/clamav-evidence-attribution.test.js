@@ -128,13 +128,16 @@ describe("F6 — stdout descodificado por chunk corrompe o caminho e perde a det
       stdout: outcome.stdout,
       stderr: outcome.stderr,
       code: outcome.code,
+      platform: "win32",
       fileExists: () => true,
     });
     assert.equal(
       parsed.files[0].reason,
-      "file-unreadable",
+      "external-protection-blocked",
       `o erro de leitura não pode desaparecer por descodificação: ${JSON.stringify(parsed.files[0])}`,
     );
+    assert.equal(parsed.files[0].win32ErrorCode, 225);
+    assert.equal(parsed.detected, false);
   });
 });
 
