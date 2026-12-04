@@ -20,7 +20,7 @@
 | **Linux Lite x86_64** | [DEB](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-lite-preview.1/CyberSafe-Assistant-Linux-Lite-0.2.4-amd64.deb) · [AppImage](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-lite-preview.1/CyberSafe-Assistant-Linux-Lite-0.2.4-x86_64.AppImage) | [SHA-256](https://github.com/MatrixChill/cybersafe-assistant/releases/download/linux-v0.2.4-lite-preview.1/SHA256SUMS.txt) · [Preview experimental](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-lite-preview.1). Instalação manual. |
 | **Android, macOS e ARM** | Sem edição oficial distribuída neste repositório. | Confirma a origem de qualquer APK divulgado em nome do CyberSafe. |
 
-Pré-release para testes manuais no Windows: [0.2.5-rc.3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.5-rc.3). Inclui libertação da janela escondida e melhorias no controlo de recursos. A release tem o Setup sem Authenticode e o respetivo SHA-256. A distribuição é manual.
+Pré-release para testes manuais no Windows: [0.2.5-rc.4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.5-rc.4). Inclui o ClamAV 1.5.5, que corrige vulnerabilidades da 1.5.4, e um conjunto inicial de bases verificado. A release tem o Setup sem Authenticode e o respetivo SHA-256. A distribuição é manual.
 
 Arch e Nigor têm canais Experimental independentes com manifestos Ed25519. A opção «Lembrar-me» e a chave pessoal do VirusTotal exigem uma carteira de segredos compatível e desbloqueada em Linux. [Distribuições e canais](docs/distribution-channels.md) · [Configurar VirusTotal](docs/reputacao-externa.md).
 

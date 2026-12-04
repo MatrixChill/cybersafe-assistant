@@ -9,7 +9,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Próxima ação exata
 
-Para retomar, consultar as próximas ações na secção «RC3 e ensaios prolongados». As tabelas iniciais e os bloqueios originais ficam como histórico da auditoria de 3 de dezembro.
+Para retomar, consultar a secção «2026-12-04 — RC4 publicada e instalada» no fim deste ficheiro. A secção «RC3 e ensaios prolongados» fica como histórico. As tabelas iniciais e os bloqueios originais ficam como histórico da auditoria de 3 de dezembro.
 
 ## Otimização (ordem 1–8)
 
@@ -164,3 +164,33 @@ Linux (laboratório CyberSafeArchLab, utilizador `csbuild`, receitas de ensaio N
 - O scanner Linux e a admissão do daemon verificam a versão do executável nas séries 1.4 e 1.5. No Nigor, o estado apresenta a versão observada em `clamscan` separadamente das revisões das assinaturas. Um ClamAV real `1.5.4` foi recusado com `unsupported-version` e um `1.5.5` assinado pela Talos completou o probe a 2 e 4 GiB em WSLg. A 1 GiB não houve OOM e o probe terminou com `memory-budget`. Estes foram ensaios dirigidos do motor, sem a duração da matriz RC3.
 - O bundle Windows `1.5.5` foi obtido pelo procedimento Talos original e preserva a fonte e a assinatura correspondente. A execução relocalizada e uma análise benigna com 3 628 216 assinaturas passaram. A RC4 tem identidade própria e precisa do seu freeze aprovado antes de gerar Setup.
 - O preflight físico continua a encontrar a RC2 aberta. A atualização autorizada depende da saída normal pela tray, da nova cópia fria com quick_check e da verificação de versão e payload após instalar. A validação visual no Windows depende de interação manual.
+
+### 2026-12-04 — RC4 publicada e instalada
+
+- **Freeze.** A primeira aprovação (`ebc117…`) incluía binários nativos que não coincidiam com uma compilação limpa, e o `--write` recusou-os. O launcher e o `scan-engine` foram recompilados com `/Brepro` em dois worktrees independentes e deram hashes iguais (`477f2aed…` e `ee40397f…`). O proprietário aprovou o novo digest `fe3a30d7456985c36188c7a4dd9bdd059fabd6f335508006643754037d725b4a` (HEAD `35feeb5`, árvore `bb145373`, 2175 entradas). O registo de aprovação é `windows-025-rc4-35feeb5-fe3a30d.json`. Estado: Concluído.
+- **Distribuição.** Setup de 325 716 363 bytes, SHA-256 `0d0c92defd06f0a0014552e8bdf1de662a001b308441fdf7a151f8691fc3249b`, sem Authenticode. O payload tem 443 ficheiros e foi conferido: launcher e motor iguais aos reproduzíveis, ClamAV 1.5.5, prebuild SQLite win32-x64 e bases iniciais ClamAV. Publicado como [pré-release `v0.2.5-rc.4`](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.5-rc.4), sem manifesto de atualização automática. O download publicado foi verificado contra o `SHA256SUMS.txt`. PR #11 integrado (`686442b`). Estado: Concluído.
+- **Instalação no PC.** A RC2 estava fechada (0 processos, serviço parado). Backup frio novo `before-windows-025rc4-20261204-114140`: 917 ficheiros com SHA-256 conferido e 12/12 bases SQLite com `integrity_check` ok. O instalador de reversão da RC2 está guardado e verificado. A instalação silenciosa terminou com saída 0, versão `0.2.5-rc.4` e `app.asar` igual ao payload. Dos 477 ficheiros de dados, nenhum ficou em falta. A janela abriu em 0,9 s, com os quatro motores ativos no Windows e a conta e a quarentena preservadas. Estado: Validado em execução.
+- **Memória Windows RC4.** Interface aberta: 464 MB privados (788 MB de working set). Janela escondida há 20 s: 475 MB. Janela escondida há 10 min, com o renderer libertado (5 processos): 374 MB privados e 575 MB de working set. A base RC2 do tracker (381–401 MiB com a janela aberta) foi medida noutro momento e com outro método. A comparação direta continua pendente.
+- **ClamAV `unsupported-version`.** O diagnóstico está correto: a 1.5.4 tem 10 vulnerabilidades corrigidas na 1.5.5 e na 1.4.7 (18-11-2026). O Arch `extra` ainda distribui a 1.5.4-2. A receita oficial `1.5.5-1` foi compilada no laboratório, com a assinatura Talos `Passed`. Receita para o Higor em `docs/nigor/CLAMAV-1.5.5-NIGOR.md`. A política de versões aceita automaticamente qualquer versão corrigida mais recente.
+- **Defeito encontrado e corrigido (PR #13).** Um adiamento do FreshClam por memória com 1 GiB ficava registado como falha, com backoff de 6 h. Os arranques seguintes, mesmo com 4 GiB, mostravam `definitions-stale`. A correção dá código próprio ao adiamento e volta a tentar ao fim de 15 min. Suite de serviço: 1029 + 12, 0 falhas.
+- **Matriz Nigor RC4 com ClamAV 1.5.5 a funcionar** (WSL, 240 s por teto, sem swap):
+
+  | Teto | ClamAV | Pico |
+  |---|---|---|
+  | 1 GiB | `memory-budget` | 336 MiB |
+  | 1,5 GiB | ativo | 1279 MiB |
+  | 2 GiB | ativo | 1462 MiB |
+  | 4 GiB | ativo | 1280 MiB |
+
+  Não houve OOM em nenhum teto. As linhas `status=5/TRAP` aparecem só no `systemctl stop`: o processo termina mal com SIGTERM, o que fica por investigar. Faltam ensaios com análises reais e em hardware Nigor OS.
+- **dev-canary (PR #12, integrado).** O ENOENT era consequência de um timeout de 10 s: o hook apagava a pasta com o scan ainda a decorrer. O teste passa a cancelar a análise e a esperar pelo estado terminal antes da limpeza, com um limite de 60 s. Não houve indícios de interferência do Defender.
+- **Próximas ações.**
+  1. Integrar o PR #13 depois da CI.
+  2. Medir a RC2 e a RC4 com o mesmo método: perfis, análises, modo de jogo e Smart Optimization.
+  3. Investigar o TRAP no SIGTERM.
+  4. Fazer ensaios prolongados com análises a 1,5 GiB.
+  5. Validar o launcher Wine e a prevenção.
+  6. Testar em hardware Nigor real.
+  7. Preparar a 0.2.5 estável.
+
+  O VirusTotal continua dependente de uma chave nova; não usar a que foi exposta.

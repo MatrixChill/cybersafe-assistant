@@ -1,11 +1,12 @@
 # CHANGELOG técnico — CyberSafe Assistant
 
-## 0.2.5-rc.4 — Preview em preparação
+## 0.2.5-rc.4 — Preview Windows publicada
 
 - Em Linux, tetos de memória até 1 GiB adiam novos processos locais do ClamAV e FreshClam. O diagnóstico mostra a limitação e uma análise sem veredicto ClamAV fica incompleta.
 - O scanner Linux exige uma versão corrigida do ClamAV. O diagnóstico separa a versão do executável e a revisão das assinaturas.
 - O pacote Windows passa a incluir ClamAV 1.5.5, com assinatura do fornecedor e fonte correspondente verificadas no empacotamento.
 - O prazo de libertação da janela escondida acompanha a pressão de memória e conserva o tempo já decorrido.
+- O launcher e o motor nativo do Windows são compilados de forma reproduzível (`/Brepro`), e o freeze só os aceita quando coincidem byte a byte com uma compilação limpa.
 
 ## 0.2.5-rc.3 — Preview Windows publicada
 
