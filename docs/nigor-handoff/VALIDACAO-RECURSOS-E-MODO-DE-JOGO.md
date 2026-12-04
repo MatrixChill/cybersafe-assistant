@@ -14,7 +14,16 @@ Testado no laboratório Arch (WSL, CyberSafeArchLab). Ainda não foi testado num
 
 No laboratório Arch WSLg, o pacote Nigor `0.2.5rc2-8` foi iniciado com as mesmas definições ClamAV em quatro unidades de ensaio sem swap, com aceleração gráfica ativa. A 1 GiB o sistema terminou a aplicação por falta de memória após 11,9 s. Sem teto na unidade, o grupo atingiu 1,72 GiB e o `clamscan` chegou a cerca de 971 MiB de RSS no arranque. Com um teto de 1,5 GiB, a aplicação permaneceu ativa durante dois minutos e atingiu o limite durante o arranque. Com 2 GiB, permaneceu ativa durante cinco minutos, com um pico de 1,72 GiB. O limite mínimo para arranque e análise no Nigor OS em hardware real continua por validar.
 
+A série prolongada confirmou que o Chromium podia mover o processo principal para um scope XDG separado. As medições acima aplicam-se à unidade do ensaio. Uma segunda série usa um bus de sessão isolado e confirma a pertença do processo principal ao grupo de memória. Esta configuração de laboratório deixa a validação do GameMode e da integração do ambiente gráfico em ensaios separados.
+
 Na próxima build, o painel de recursos mostra o limite efetivo do processo quando este é inferior à memória física. Num ensaio num sistema com pouca memória, regista também o consumo do grupo durante o arranque, o estado dos motores e qualquer `oom-kill` no journal.
+
+## Provas RC3 no laboratório
+
+- Com a RC3 Nigor instalada em WSLg, o renderer saiu após 600,5 s de arranque oculto e voltou ao reabrir por segunda invocação. A API e o serviço mantiveram os mesmos PIDs. A proteção estava ligada em estado Degradado. Sem renderer, o serviço concluiu a análise manual dos 24 ficheiros benignos e publicou três deteções EICAR em Downloads. A quarentena do perfil de ensaio separado foi validada com política explícita.
+- Antes da libertação, o renderer tinha aproximadamente 163 MiB de RSS, 96 MiB de PSS e 76 MiB de memória exclusiva (USS). O consumo do grupo mediu 525 MiB antes e 462 MiB numa amostra depois, com os serviços em execução. As duas amostras representam cargas pontuais.
+- O serviço sem interface terminou por OOM em 6,06 s com 1 GiB e swap desativada. O carregamento das bases ClamAV dominava a última amostra. Os perfis de recursos preservam as bases e os motores; o lote agendado e a permanência da interface variam separadamente.
+- Com NetHack em WSLg, o GameMode registou um cliente. O pedido agendado permaneceu em espera enquanto esse cliente estava ativo e foi aceite após o intervalo de recuperação. Os efeitos em FPS e a integração com o ambiente gráfico Nigor continuam por medir.
 
 ## Passos
 
