@@ -142,13 +142,29 @@ function createEngineAdapter(analyzer, threatEvents, clamav) {
   };
 }
 
+const TERMINAL = new Set(["completed", "failed", "cancelled"]);
+
 async function scanDir(mgr, dir) {
   const id = await mgr.startScan("custom", dir);
   assert.ok(id, "startScan deve devolver um id");
-  const finalState = await waitFor(() => {
+  const terminal = () => {
     const state = mgr.getScan(id);
-    return state && (state.status === "completed" || state.status === "failed") ? state : null;
-  });
+    return state && TERMINAL.has(state.status) ? state : null;
+  };
+  let finalState;
+  try {
+    // Isolado demora ~7 s; na suite completa, com motores reais e carga de
+    // outros testes, passava dos 10 s.
+    finalState = await waitFor(terminal, 60_000);
+  } finally {
+    // Nunca deixar um scan vivo para o hook `after`: se o tempo esgotar,
+    // cancela e espera pelo estado terminal antes de a pasta ser apagada.
+    // Era isto que produzia o ENOENT a meio do scan.
+    if (!terminal()) {
+      mgr.cancelScan(id);
+      await waitFor(terminal, 30_000).catch(() => {});
+    }
+  }
   assert.equal(finalState.status, "completed", `scan devia completar (erro: ${finalState.error})`);
   return finalState;
 }
