@@ -2,6 +2,14 @@
 
 ## Estado atual · 2026-12-04
 
+### Retoma da aceitação Windows
+
+- O equipamento pessoal está em 0.2.5 do freeze `56d8ae3`. Instalação Orbital B, payload 438/438, continuidade de serviço em segundo plano e preservação de dados confirmados. O autostart está desativado pelo Windows desde 08/11 e a monitorização pessoal está desativada por preferência. Não alterar estas preferências nem reiniciar sem consentimento.
+- `codex/windows-025-acceptance-followup` prepara a 0.2.6-rc.1. Distingue os estados Win32 225/226 dos erros de I/O, preserva a deteção própria e regista o tempo efetivo que a janela ficou oculta. A instalação e o NSIS frozen anteriores continuam intocados. Confirmar o novo inventário antes de qualquer pedido de freeze.
+- Defender preservado. Ensaios de motores e tempo real foram feitos em perfil descartável. VirusTotal validado por contrato com respostas controladas, sem credencial real no perfil. A avaliação Windows da interface decorre dentro dos limites da ferramenta de controlo. Comparar a RAM gráfica Windows apenas com perfis equivalentes.
+- PR #17 mantém o histórico Linux e CI verde. Pacotes e procedimentos Higor em `LINUX-025-LAB-e6e43fb`, no diretório privado de evidências. Repetição Wine com Nigor `0.2.5-9` manteve a identidade dos bytes selados do PE benigno. Ainda não há garantia de prevenção global ou cobertura do carregamento de DLLs. A 1 GiB, o ClamAV tem capacidade limitada.
+- Consultar `WINDOWS-025-56d8ae3/ACEITACAO-INSTALADA.md` e o relatório de seguimento. Não ativar instalação automática. A eventual publicação Stable exige aprovação final e evidência da confiança do editor, da assinatura do manifesto e da atualização instalada.
+
 - **Código integrado.** O [PR #16](https://github.com/MatrixChill/cybersafe-assistant/pull/16) entrou na `main` em `db369bc8e9ff33ee7a4bfd4cdf82b989da1d8329`. Inclui o PR #15, a correção de memória ClamAV, a recuperação do GameMode/perfil e a identidade dos alertas Nigor. O Setup público RC4 continua ligado a `35feeb5`. O freeze de distribuição da 0.2.5 ainda precisa da aprovação do HEAD exato.
 - **Windows A/B.** Serviços dos Setups oficiais, perfis descartáveis, mesmas definições e 150 ficheiros benignos. RC2/RC4: 71,921/71,524 s, 150/150 analisados em ambas, 0 falhas e inconclusivos. Pico privado 1 282,1/1 285,0 MiB; `clamscan.exe` ~1 211 MiB privados. A série da janela RC2 está recolhida. A janela RC4 ainda depende da saída normal da RC2 de laboratório pela tray. O backup da RC4 pessoal permanece validado.
 - **Tempo real Nigor.** Quatro ensaios de 10 min com main contido, sem OOM. A 1 GiB, 72 inconclusivos e alertas apenas nos dois EICAR simples. A 1,5, 2 e 4 GiB, 72 análises benignas conclusivas e seis alertas por cenário, incluindo ZIP e ZIP aninhado. Os alertas apareceram cerca de 3 a 17,2 s após a escrita. A política do laboratório não pôs ficheiros em quarentena. A proteção observada foi pós-gravação.

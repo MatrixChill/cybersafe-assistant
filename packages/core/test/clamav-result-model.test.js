@@ -87,9 +87,7 @@ describe("parseClamavOutput — ficheiro removido durante a análise", () => {
     const out = parseClamavOutput({
       files: ["C:\\tmp\\eicar.txt"],
       stdout: FOUND_SUMMARY(0, 1),
-      stderr:
-        "LibClamAV Warning: Can't open file C:\\tmp\\eicar.txt: 225\n" +
-        "WARNING: Can't open file C:\\tmp\\eicar.txt: Invalid argument\n",
+      stderr: "WARNING: Can't open file C:\\tmp\\eicar.txt: Invalid argument\n",
       code: 2,
       fileExists: () => false,
     });
@@ -138,6 +136,54 @@ describe("parseClamavOutput — ficheiro removido durante a análise", () => {
     assert.equal(out.files[0].verdict, "detected", "a deteção é a informação principal");
     assert.equal(out.files[0].removedDuringScan, true, "e a remoção também é reportada");
     assert.equal(out.files[0].signature, "Eicar-Signature");
+  });
+});
+
+describe("parseClamavOutput — bloqueio externo indicado pelo Win32", () => {
+  for (const [win32ErrorCode, reason] of [[225, "external-protection-blocked"], [226, "external-protection-removed"]]) {
+    it(`distingue o código ${win32ErrorCode} sem atribuir uma deteção ao ClamAV`, () => {
+      const { files, detected } = parseClamavOutput({
+        files: ["C:\\tests\\amostra.txt"],
+        stdout: "Scanned files: 0\nInfected files: 0\nTotal errors: 1\n",
+        stderr: `LibClamAV Warning: Can't open file C:\\tests\\amostra.txt: ${win32ErrorCode}\n` +
+          "WARNING: Can't open file C:\\tests\\amostra.txt: Invalid argument\n",
+        code: 2,
+        platform: "win32",
+        fileExists: () => win32ErrorCode === 225,
+      });
+      assert.equal(files[0].reason, reason);
+      assert.equal(files[0].win32ErrorCode, win32ErrorCode);
+      assert.equal(files[0].verdict, "error");
+      assert.equal(files[0].removedDuringScan, win32ErrorCode === 226);
+      assert.equal(detected, false);
+      assert.doesNotMatch(files[0].detail, /Defender/);
+    });
+  }
+
+  it("associa o bloqueio ao caminho exato quando há nomes iguais e preserva FOUND", () => {
+    const { files } = parseClamavOutput({
+      files: ["C:\\a\\amostra.txt", "C:\\b\\amostra.txt"],
+      stdout: "C:\\b\\amostra.txt: Lab.Test FOUND\n",
+      stderr: "LibClamAV Warning: Can't open file C:\\a\\amostra.txt: 225\n",
+      code: 2,
+      platform: "win32",
+      fileExists: () => true,
+    });
+    assert.equal(files[0].reason, "external-protection-blocked");
+    assert.equal(files[1].verdict, "detected");
+    assert.equal(files[1].signature, "Lab.Test");
+  });
+
+  it("não usa um código Win32 fora de Windows nem o transfere por nome", () => {
+    const file = "/scan/amostra.txt";
+    for (const [platform, location] of [["linux", file], ["win32", "/another/amostra.txt"]]) {
+      const { files } = parseClamavOutput({
+        files: [file], stdout: "", stderr: `LibClamAV Warning: Can't open file ${location}: 225\n`,
+        code: 2, platform, fileExists: () => true,
+      });
+      assert.equal(files[0].verdict, "error");
+      assert.equal(files[0].win32ErrorCode, undefined);
+    }
   });
 });
 

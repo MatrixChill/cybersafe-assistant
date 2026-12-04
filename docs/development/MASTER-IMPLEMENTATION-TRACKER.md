@@ -9,6 +9,15 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Próxima ação exata
 
+### Aceitação instalada e candidata 0.2.6-rc.1
+
+- A instalação pessoal 0.2.5 veio do freeze `56d8ae3`. Orbital B concluiu, os 438 ficheiros conferem, a base SQLite está íntegra e a API local está ativa. Não houve nova instalação nem publicação. O autostart está desativado pelo Windows desde 8 de novembro, antes da instalação. O próximo reinício exige autorização e deve respeitar essa preferência.
+- Na 0.2.5, o Defender bloqueou a leitura do EICAR com Win32 225, sem alterar a proteção. O parser devolveu erro de acesso. Esta candidata distingue 225 (bloqueado) e 226 (remoção reportada pelo Windows) por caminho exato, separadamente de `FOUND` e de problemas genéricos de leitura. O diagnóstico da libertação do renderer passa a registar o tempo medido desde a ocultação. O prazo adaptativo permanece igual.
+- ClamAV, YARA e HashDB acertaram nos controlos sintéticos positivo e negativo. O motor nativo devolveu o SHA-256 correto para ambos. No perfil isolado Windows, o watcher real detetou a assinatura sintética conhecida, recuperou os seis ficheiros do teste de saturação e confirmou o encerramento. Os testes preservaram a monitorização pessoal. Passaram 49 testes dirigidos de otimização, modo de jogo, perfis, histórico, reversão, arranque e VirusTotal. A consulta real do VirusTotal requer chave configurada e consentimento.
+- A medição pessoal observou janela aberta, ocultação e regresso, com API e serviço contínuos. O temporizador configurado era de 30 s quando libertou o renderer. A observação desde a ocultação até à primeira amostra sem renderer foi de 71,01 s. A política pode mudar de nível sem reiniciar a contagem. Os ensaios A/B com perfis iguais cobrem o Scanner e as funções de decisão, não toda a interação gráfica Windows.
+- PR Linux #17 revisto com CI verde. O Nigor `0.2.5-9` voltou a passar a inspeção do PE benigno, a verificação dos bytes selados e a execução Wine nessa fixture. A inspeção manteve `launchAuthorised:false` e `preventionConfirmed:false`. O launcher integrado no hardware Nigor OS, o carregamento de DLLs e o bloqueio preventivo generalizado continuam por demonstrar. O guia do Higor inclui os pacotes, hashes e critérios de validação.
+- Stable continua NO-GO. A cadeia de assinatura pode ser preparada através de projeto elegível à SignPath Foundation, mediante aceitação e política de publicação. A candidata Windows requer nova aprovação do inventário, packaging conforme e revisão de segurança. A assinatura, o teste de atualização instalada e a publicação têm gates próprios.
+
 Para retomar, consultar as secções finais de 4 de dezembro e o [handoff](../../HANDOFF-CHATGPT.md). As tabelas iniciais e as secções anteriores conservam o estado de cada auditoria.
 
 ## Otimização (ordem 1–8)

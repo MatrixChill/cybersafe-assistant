@@ -1278,7 +1278,9 @@ function scheduleHiddenRelease(win: BrowserWindow, since = performance.now()): v
     hiddenRelease = null;
     if (win.isDestroyed() || mainWindow !== win) return;
     if (!shouldReleaseHiddenWindow({ visible: win.isVisible(), quitting: isQuitting, awaitingRenderer: exitConfirmResolve !== null })) return;
-    logExitEvent("window-released", { delayMs: hiddenReleaseDelayMs(level), level });
+    logExitEvent("window-released", {
+      delayMs: hiddenReleaseDelayMs(level), hiddenElapsedMs: Math.round(performance.now() - since), level,
+    });
     initialWindowPresentation?.dispose();
     initialWindowPresentation = null;
     mainWindow = null;

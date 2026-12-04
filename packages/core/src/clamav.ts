@@ -51,6 +51,7 @@ export interface ClamavScanResult {
   reason?: ClamavErrorReason;
   removedDuringScan?: boolean;
   detail?: string;
+  win32ErrorCode?: 225 | 226;
 }
 
 /**
@@ -70,6 +71,8 @@ export type ClamavErrorReason =
   | "database-unavailable"
   | "file-removed-during-scan"
   | "file-unreadable"
+  | "external-protection-blocked"
+  | "external-protection-removed"
   | "detection-unattributed"
   | "inconsistent-exit"
   | "timeout"
@@ -95,6 +98,8 @@ export interface ClamavFileOutcome {
    */
   removedDuringScan?: boolean;
   exitCode?: number | null;
+  /** Código da operação de leitura Win32, distinto do código de saída do clamscan. */
+  win32ErrorCode?: 225 | 226;
 }
 
 export interface ClamavBatchOutcome {
@@ -116,6 +121,7 @@ export interface ClamavParseInput {
   stdout: string;
   stderr: string;
   code: number | null;
+  platform?: NodeJS.Platform;
   timedOut?: boolean;
   killed?: boolean;
   /** O ficheiro ainda existe? Chamado só quando é preciso distinguir. */
@@ -278,14 +284,24 @@ export function parseClamavOutput(input: ClamavParseInput): ClamavBatchOutcome {
 
   // 3. Ficheiros que o clamscan não conseguiu ler.
   const unreadable = new Set<string>();
+  const windowsProtectionErrors = new Map<string, 225 | 226>();
+  const isWindows = (input.platform ?? process.platform) === "win32";
   for (const rawLine of stderr.split(/\r?\n/)) {
     const m = UNREADABLE.exec(rawLine.trim());
     if (!m) continue;
     // O clamscan acrescenta o motivo (`": 225"`, `": Permission denied"`).
     const split = splitOnLastColonSpace(m[1].trim());
-    unreadable.add(pathKey(split ? split.target : m[1].trim()));
+    const key = pathKey(split ? split.target : m[1].trim());
+    unreadable.add(key);
+    // O diagnóstico numérico é da leitura. Uma segunda linha genérica para
+    // o mesmo ficheiro não apaga essa informação. Só atribuímos o código ao
+    // caminho exato indicado pelo motor, nunca por coincidência do nome.
+    if (isWindows && (split?.rest === "225" || split?.rest === "226")) {
+      windowsProtectionErrors.set(key, split.rest === "225" ? 225 : 226);
+    }
   }
   const isUnreadable = (file: string) => {
+    if (unreadable.has(pathKey(file))) return true;
     // Mesmo critério do `signatureFor`: por nome só quando o nome é inívoco
     // entre os ficheiros pedidos. Uma linha de erro que é de OUTRO ficheiro
     // não pode alargar-se a este por coincidência de basename (Codex F4) — o
@@ -388,6 +404,19 @@ export function parseClamavOutput(input: ClamavParseInput): ClamavBatchOutcome {
     // 3. Ficheiro que o clamscan não conseguiu ler.
     if (isUnreadable(file)) {
       const removed = !stillThere();
+      const win32ErrorCode = windowsProtectionErrors.get(pathKey(file));
+      if (win32ErrorCode !== undefined) {
+        return {
+          ...base,
+          verdict: "error",
+          reason: win32ErrorCode === 225 ? "external-protection-blocked" : "external-protection-removed",
+          win32ErrorCode,
+          removedDuringScan: removed,
+          detail: win32ErrorCode === 225
+            ? "Análise não concluída: o Windows bloqueou a leitura devido à proteção do sistema (225)."
+            : "Análise não concluída: o Windows informou que a proteção do sistema removeu o ficheiro (226).",
+        };
+      }
       return {
         ...base,
         verdict: "error",
@@ -4330,6 +4359,7 @@ export class ClamavBridge {
       reason: outcome?.reason,
       removedDuringScan: outcome?.removedDuringScan,
       detail: outcome?.detail,
+      ...(outcome?.win32ErrorCode === undefined ? {} : { win32ErrorCode: outcome.win32ErrorCode }),
     };
   }
 
