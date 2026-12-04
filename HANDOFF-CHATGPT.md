@@ -1,6 +1,15 @@
-# Transferência de contexto: CyberSafe Assistant (2026-12-03)
+# Transferência de contexto: CyberSafe Assistant
 
-Este ficheiro chega para retomar o trabalho sem a conversa anterior. Não contém segredos. Lê também `docs/development/MASTER-IMPLEMENTATION-TRACKER.md`: a secção mais recente é a de 2026-12-03 (noite).
+## Estado atual · 2026-12-04
+
+- PR #9 integrado na `main` pelo commit `b93ac5b5518488ae17b478ed75d9522c17325972`. CI Windows e Linux aprovada na execução `47289619410`. A secção mais recente do [tracker](docs/development/MASTER-IMPLEMENTATION-TRACKER.md) prevalece sobre o registo histórico abaixo.
+- Windows `0.2.5-rc.3` compilado a partir do freeze `windows-025-rc3-b93ac5b`. Setup online com 216 672 017 bytes, SHA-256 `73e2b9abd620545d470dfed3b12f521cb76d58a6b2f25bf6eae473718f336066`, 439 ficheiros conferidos no payload, sem Authenticode. A Draft Release conserva o `targetCommitish` exato e o `SHA256SUMS.txt`. Nenhum manifesto de atualização foi publicado.
+- Recuperação Windows: RC2 preservada, Setup com SHA-256 verificado, backup frio com 917 ficheiros e SQLite 11/11. Confirmar saída normal da RC2 e verificar alterações ao perfil antes da instalação. O ensaio comparativo exige a API Windows com o encaminhamento de porta do WSL inativo. Correlacionar o boot ID do processo e só então comparar as duas versões.
+- Linux: nos ensaios WSLg com bases completas a configuração de 1 GiB voltou a provocar OOM. A unidade de 1,5 GiB completou 750 s e três análises benignas de 24 ficheiros. As medições `memory.current`, RSS, PSS e USS têm significados distintos. Os ensaios mais recentes e as suas limitações estão no tracker. Os dois pacotes Arch/Nigor RC3 são de laboratório.
+- Prevenção: o kernel WSL demonstrou autorizar e recusar um executável ELF benigno marcado com `FAN_OPEN_EXEC_PERM`, numa prova privilegiada restrita ao ficheiro. Wine 11.21 executou um PE benigno com saída 42 sem gerar esse evento para o PE. O lançador assistido e a validação Nigor OS real permanecem em aberto.
+- `codex/rc3-lab-followup` mantém o ajuste do verificador NSIS fora da árvore congelada da RC3. O verificador identifica o Setup pelo artefacto esperado e continua a rejeitar saída ausente ou antiga. O commit do Setup continua fixo em `b93ac5b`.
+
+## Registo histórico · 2026-12-03
 
 ## 1. Onde está o código
 
@@ -190,10 +199,10 @@ Textos em português de Portugal, sem inventar dados.
 ```text
 Vais continuar o projeto CyberSafe Assistant (repositório MatrixChill/cybersafe-assistant) no ponto exato onde outro agente parou.
 
-1. Lê primeiro, por inteiro, HANDOFF-CHATGPT.md na raiz do ramo codex/weak-pc-memory (worktree C:\Users\caioc\.cybersafe-integration\cross-platform-20261203). Depois lê a secção mais recente de docs/development/MASTER-IMPLEMENTATION-TRACKER.md.
-2. Confirma o estado real antes de agir: git status, git log origin/main..HEAD, gh pr checks 9. Não repitas investigações que o handoff dá como concluídas.
-3. Executa a secção 7 ("Pendente, por ordem exata"), cumprindo os critérios de conclusão de cada passo. Se um passo ficar bloqueado por algo que só o utilizador pode fazer, regista-o no tracker e passa ao seguinte.
-4. As autorizações da secção 9 já foram dadas pelo proprietário: não as voltes a pedir. Respeita todas as restrições dessa secção. Nunca apresentes a aprovação do proprietário como revisão independente, nunca escrevas palavras-passe nem chaves de API e nunca publiques uma versão que falhe a CI, o source freeze ou a verificação de integridade.
+1. Lê a secção «Estado atual» deste ficheiro e a entrada mais recente de docs/development/MASTER-IMPLEMENTATION-TRACKER.md. Os dados datados de 3 de dezembro são históricos.
+2. Confirma a árvore, os PRs, a CI, a release e a instalação existentes antes de agir. Usa os relatórios guardados para evitar repetir ensaios que continuam válidos.
+3. Executa as ações pendentes da entrada mais recente do tracker. Se uma depender do proprietário ou de um ambiente indisponível, regista a causa e continua o trabalho independente.
+4. Verifica as autorizações nas mensagens do proprietário. Preserva a correspondência exata entre CI, commit, manifesto e instalador. A chave VirusTotal anteriormente exposta está excluída dos testes. Evita publicar segredos e mantém a pré-release fora do canal estável.
 5. Distingue sempre o que foi escrito, compilado, testado e validado em execução real. Não inventes medições nem resultados.
 6. Escreve em português de Portugal. Atualiza o tracker no fim de cada passo, com a próxima ação exata.
 7. Trabalha de forma autónoma até ao fim da secção 7. Não termines depois de um único commit nem me perguntes o que fazer a seguir.

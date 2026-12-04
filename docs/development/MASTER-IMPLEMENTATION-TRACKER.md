@@ -1,14 +1,15 @@
 # Master implementation tracker
 
 Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
-Branch de integração: `codex/cross-platform-20261203` (PR #6, rascunho). Main pública: v0.2.4.
+O PR #9 está integrado na `main`. A atualização do laboratório e do empacotamento está em `codex/rc3-lab-followup`. A versão estável publicada é `v0.2.4`.
 
 Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
 Validado em execução · Bloqueado · Não aplicável · Concluído.
 «Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
 
 ## Próxima ação exata
-Ver a última linha «Em implementação» da tabela; se não houver, a primeira «Pendente» pela ordem.
+
+Usar a lista de ações da sessão mais recente. O quadro seguinte regista a sequência original da implementação.
 
 ## Otimização (ordem 1–8)
 
@@ -135,3 +136,13 @@ Linux (laboratório CyberSafeArchLab, utilizador `csbuild`, receitas de ensaio N
 - Versão `0.2.5-rc.3` preparada na branch do PR #9. A sequência é confirmar CI, integrar na main, preparar o inventário no commit de distribuição e obter a aprovação exata de freeze.
 - Um quarto ensaio no Arch WSLg, com as mesmas bases ClamAV, completou dois minutos sob um teto de 1,5 GiB. O arranque atingiu o limite sem OOM. A margem para outras cargas a 1,5 GiB continua por validar.
 - A janela criada pelo arranque automático com `--hidden` também agenda a libertação do renderer. O teste reproduziu a falta do temporizador quando a janela nasce escondida e confirmou que abrir a janela cancela a libertação.
+
+### 2026-12-04 — RC3 e ensaios prolongados
+
+- **Distribuição Windows.** PR #9 integrado no commit `b93ac5b5518488ae17b478ed75d9522c17325972`; [CI](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47289619410) aprovada. Freeze `windows-025-rc3-b93ac5b`, árvore `999955d9039ff933c3f252e6aee6e5b5dd374e2d`, 2174 entradas, digest `fb2c4f8471baf5f86a82e41bd98a0fcfe003442044719d9f9c7f347ca80ec738`. Setup online de 216 672 017 bytes, SHA-256 `73e2b9abd620545d470dfed3b12f521cb76d58a6b2f25bf6eae473718f336066`, 439 ficheiros extraídos iguais ao payload montado. A variante offline contém as bases e é interna. A RC3 online segue como Preview manual sem Authenticode nem atualização automática.
+- **Recuperação e medição Windows.** 917 ficheiros no backup frio RC2 com correspondência SHA-256, 11/11 bases SQLite aprovadas e Setup RC2 verificado. Primeira linha de base RC2: janela ao fim de 1,64 s, mediana 401,2 MiB privados nas amostras finais e pico 504,6 MiB. O WSL encaminhava a porta 4000 durante o ensaio e ambos os lados devolviam o mesmo boot ID. Repetir a comparação funcional com a porta local Windows livre antes de usar esses números como referência.
+- **Linux/WSLg.** Em Nigor `0.2.5rc2-8`, com `MemorySwapMax=0`, um perfil novo a 1 GiB terminou por OOM em cerca de 26 s. A 1,5 GiB completou 750 s e três análises de 24 ficheiros benignos, com todos os motores ativos, pico no limite e cerca de 577 MiB de mediana no fim. A proteção em tempo real estava desativada neste perfil novo. Esta execução não prova cobertura defensiva nem um requisito mínimo para hardware.
+- **ClamAV A/B.** Mesmos 24 ficheiros e bases do laboratório. Um lote em `clamscan` levou 6,47 s. O `clamd` respondeu em 20 a 190 ms por lote após o arranque, mantendo cerca de 960 MiB residentes. A recarga sequencial fez a análise coincidente esperar cerca de 36 s e atingiu cerca de 983 MiB. A recarga concorrente chegou a 1,88 GiB no daemon e o pedido medido respondeu em 27 ms. O perfil Economia mantém o motor sob procura. O perfil Desempenho usa daemon local, um worker e recarga sequencial. Nenhum ensaio reduziu as bases ou as regras.
+- **Arch e Nigor.** `makepkg` gerou os pacotes internos RC3. Nigor `0.2.5rc3-8` SHA-256 `697e2ec45a32cc8258edd13bb91efd6ab0df66f85a27e9a9c6053d97af27adb7`. Arch `0.2.5rc3-11` SHA-256 `bfe755efea410a6acfec41768fce9df704c0a8d07926322a15d00cf90b14a5ea`. A receita de distribuição pública continua a exigir uma versão estável.
+- **Execução e Wine.** `FAN_OPEN_EXEC_PERM` devolveu `EPERM` sem privilégios. No laboratório privilegiado, o kernel recusou e depois permitiu a execução de um ELF benigno marcado, conforme a decisão. O Wine 11.21, obtido de um pacote Arch com assinatura válida, executou um PE benigno com código 42 e zero eventos `FAN_OPEN_EXEC_PERM` para esse ficheiro. A integração Wine precisa de uma decisão própria para o ficheiro efetivamente aberto pelo launcher. O teste não instalou qualquer mecanismo residente de bloqueio.
+- **Próximas ações:** fechar a RC2 normalmente, confirmar o backup atual, instalar a RC3 aprovada e medir os dois regimes com o serviço ativo. Concluir a matriz WSLg a 2 e 4 GiB e validar uma sessão Nigor RC3 com proteção ativa e libertação do renderer. Manter a validação VirusTotal dependente de chave nova aprovada e distinguir resultados WSLg dos ensaios em Nigor OS real.
