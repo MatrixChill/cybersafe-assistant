@@ -23,6 +23,17 @@ test('alertas: os cinco MAIS RECENTES do replay (que chega do mais antigo ao mai
   assert.equal(s.alerts[4].timestamp, ev(3).timestamp);
 });
 
+test('mantém o identificador do evento real e não aceita dados privados no seu lugar', () => {
+  const alert = { ...ev(1), id: 'evt-1796399670139-7', scanId: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa' };
+  const invalid = { ...ev(2), id: 'evt-1796399670139-/home/private', scanId: alert.id };
+  const snapshot = projectNigorStatus(base([alert, invalid]));
+  assert.equal(snapshot.alerts[0].id, null);
+  assert.equal(snapshot.alerts[0].scanId, null);
+  assert.equal(snapshot.alerts[1].id, alert.id);
+  assert.equal(snapshot.alerts[1].scanId, alert.scanId);
+  assert.doesNotMatch(JSON.stringify(snapshot), /home\/private/);
+});
+
 test('motivo do motor é exposto sem o detalhe técnico; desconhecido fica null', () => {
   const s = projectNigorStatus(base([], { yara: { status: 'unavailable', reason: 'invented' } }));
   assert.equal(s.engines.clamav, 'unavailable');

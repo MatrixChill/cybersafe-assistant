@@ -46,6 +46,10 @@ function identifier(value: string | undefined) {
   return typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9-]{27}$/i.test(value) ? value : null;
 }
 
+function eventIdentifier(value: string | undefined) {
+  return typeof value === "string" && /^evt-[0-9]{1,16}-[1-9][0-9]{0,15}$/.test(value) ? value : identifier(value);
+}
+
 function percent(value: number | null | undefined, status: string | undefined) {
   return status === "available" && typeof value === "number" && Number.isFinite(value)
     && value >= 0 && value <= 100 ? value : null;
@@ -149,7 +153,7 @@ export function projectNigorStatus({ protection, scans, events, hardware, defini
     // O replay chega do mais antigo para o mais recente: os alertas são os
     // cinco MAIS RECENTES (antes eram os cinco mais antigos da janela).
     alerts: events.filter(({ type }) => alertTypes.has(type)).reverse().slice(0, 5).map((event) => ({
-      id: identifier(event.id),
+      id: eventIdentifier(event.id),
       scanId: identifier(event.scanId),
       type: event.type,
       severity: known(event.severity, alertSeverities),
