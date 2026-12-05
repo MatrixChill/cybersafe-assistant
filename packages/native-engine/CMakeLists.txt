@@ -38,6 +38,9 @@ if(WIN32)
     third-party/monocypher/monocypher-ed25519.c)
   target_include_directories(cybersafe-update-launcher PRIVATE third-party/monocypher)
   target_link_libraries(cybersafe-update-launcher PRIVATE crypt32 bcrypt advapi32)
+  if(MSVC)
+    target_link_options(cybersafe-update-launcher PRIVATE $<$<CONFIG:Release>:/Brepro>)
+  endif()
   set(product_version_file "${CMAKE_CURRENT_SOURCE_DIR}/../../product-version.json")
   set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${product_version_file}")
   file(READ "${product_version_file}" product_identity)
@@ -83,6 +86,8 @@ target_include_directories(scan-engine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src"
 
 if(MSVC)
   target_compile_options(scan-engine PRIVATE /W4 /permissive-)
+  # Evitar a hora de link na imagem PE distribuída.
+  target_link_options(scan-engine PRIVATE $<$<CONFIG:Release>:/Brepro>)
 else()
   target_compile_options(scan-engine PRIVATE -Wall -Wextra -Wpedantic)
 endif()

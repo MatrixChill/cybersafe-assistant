@@ -75,7 +75,7 @@ test("S4 spawn: produção injeta token no filho; bootstrap DEV continua externo
   // empacotado. A asserção mantém-se sobre o MESMO comportamento (produção
   // injecta o token da instalação e NODE_ENV=production) e passa a verificar os
   // dois lados: que o spawn usa a função e que a função injecta os dois valores.
-  assert.match(spawn,/env: serviceEnv\(pipeSessionToken\)/,
+  assert.match(spawn,/const env = await serviceEnv\(pipeSessionToken\);[\s\S]*?spawn\([\s\S]*?\benv,\s*\}\);/,
     "o env do filho tem de vir da função que o constrói, não de um literal inline");
   const serviceEnv=main.slice(main.indexOf("function serviceEnv("),main.indexOf("function startServiceProcess()"));
   // `\s+` e não um espaço: o objecto é multi-linha (CRLF) — a asserção mede a
