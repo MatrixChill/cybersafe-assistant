@@ -12,6 +12,7 @@ import { windowsAppIdentity } from "./app-identity.js";
 import { createAuthSessionStore } from "./auth-session-store.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
 import { createReputationStore, registerReputationIpc } from "./reputation.js";
+import { readSetupDefinitionConsent } from "./setup-privacy.js";
 import { configureLinuxSecretStore } from "./linux-secret-store.js";
 import { isNigorInstall, resolveAccountPolicy } from "./nigor-account-policy.js";
 import { app, shell, powerMonitor, BrowserWindow, dialog, ipcMain, Menu, Notification, Tray, nativeImage, nativeTheme, screen, safeStorage } from "electron";
@@ -172,13 +173,8 @@ function settingsFilePath(): string {
 function loadPreferences() {
   try {
     const path = settingsFilePath();
-    if (!fs.existsSync(path)) {
-      // Instalação nova: verificar automaticamente é a opção de omissão.
-      // Instalações antigas sem o campo ficam como estavam (desligadas): uma
-      // migração não pode ligar uma preferência que o utilizador nunca escolheu.
-      preferences.automaticUpdateCheckEnabled = true;
-      return;
-    }
+    // Numa instalação nova, as consultas automáticas dependem da escolha nas Definições.
+    if (!fs.existsSync(path)) return;
     const raw = fs.readFileSync(path, "utf8");
     const parsed = JSON.parse(raw);
     preferences.optimization = optimizationPreference(parsed.optimization);
@@ -542,7 +538,7 @@ async function waitForPipe(deadlineMs: number): Promise<boolean> {
  * fantasma. Sem o ficheiro, a chave não é definida e a resolução do core cai
  * no PATH — em DEV e em máquinas com ClamAV instalado nada muda.
  */
-function serviceEnv(pipeToken: string | undefined): NodeJS.ProcessEnv {
+async function serviceEnv(pipeToken: string | undefined): Promise<NodeJS.ProcessEnv> {
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ELECTRON_RUN_AS_NODE: "1",
@@ -561,7 +557,12 @@ function serviceEnv(pipeToken: string | undefined): NodeJS.ProcessEnv {
   // otim-in de isolamento via `...process.env` — há de o apagar explicitamente.
   // Em dev (não empacotado) as variáveis ficam preservadas. `app.isPackaged` é
   // o gate autoritativo; o detector heurístico do core é só defesa em profundidade.
-  if (app.isPackaged) stripDevIsolationEnv(env);
+  if (app.isPackaged) {
+    stripDevIsolationEnv(env);
+    if (process.platform === "win32") {
+      env.CYBERSAFE_DEFINITIONS_BACKGROUND = await readSetupDefinitionConsent(process.env.SystemRoot) ? "1" : "0";
+    }
+  }
   return env;
 }
 
@@ -607,13 +608,15 @@ async function startServiceProcess(): Promise<ServiceStartOutcome> {
   const serviceEntry = path.join(app.getAppPath(), "node_modules", "@cybersafe", "service", "dist", "index.js");
 
   console.log("[Electron] Iniciando serviço embutido:", serviceEntry);
+  const env = await serviceEnv(pipeSessionToken);
+  if (isQuitting) return { status: "failed", reason: "Encerramento em curso" };
   serviceProcess = spawn(process.execPath, [serviceEntry], {
     stdio: ["ignore", "pipe", "pipe", "ipc"],
     windowsHide: true,
     // Build packaged = produção: o serviço embutido tem de correr com
     // NODE_ENV=production (desliga o canário dev-only e alinha com o
     // windows-service.ts, que também o define).
-    env: serviceEnv(pipeSessionToken),
+    env,
   });
 
   // Consume output continuously: an unread pipe can block service writes and

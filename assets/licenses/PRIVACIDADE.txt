@@ -1,0 +1,18 @@
+CYBERSAFE ASSISTANT — PRIVACIDADE
+
+Dados locais
+O CyberSafe analisa ficheiros e pode guardar nomes de ficheiros, caminhos, hashes, resultados, histórico e quarentena neste computador. As contas locais, as preferências e os dados de treino mantêm-se no perfil. O desinstalador preserva dados do perfil para permitir reinstalar ou recuperar. Para eliminar a sessão guardada, termine a sessão na aplicação.
+
+Atualizações
+A aplicação pode consultar o GitHub e descarregar um instalador quando solicitado. Numa instalação nova, a verificação automática da aplicação fica desligada até ser ativada nas Definições. A aplicação conserva uma preferência que já tenha escolhido. A instalação de atualização assistida Stable continua desativada neste produto.
+
+Definições de proteção
+O Setup Windows deixa as atualizações automáticas das definições desligadas até selecionar a opção correspondente. Se ativar a opção ou pedir uma atualização manual, o serviço pode consultar o CDN do ClamAV e as origens configuradas para regras YARA e listas de hashes. As consultas comportam os dados normais de rede, como o endereço IP. Esta atualização descarrega bases e regras. A análise dos seus ficheiros mantém-se local.
+
+Integrações externas
+MATRIX funciona localmente e pode enviar as mensagens e o contexto de diagnóstico autorizado ao fornecedor configurado. A integração VirusTotal é independente e requer a sua chave e autorização. Envia o SHA-256 selecionado para consultar reputação, sem carregar o ficheiro. Pode deixar as integrações por configurar, retirar a chave VirusTotal e revogar a autorização de contexto da MATRIX.
+
+A instalação adiciona a aplicação, os atalhos escolhidos e a entrada de desinstalação deste utilizador. Os dados existentes são preservados.
+
+Mais informações e contacto do projeto
+https://github.com/MatrixChill/cybersafe-assistant

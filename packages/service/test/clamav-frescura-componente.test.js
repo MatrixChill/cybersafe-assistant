@@ -17,7 +17,7 @@ import { EventEmitter } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DefinitionUpdater, agendadorDefinicoesDeveArrancar } from "../dist/updater.js";
+import { DefinitionUpdater, agendadorDefinicoesDeveArrancar, recuperacaoYaraPermitida, actualizacaoDefinicoesPermitida } from "../dist/updater.js";
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), "cs-retoma01-test-"));
 const HOUR = 60 * 60 * 1000;
@@ -207,4 +207,12 @@ test("agendador: readonly, fixture e test não arrancam; regime normal arranca",
   assert.equal(agendadorDefinicoesDeveArrancar({ ...normal, CYBERSAFE_DEV_WINDOWS_READONLY: "1" }), false);
   assert.equal(agendadorDefinicoesDeveArrancar({ ...normal, CYBERSAFE_REALDEV_FIXTURE_SCAN: "1" }), false);
   assert.equal(agendadorDefinicoesDeveArrancar({ ...normal, NODE_ENV: "test" }), false);
+});
+
+test("opt-out do Setup bloqueia consultas em segundo plano e mantém a atualização manual", () => {
+  const offline = { NODE_ENV: "production", CYBERSAFE_DEFINITIONS_BACKGROUND: "0" };
+  assert.equal(agendadorDefinicoesDeveArrancar(offline), false);
+  assert.equal(recuperacaoYaraPermitida(offline), false);
+  assert.equal(actualizacaoDefinicoesPermitida(offline), true);
+  assert.equal(agendadorDefinicoesDeveArrancar({ ...offline, CYBERSAFE_DEFINITIONS_BACKGROUND: "1" }), true);
 });

@@ -15,6 +15,7 @@ Var CSOrbitalSavedDir
 Var CSOrbitalRegisteredDir
 Var CSOrbitalTrace
 Var CSOrbitalCommandDir
+Var CSOrbitalDefinitions
 
 ; NSIS owns /D parsing (unquoted, final argument, spaces included). The
 ; electron-builder initMultiUser fallback reparses it with StdUtils, which
@@ -63,6 +64,7 @@ Var CSOrbitalCommandDir
     SetOutPath "$PLUGINSDIR\assets\branding\icon"
     File "${CS_ORBITAL_ROOT}\assets\branding\icon\cybersafe.ico"
     File "/oname=$PLUGINSDIR\THIRD-PARTY-NOTICES.txt" "${CS_ORBITAL_ROOT}\assets\licenses\THIRD-PARTY-NOTICES.txt"
+    File "/oname=$PLUGINSDIR\PRIVACIDADE.txt" "${CS_ORBITAL_ROOT}\assets\licenses\PRIVACIDADE.txt"
     StrCpy $CSOrbitalRegisteredDir ""
     !ifndef CS_ORBITAL_LAB
       ReadRegStr $CSOrbitalRegisteredDir HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
@@ -73,11 +75,14 @@ Var CSOrbitalCommandDir
       StrCpy $0 "Instalado: $0"
     ${EndIf}
     SectionGetSize 0 $1
-    OrbitalSetup::Start "$PLUGINSDIR" "${VERSION}" "$INSTDIR" "$0" "$1"
+    ReadRegDWORD $R1 HKCU "Software\CyberSafe Assistant\Privacy\${APP_ID}" "AutomaticDefinitions"
+    ClearErrors
+    OrbitalSetup::Start "$PLUGINSDIR" "${VERSION}" "$INSTDIR" "$0" "$1" "$R1"
     Pop $CSOrbitalAction
     Pop $INSTDIR
     Pop $CSOrbitalDesktop
     Pop $CSOrbitalMenu
+    Pop $CSOrbitalDefinitions
     ${If} $CSOrbitalAction == "cancel"
       !insertmacro CSOrbitalTrace "exit=1 cancelled-before-install"
       SetErrorLevel 1
@@ -204,6 +209,12 @@ Var CSOrbitalCommandDir
       ${If} ${Errors}
         SetErrorLevel 2
         Abort "Nao foi possivel aplicar as opcoes de atalhos."
+      ${EndIf}
+      ClearErrors
+      WriteRegDWORD HKCU "Software\CyberSafe Assistant\Privacy\${APP_ID}" "AutomaticDefinitions" $CSOrbitalDefinitions
+      ${If} ${Errors}
+        SetErrorLevel 2
+        Abort "Nao foi possivel guardar a escolha de privacidade."
       ${EndIf}
     !endif
     !ifndef CS_ORBITAL_LAB

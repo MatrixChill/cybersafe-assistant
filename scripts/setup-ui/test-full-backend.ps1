@@ -32,7 +32,7 @@ try {
  if(![NativeOrbital]::IsWindowVisible($licenseEdit)){throw 'License document is not visible'}
  $licenseText=New-Object Text.StringBuilder 65536
  [NativeOrbital]::GetText($licenseEdit,0xD,[IntPtr]65536,$licenseText)|Out-Null
- $official=[IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\THIRD-PARTY-NOTICES.txt'))
+ $official=[IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\PRIVACIDADE.txt')) + "`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\THIRD-PARTY-NOTICES.txt'))
  if($licenseText.ToString() -ne $official){throw 'Bundled license differs from the actual notices'}
  Shot $h (Join-Path $full.dir 'license.png');Key $h 13
  Key $h 13;Key $h 39;Key $h 13
