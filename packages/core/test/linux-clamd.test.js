@@ -54,6 +54,13 @@ for (const reply of ['stream: Heuristics.Limits.Exceeded.MaxFileSize FOUND\0','s
     const f=await fixture(t,reply);assert.equal((await f.client.scan(f.file,{timeoutMs:1000})).outcome.verdict,'error');
   });
 }
+test('daemon maps encrypted RAR coverage to an explicit incomplete result', linux, async t => {
+  const f = await fixture(t, 'stream: Heuristics.Encrypted.RAR FOUND\0');
+  const r = await f.client.scan(f.file, {timeoutMs:1000});
+  assert.equal(r.outcome.verdict, 'error');
+  assert.equal(r.outcome.reason, 'encrypted-content');
+  assert.equal(r.uncertain, false);
+});
 test('timeout is not proof that the daemon stopped; late terminal response confirms completion',linux,async t=>{
   const f=await fixture(t,'stream: OK\0',80);const r=await f.client.scan(f.file,{timeoutMs:25});
   assert.equal(r.outcome.reason,'timeout');assert.equal(r.uncertain,true);assert.equal(await r.completion,true);

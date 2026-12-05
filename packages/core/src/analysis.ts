@@ -27,6 +27,9 @@ const MAGIC_NUMBERS: Record<string, string> = {
   "25504446": "PDF",
 };
 
+const RAR4_SIGNATURE = Buffer.from("526172211a0700", "hex");
+const RAR5_SIGNATURE = Buffer.from("526172211a070100", "hex");
+
 const EXECUTABLE_EXTENSIONS = new Set([
   ".exe", ".bat", ".cmd", ".msi", ".scr", ".ps1", ".js", ".vbs", ".com",
 ]);
@@ -89,6 +92,9 @@ export class MalwareAnalyzer {
     }
     const sample = header.slice(0, Math.max(bytesRead, 1));
     const magic = detectMagic(sample);
+    // Fail closed on a RAR marker without enough bytes for even the first block header.
+    const rarHeaderTruncated = (stats.size < 14 && sample.subarray(0, 7).equals(RAR4_SIGNATURE)) ||
+      (stats.size < 15 && sample.subarray(0, 8).equals(RAR5_SIGNATURE));
     const entropy = Number(calculateEntropy(sample).toFixed(2));
     
     // Uma falha do motor YARA é uma lacuna de análise, nunca uma lista vazia de
@@ -176,6 +182,7 @@ export class MalwareAnalyzer {
     if (timing) console.log(`[ScanPerf] ENGINE_PHASE engine=clamav elapsedMs=${Date.now() - clamavStarted} source=${options?.clamavOutcome ? "batch-cache" : "direct"} outcome=${clamavVerdict ?? "unavailable"}`);
     const analysisCancelled = options?.signal?.aborted === true;
     const scanInconclusive =
+      rarHeaderTruncated ||
       analysisCancelled ||
       yaraScanInconclusive ||
       (!clamavSkippedByHash && clamavVerdict !== "clean" && clamavVerdict !== "detected");
@@ -287,6 +294,14 @@ export class MalwareAnalyzer {
               ? [{
                   id: "clamav-inconclusive",
                   label: clamavDetail ?? "O motor de scan não conseguiu avaliar este ficheiro",
+                  weight: 0,
+                  category: "heuristic" as const,
+                }]
+              : []),
+            ...(rarHeaderTruncated
+              ? [{
+                  id: "archive-header-truncated",
+                  label: "O cabeçalho do arquivo RAR está incompleto.",
                   weight: 0,
                   category: "heuristic" as const,
                 }]

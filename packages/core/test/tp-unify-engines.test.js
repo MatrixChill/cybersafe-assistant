@@ -147,6 +147,15 @@ describe("analysis.ts — falhas de motor", () => {
     assert.ok(result.rulesTriggered.includes("scan_inconclusive"));
   });
 
+  it("um cabeçalho RAR truncado continua inconclusivo mesmo se o ClamAV diz OK", async () => {
+    for (const header of ["526172211a0700", "526172211a070100"]) {
+      const truncated = path.join(dir, `truncated-${header}.blob`);
+      await fs.writeFile(truncated, Buffer.from(header, "hex"));
+      const result = await analyzer({ clamav: clamClean }).analyze(truncated);
+      assert.equal(result.verdict, "inconclusive");
+      assert.ok(result.factors.some(({ id }) => id === "archive-header-truncated"));
+    }
+  });
   it("um sinal abortado nunca termina como safe", async () => {
     const controller = new AbortController();
     controller.abort();
@@ -191,6 +200,31 @@ describe("clamav.ts — limites internos", () => {
     assert.equal(outcome.detected, false);
   });
 
+  it("um RAR cifrado tem cobertura incompleta e não degrada o motor", () => {
+    const outcome = parseClamavOutput({
+      files: [file],
+      stdout: `${file}: Heuristics.Encrypted.RAR FOUND\n`,
+      stderr: "",
+      code: 1,
+    });
+    assert.equal(outcome.files[0].reason, "encrypted-content");
+    assert.equal(outcome.files[0].verdict, "error");
+    assert.equal(outcome.detected, false);
+    assert.equal(outcome.status.status, "active");
+  });
+
+  it("conserva uma deteção real quando também há cobertura incompleta", () => {
+    for (const warning of ["Heuristics.Encrypted.RAR", "Heuristics.Limits.Exceeded.MaxRecursion"]) {
+      const outcome = parseClamavOutput({
+        files: [file],
+        stdout: `${file}: Synthetic.Verified.Signature FOUND\n${file}: ${warning} FOUND\n`,
+        stderr: "",
+        code: 1,
+      });
+      assert.equal(outcome.files[0].signature, "Synthetic.Verified.Signature");
+      assert.equal(outcome.files[0].verdict, "detected");
+    }
+  });
   it("um OK real continua clean", () => {
     const summary = [
       `${file}: OK`,
@@ -264,6 +298,7 @@ describe("clamav.ts — limites sinalizados no argv do batch", () => {
       assert.equal(fake.calls.length, 1, "uma invocacao por batch");
       const args = fake.calls[0];
       assert.ok(args.includes("--alert-exceeds-max=yes"), "sem a flag o ficheiro >limite sai OK (falso-limpo)");
+      assert.ok(args.includes("--alert-encrypted-archive=yes"));
       assert.ok(args.some((a) => a.startsWith("--database=")), "com definitionsDir a base tem de ser explicita");
     } finally {
       await fs.rm(defs, { recursive: true, force: true }).catch(() => {});

@@ -137,6 +137,8 @@ jobs:
       - name: Suíte da aplicação e integração visual do atualizador
         run: npm test -w @cybersafe/app
 
+      - name: Limites e cobertura ClamAV em arquivos cifrados
+        run: node --test packages/core/test/tp-unify-engines.test.js
       - name: Rebuild limpo do launcher e gates de payload
         run: node --test scripts/test/windows-launcher-proof.test.mjs
 

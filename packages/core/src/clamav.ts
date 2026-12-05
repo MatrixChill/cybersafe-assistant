@@ -6,6 +6,7 @@ import { StringDecoder } from "node:string_decoder";
 import * as path from "node:path";
 import * as os from "node:os";
 import { promisify } from "node:util";
+import { clamavArchiveCoverageWarning } from "./clamav-archive-coverage.js";
 import { ClamdUnixClient } from "./clamd-linux.js";
 import { supportedLinuxClamavVersion } from "./clamav-version.js";
 import { platformFileKey } from "./file-path-key.js";
@@ -78,6 +79,7 @@ export type ClamavErrorReason =
   | "timeout"
   | "aborted"
   | "limits-exceeded"
+  | "encrypted-content"
   | "engine-missing"
   | "exit-0-with-errors"
   | "exit-unknown"
@@ -140,11 +142,7 @@ const DB_LOAD_FAILURE =
   /cl_load|cli_cvdparse|cli_loadhash|cl_caserc|can'?t load|unable to load|cannot load|can'?t initialize the database|no supported database files/i;
 /** "Can't open file X" / "Can't access file X" — o clamscan não leu o ficheiro. */
 const UNREADABLE = /can't (?:open|access) file\s+(.*)$/i;
-/**
- * O ClamAV não chegou a avaliar o ficheiro por exceder os seus limites
- * internos (tamanho/entropia/contagem). Não é uma deteção: é uma lacuna.
- */
-const CLAMAV_LIMITS_EXCEEDED = /^Heuristics\.Limits\.Exceeded\b/i;
+
 
 /**
  * Separa `caminho: resto` pelo ÚLTIMO ": ".
@@ -208,7 +206,13 @@ export function parseClamavOutput(input: ClamavParseInput): ClamavBatchOutcome {
     if (!split) continue;
     const signature = /^(.+?)\s+FOUND$/i.exec(split.rest);
     if (!signature) continue;
-    foundByPath.set(pathKey(split.target), signature[1].trim());
+    const key = pathKey(split.target);
+    const previous = foundByPath.get(key);
+    const found = signature[1].trim();
+    // Um aviso de cobertura nunca deve apagar uma assinatura do mesmo ficheiro.
+    if (!previous || clamavArchiveCoverageWarning(previous) || !clamavArchiveCoverageWarning(found)) {
+      foundByPath.set(key, found);
+    }
   }
   // Linhas `<path>: OK` e `<path>: Empty file` — o clamscan nomeia cada
   // ficheiro que varreu e não encontrou nada. Isto NÃO é o mesmo que "não foi
@@ -367,17 +371,8 @@ export function parseClamavOutput(input: ClamavParseInput): ClamavBatchOutcome {
 
     // 1. Deteção — a informação principal nunca se perde.
     const signature = signatureFor(file);
-    // O ClamAV nomeia os limites internos como "FOUND", mas isso não é uma
-    // assinatura de malware: o ficheiro não foi avaliado por inteiro. Nunca
-    // pode sair daqui como `detected`; é uma lacuna nomeada.
-    if (signature && CLAMAV_LIMITS_EXCEEDED.test(signature)) {
-      return {
-        ...base,
-        verdict: "error",
-        reason: "limits-exceeded",
-        detail: "Análise não concluída: o ficheiro excede os limites internos do ClamAV.",
-      };
-    }
+    const coverageWarning = signature && clamavArchiveCoverageWarning(signature);
+    if (coverageWarning) return { ...base, verdict: "error", ...coverageWarning };
     if (signature) {
       const removed = !stillThere();
       return {
@@ -4625,7 +4620,7 @@ export class ClamavBridge {
     // Sem esta flag, um ficheiro acima dos limites internos pode sair com
     // `: OK` e ser publicado como limpo. Com ela, o ClamAV nomeia o limite
     // (`Heuristics.Limits.Exceeded.*`) e o parser trata-o como lacuna.
-    args.push("--alert-exceeds-max=yes");
+    args.push("--alert-exceeds-max=yes", "--alert-encrypted-archive=yes");
     if (datadir) args.push(`--database=${datadir}`);
 
     // Os caminhos vão no argv SÓ enquanto couberem. Acima do orçamento passam
