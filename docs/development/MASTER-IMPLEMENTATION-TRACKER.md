@@ -7,6 +7,17 @@ Estados: Pendente · Em investigação · Em implementação · Implementado · 
 Validado em execução · Bloqueado · Não aplicável · Concluído.
 «Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
 
+## Distribuição estável · revisão de 5 de dezembro
+
+- A instalação de referência é a 0.2.6-rc.1 interna de `d993091`. O instalador congelado conserva o SHA-256 `c8b6223bba2ca311021c7c1259de429910b1dcc8310512c6ab6d309afc15dbe3`. O `app.asar` instalado conserva `362c7d998c16b829686f25fffb52f864ff8a7f895dff794bb67bc143e64388fa`. A aceitação anterior está em `WINDOWS-026-RC1-d993091/ACEITACAO-026-RC1.md` na pasta privada de evidências.
+- O HEAD de código `bdad942` do ramo `codex/stable-distribution-remediation` passou nos dois jobs de [CI Windows e Linux](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47532056742). O ramo substitui os efeitos React Bits por CSS próprio e acrescenta privacidade e consentimento no Orbital B. Instalações novas têm verificação de atualizações da app desativada por predefinição.
+- A build fixa a identidade do renderer e o lock do staging Windows. Dois checkouts limpos coincidiram nos 4 394 ficheiros de staging, no ASAR de ensaio e nos três binários nativos. Os templates NSIS de utilizador, todos os utilizadores e gerador do desinstalador produziram bytes iguais quando foram estabilizadas as datas dos ficheiros incorporados e o caminho de saída interno do gerador. Falta repetir o Setup oficial completo com inputs aprovados.
+- A auditoria npm conserva 10 entradas de compilação moderadas e zero entradas de produção. Neste ramo saíram a entrada alta e uma moderada. O inventário inclui SBOM do staging, redistribuíveis Microsoft e UnRAR. A licença de UnRAR requer decisão SignPath sobre elegibilidade. O suporte RAR conserva-se até essa decisão ou prova de alternativa.
+- App 3 099/3 099, desktop 789 aprovados e três skips, assinatura de teste 16/16. O ArchLab validou os oito workspaces e 22 testes dirigidos do HEAD de código como utilizador comum. Inclui inspeção de identidade de executáveis, caminhos que diferem em maiúsculas e minúsculas, edição do feed, GameMode, staging privado e integridade de atualização. Wine e prevenção no launcher real, polkit e Nigor em hardware permanecem pendentes. A 1 GiB a cobertura ClamAV continua limitada.
+- Os quatro motores do payload RC1 passaram em ensaios isolados anteriores. Os 30 s de libertação do renderer foram comprovados com relógio controlado. A observação da máquina física só mediu a janela visível e a validação comparável da janela oculta permanece pendente. Preservar as preferências atuais e obter autorização antes de um reinício.
+- Evidências e dossiê SignPath em `stable-distribution-remediation-20261205-evidence`. Decisão **NO-GO Stable**. Fechar a proveniência e a elegibilidade dos componentes, qualificar a cadeia de build residual e repetir o Setup NSIS integral. Após aprovação do freeze e assinatura, validar instalação e A→B. O feed e a instalação de referência conservam-se.
+
+
 ## Próxima ação exata
 
 ### Aceitação instalada e candidata 0.2.6-rc.1
