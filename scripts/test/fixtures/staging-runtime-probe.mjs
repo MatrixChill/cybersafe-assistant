@@ -40,7 +40,7 @@ try {
   const sqliteModuleDir = path.join(appDir, "node_modules", "better-sqlite3");
   const sqlitePkg = JSON.parse(fs.readFileSync(path.join(sqliteModuleDir, "package.json"), "utf8"));
   result.betterSqlite3.version = sqlitePkg.version;
-  const addon = path.join(sqliteModuleDir, "build", "Release", "better_sqlite3.node");
+  const addon = path.join(sqliteModuleDir, "prebuilds", `${process.platform}-${process.arch}.node`);
   result.betterSqlite3.addonSha256 = crypto.createHash("sha256").update(fs.readFileSync(addon)).digest("hex");
   const Database = requireFromApp("better-sqlite3");
   const db = new Database(dbPath);

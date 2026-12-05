@@ -100,6 +100,25 @@ jobs:
       - name: Build dos workspaces
         run: npm run build:all
 
+      - name: Licenças do Dashboard, privacidade e lock do staging
+        shell: pwsh
+        run: |
+          $env:CYBERSAFE_RENDERER_DIST = 'packages/app/dist'
+          node --test scripts/test/dashboard-effect-provenance.test.mjs scripts/test/installer-privacy-contract.test.mjs scripts/test/windows-staging-lock.test.mjs
+
+      - name: Validar staging Windows e SQLite sem gerar Setup
+        shell: pwsh
+        env:
+          CYBERSAFE_STAGING_E2E: "1"
+        run: |
+          node node_modules/electron/install.js
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -S packages/native-engine -B packages/native-engine/build -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build packages/native-engine/build --config Release --target scan-engine cybersafe-update-launcher
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node --test scripts/test/staging-sqlite-runtime.test.mjs
+
       - name: Assinatura de release (unitário + segurança do workflow)
         run: node --test scripts/test/release-signing.test.mjs scripts/test/release-workflow-security.test.mjs
 
