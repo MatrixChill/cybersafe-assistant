@@ -26,8 +26,7 @@ import {
   Panel,
   SectionTitle,
 } from "../ui";
-import { BrandScene, AuroraBackdrop } from "./effects/Effects";
-import SpotlightCard from "./effects/SpotlightCard";
+import { BrandScene, DashboardAtmosphere } from "./effects/Effects";
 import { engineCards, dashboardVerdict, type VisualState } from "./model";
 import type { RealtimeProtectionInfo } from "@/lib/protectionHealth";
 import { cpuUsageDisplay } from "@/lib/cpuUsage";
@@ -209,7 +208,7 @@ export default function LabDashboard(
       )}
       <div className="dashboard-top">
         <Panel className="protection-hero">
-          <AuroraBackdrop />
+          <DashboardAtmosphere />
           <div className="hero-copy">
             <div className="eyebrow">
               <span className="tiny-square" />
@@ -332,12 +331,10 @@ export default function LabDashboard(
         }
       >
         {engines.map((e) => (
-          <SpotlightCard
+          <div
             key={e.key}
-            intensity={animate && effects.glow ? 0.12 : 0}
-            borderGlow={animate && effects.glow ? 0.4 : 0}
-            proximity={0}
             className="engine-card"
+            data-glow={animate && effects.glow ? "on" : undefined}
             data-engine={e.key}
             data-state={e.report?.status ?? "sem-leitura"}
             data-coverage={e.report?.coverage ?? "unknown"}
@@ -366,7 +363,7 @@ export default function LabDashboard(
               <ArrowUpRight size={15} />
               <span className="sr-only">Detalhes de {e.name}</span>
             </button>
-          </SpotlightCard>
+          </div>
         ))}
       </div>
       <div className="dashboard-bottom">
