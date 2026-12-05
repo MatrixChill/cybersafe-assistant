@@ -95,7 +95,7 @@ const dashboardSource = readFileSync(new URL("../src/v2/dashboard/LabDashboard.t
 describe("Dashboard V2 — o herói é o do lab, e o estado não se confunde com a matéria", () => {
   it("o hero mostra a luz de apresentação do tema sem escrever o eixo de V1", () => {
     const html = render({ realtime: { disponivel: true, enabled: true } }, "solid");
-    assert.match(html, /class="aurora-backdrop"|class="static-aurora"/, "a luz de apresentação do lab tem de existir");
+    assert.match(html, /class="dashboard-atmosphere"[^>]+aria-hidden="true"/, "a luz do herói é decorativa e conserva a paleta do tema");
     assert.match(html, /class="[^"]*protection-hero/, "o herói de proteção está onde o lab o põe");
     assert.doesNotMatch(html, /data-material=/, "o eixo de V1 não se escreve no Painel");
     // O acabamento vem das tokens do tema (`--v2-hero`), nunca de um literal por
