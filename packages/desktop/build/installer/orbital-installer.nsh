@@ -1,6 +1,10 @@
 ; Orbital B Win32 is the interactive frontend; electron-builder remains the engine.
 ; Previous MUI integration is preserved in cybersafe-installer.nsh (not selected).
 !ifndef BUILD_UNINSTALLER
+; Use identical bytes when staging inputs were generated at different times.
+; NSIS writes the archives to its temp directory and uses content
+; checks for installed payloads. Checkout timestamps are not install inputs.
+SetDateSave off
 !include LogicLib.nsh
 !include FileFunc.nsh
 !define CS_ORBITAL_ROOT "${BUILD_RESOURCES_DIR}\..\..\.."
