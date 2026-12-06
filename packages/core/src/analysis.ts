@@ -22,13 +22,16 @@ import { scoreThreat, type AuthenticodeStatus } from "./scoring.js";
 
 const MAGIC_NUMBERS: Record<string, string> = {
   "4d5a": "MZ",
-  "504b": "ZIP",
+  "504b0304": "ZIP",
+  "504b0506": "ZIP",
+  "504b0708": "ZIP",
   "7f454c46": "ELF",
   "25504446": "PDF",
 };
 
 const RAR4_SIGNATURE = Buffer.from("526172211a0700", "hex");
 const RAR5_SIGNATURE = Buffer.from("526172211a070100", "hex");
+const ZIP_ENTRY_ENCRYPTED_FLAG = 1;
 
 const EXECUTABLE_EXTENSIONS = new Set([
   ".exe", ".bat", ".cmd", ".msi", ".scr", ".ps1", ".js", ".vbs", ".com",
@@ -181,11 +184,6 @@ export class MalwareAnalyzer {
     }
     if (timing) console.log(`[ScanPerf] ENGINE_PHASE engine=clamav elapsedMs=${Date.now() - clamavStarted} source=${options?.clamavOutcome ? "batch-cache" : "direct"} outcome=${clamavVerdict ?? "unavailable"}`);
     const analysisCancelled = options?.signal?.aborted === true;
-    const scanInconclusive =
-      rarHeaderTruncated ||
-      analysisCancelled ||
-      yaraScanInconclusive ||
-      (!clamavSkippedByHash && clamavVerdict !== "clean" && clamavVerdict !== "detected");
 
     // Canário dev-only (benigno): detetado por hash (conteúdo exato) ou por
     // conteúdo no cabeçalho já lido (robusto a newline/BOM do teste manual).
@@ -215,10 +213,6 @@ export class MalwareAnalyzer {
     if (devCanary) rules.add("dev_canary_signature");
     if (yaraMatches.length > 0) rules.add("yara_match");
     if (clamavDetected) rules.add("known_malware");
-    // Não é uma ameaça, é uma LACUNA. Entra nas regras e no `summary` com
-    // peso zero, para que o utilizador leia "análise não concluída" em vez de
-    // "limpo" quando o motor não chegou a ver o ficheiro.
-    if (scanInconclusive) rules.add("scan_inconclusive");
     const location = artifactPath.toLowerCase();
     if (location.includes("\\downloads\\") || location.includes("\\temp\\") ||
         (process.platform === "linux" && /\/(?:downloads|tmp|temp)\//.test(location))) {
@@ -228,16 +222,35 @@ export class MalwareAnalyzer {
     if (trust.systemPathTrusted) rules.add("trusted_system_path");
     if (signatureStatus === "unsigned" && isExecutable) rules.add("unsigned_binary");
     if (entropy > 7.4) rules.add("high_entropy");
-    if (magic === "ZIP") {
+    let zipCoverageGap: { id: string; label: string } | undefined;
+    if (magic === "ZIP" || extension === ".zip") {
       try {
-        const zip = new AdmZip(artifactPath);
-        if (zip.getEntries().some((entry) => !entry.isDirectory && EXECUTABLE_EXTENSIONS.has(path.extname(entry.entryName).toLowerCase()))) {
+        const entries = new AdmZip(artifactPath).getEntries();
+        if (entries.some((entry) => !entry.isDirectory && EXECUTABLE_EXTENSIONS.has(path.extname(entry.entryName).toLowerCase()))) {
           rules.add("archive_with_exe");
         }
+        if (entries.some((entry) => !entry.isDirectory && (entry.header.flags & ZIP_ENTRY_ENCRYPTED_FLAG) !== 0)) {
+          zipCoverageGap = {
+            id: "archive-entry-encrypted",
+            label: "O arquivo ZIP contém ficheiros cifrados que não puderam ser inspecionados.",
+          };
+        }
       } catch {
-        // Ignore invalid archives.
+        zipCoverageGap = {
+          id: "archive-metadata-unreadable",
+          label: "Não foi possível ler a estrutura do arquivo ZIP.",
+        };
       }
     }
+
+    const scanInconclusive =
+      rarHeaderTruncated ||
+      !!zipCoverageGap ||
+      analysisCancelled ||
+      yaraScanInconclusive ||
+      (!clamavSkippedByHash && clamavVerdict !== "clean" && clamavVerdict !== "detected");
+    // A lacuna entra no resumo com peso zero e nunca conta como deteção.
+    if (scanInconclusive) rules.add("scan_inconclusive");
 
     const score = scoreThreat({
       signatureMatch: knownBadHash,
@@ -305,6 +318,9 @@ export class MalwareAnalyzer {
                   weight: 0,
                   category: "heuristic" as const,
                 }]
+              : []),
+            ...(zipCoverageGap
+              ? [{ ...zipCoverageGap, weight: 0, category: "heuristic" as const }]
               : []),
             ...(analysisCancelled
               ? [{

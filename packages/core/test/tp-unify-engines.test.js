@@ -16,6 +16,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { EventEmitter } from "node:events";
+import AdmZip from "adm-zip";
 import { ClamavBridge, MalwareAnalyzer, SignatureDatabase, TrustEngine, parseClamavOutput } from "../dist/index.js";
 import { isLoadProof, makeLoadProofHandle } from "./fixtures/clamav-load-proof.js";
 
@@ -155,6 +156,41 @@ describe("analysis.ts — falhas de motor", () => {
       assert.equal(result.verdict, "inconclusive");
       assert.ok(result.factors.some(({ id }) => id === "archive-header-truncated"));
     }
+  });
+  it("um ZIP sem diretório central fica inconclusivo mesmo se o ClamAV diz OK", async () => {
+    const zip = new AdmZip();
+    zip.addFile("benigno.txt", Buffer.from("conteúdo benigno"));
+    const bytes = zip.toBuffer();
+    const truncated = path.join(dir, "truncated.zip");
+    await fs.writeFile(truncated, bytes.subarray(0, -22));
+
+    const result = await analyzer({ clamav: clamClean }).analyze(truncated);
+    assert.equal(result.verdict, "inconclusive");
+    assert.ok(result.factors.some(({ id }) => id === "archive-metadata-unreadable"));
+
+    const valid = path.join(dir, "valid.zip");
+    await fs.writeFile(valid, bytes);
+    assert.equal((await analyzer({ clamav: clamClean }).analyze(valid)).verdict, "safe");
+  });
+  it("um ZIP cuja entrada está marcada como cifrada preserva a lacuna e uma deteção independente", async () => {
+    const zip = new AdmZip();
+    zip.addFile("benigno.txt", Buffer.from("conteúdo benigno"));
+    const bytes = zip.toBuffer();
+    const centralDirectory = bytes.readUInt32LE(bytes.length - 6);
+    bytes[6] |= 1;
+    bytes[centralDirectory + 8] |= 1;
+    const marked = path.join(dir, "encrypted-entry.zip");
+    await fs.writeFile(marked, bytes);
+
+    const incomplete = await analyzer({ clamav: clamClean }).analyze(marked);
+    assert.equal(incomplete.verdict, "inconclusive");
+    assert.ok(incomplete.factors.some(({ id }) => id === "archive-entry-encrypted"));
+
+    const detected = await analyzer({
+      clamav: { scanFile: async () => ({ detected: true, verdict: "detected" }) },
+    }).analyze(marked);
+    assert.equal(detected.verdict, "malicious");
+    assert.ok(detected.rulesTriggered.includes("scan_inconclusive"));
   });
   it("um sinal abortado nunca termina como safe", async () => {
     const controller = new AbortController();
