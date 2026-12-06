@@ -90,8 +90,8 @@ test('two clean native builds are byte-identical and carry the expected identity
 });
 
 test('changed C++ source invalidates a previously built launcher', {skip:process.platform !== 'win32', timeout:180000}, () => {
-  fs.mkdirSync('output', {recursive:true});
-  const fixture = fs.mkdtempSync(path.resolve('output/launcher-source-fixture-'));
+  // MSBuild FileTracker still has a path limit below Node's Windows path limit.
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-launcher-src-'));
   const copy = (src, dst) => { fs.mkdirSync(path.dirname(dst), {recursive:true}); fs.cpSync(src, dst, {recursive:true}); };
   copy('packages/native-engine/CMakeLists.txt', path.join(fixture, 'packages/native-engine/CMakeLists.txt'));
   copy('packages/native-engine/src', path.join(fixture, 'packages/native-engine/src'));
