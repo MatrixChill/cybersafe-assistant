@@ -1,0 +1,5 @@
+# Licenças do instalador Windows
+
+- **NSIS 3.04.** O texto COPYING foi copiado sem alterações de nsis-3.0.4.1.7z, com o SHA-256 fixado no electron-builder 26.18.0. A licença geral de NSIS é zlib/libpng. O texto inclui as condições específicas de compressão. [Bundle de referência](https://github.com/electron-userland/electron-builder-binaries/releases/tag/nsis-3.0.4.1)
+- **StdUtils 1.14, Unicode x86.** O DLL existente em nsis-resources-3.4.1 tem o mesmo SHA-256 do DLL oficial da release StdUtils 1.14, b72e9013a6204e9f01076dc38dabbf30870d44dfc66962adbf73619d4331601e. Aplicam-se LGPL-2.1-or-later e a clarificação do autor incluída nesta pasta. [Release e fonte](https://github.com/lordmulder/stdutils/releases/tag/1.14)
+- A referência de fonte StdUtils.2018-10-27.sources.tbz2 tem SHA-256 c5e3b1a66219bc9564c2ccc1702691327eecf044ad33404ac268d725d22dca49. O arquivo original inclui bibliotecas de compilação. Confirmar termos e disponibilidade de fonte correspondente no percurso de distribuição final antes de incluir ou espelhar esse arquivo.

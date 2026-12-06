@@ -114,3 +114,8 @@ Monocypher 4.0.3
 Used by the Windows update launcher to verify Ed25519 signatures.
 Upstream: https://monocypher.org/download/
 Dual licensed BSD-2-Clause or CC0. See monocypher-4.0.3-LICENCE.md.
+
+Instalador Windows
+   Os textos oficiais do NSIS 3.04 e do plugin StdUtils 1.14 estão
+   em resources/licenses/nsis após a instalação. A origem, licença,
+   versão e referência de fonte estão em licenses/nsis/README.md.
