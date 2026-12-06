@@ -71,6 +71,10 @@ function stagingDirs() {
 }
 
 describe("manifesto da aplicação empacotada", () => {
+  it("keeps the pinned NSIS 3.12 toolset in the staging configuration", () => {
+    assert.equal(manifest().build.toolsets?.nsis, "1.2.1");
+  });
+
   it("wires the custom assisted NSIS and preserves installation contracts", () => {
     const m = manifest();
     const n = m.build.nsis;

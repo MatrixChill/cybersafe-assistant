@@ -2,6 +2,7 @@ import net from "node:net";
 import fs from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";
+import { clamavArchiveCoverageWarning } from "./clamav-archive-coverage.js";
 import type { ClamavFileOutcome } from "./clamav.js";
 import { supportedLinuxClamavVersion } from "./clamav-version.js";
 
@@ -99,8 +100,12 @@ export class ClamdUnixClient {
         let outcome = error();
         if (line === "stream: OK") outcome = { file, verdict: "clean" };
         const found = /^stream: ([^\r\n\0]{1,256}) FOUND$/.exec(line);
-        if (found) outcome = /^Heuristics\.Limits\.Exceeded\b/.test(found[1])
-          ? error("limits-exceeded") : { file, verdict: "detected", signature: found[1] };
+        if (found) {
+          const coverageWarning = clamavArchiveCoverageWarning(found[1]);
+          outcome = coverageWarning
+            ? { file, verdict: "error", ...coverageWarning }
+            : { file, verdict: "detected", signature: found[1] };
+        }
         finish(outcome, false); socket.end();
       });
       socket.on("error", () => finish(error(), sent && !terminal));

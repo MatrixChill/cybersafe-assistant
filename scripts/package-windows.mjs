@@ -46,6 +46,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
+import { composeWindowsStagingLock } from "./windows-staging-lock.mjs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -932,11 +933,12 @@ function withNeutralBuildDrive(targetDir, run) {
  * exactamente o que o `clean` interno do `rebuild` faria.
  */
 export function prepareNativeAddons({ appDir, electronVersion, targetAbi, headersRoot, cacheDir, log = () => {} }) {
+  const before = verifyNativeAddons(appDir, { targetAbi });
+  if (before.ok) return { tool: null, headers: null, targetAbi, addons: before.addons, rebuilt: [] };
   const tool = resolveNativeRebuildTool();
   if (!tool.ok) throw new Error(`rebuild nativo impossível: ${tool.reason}`);
   const headers = prepareHeaders(headersRoot, path.join(cacheDir, "headers", electronVersion));
   const guard = path.join(path.dirname(fileURLToPath(import.meta.url)), "rebuild-offline-guard.cjs");
-  const before = verifyNativeAddons(appDir, { targetAbi });
   const rebuilt = [];
   for (const addon of before.addons) {
     if (addon.ok) continue;
@@ -1892,18 +1894,34 @@ export function stageWorkspaces() {
   if (!fs.existsSync(scanEngine)) throw new Error(`scan-engine.exe ausente: ${scanEngine} (corre npm run build:native)`);
 
   const appManifest = buildAppManifest({ desktopManifest, tarballs, electronVersion, scanEngine, outDir, desktopDir, clamavSeedDir, candidateId, productVersion });
+  const stagingTemplate = readJson(path.join(root, "scripts", "windows-staging-package-lock.json"));
+  const runtimeNames = new Set(Object.keys(stagingTemplate.packages).map((id) => id.split("node_modules/").at(-1)));
+  appManifest.overrides = Object.fromEntries(Object.entries(readJson(path.join(root, "package.json")).overrides ?? {})
+    .filter(([name, version]) => name !== "systeminformation" && runtimeNames.has(name) && typeof version === "string"));
   fs.writeFileSync(path.join(appDir, "package.json"), `${JSON.stringify(appManifest, null, 2)}\n`);
 
   // ── 6. Conteúdo do shell (renderer + main + preload + assets) ──────────────
   log("5/8  copiar o shell desktop (dist) …");
   copyInto(path.join(desktopDir, "dist"), path.join(appDir, "dist"));
 
-  // ── 7. Instalar a árvore de dependências REAL ─────────────────────────────
-  log("6/8  npm install na árvore do pacote (pode demorar) …");
-  runNpm(["install", "--omit=dev", "--no-audit", "--no-fund", "--loglevel=error"], { cwd: appDir });
+  // O lock revisto fixa as dependências externas; só os tarballs dos nossos
+  // workspaces recebem a referência e o digest da compilação corrente.
+  const locals = Object.fromEntries(WORKSPACE_PACKAGES.map(({name, dir}) => [name, {
+    manifest: readJson(path.join(slimDir, dir, "package.json")),
+    reference: "file:" + toPosix(tarballs[name]),
+    bytes: fs.readFileSync(tarballs[name]),
+  }]));
+  const stagingLock = composeWindowsStagingLock({
+    template: stagingTemplate,
+    app: appManifest,
+    locals,
+  });
+  fs.writeFileSync(path.join(appDir, "package-lock.json"), JSON.stringify(stagingLock, null, 2) + "\n");
+  log("6/8  npm ci na árvore de staging com lock revisto …");
+  runNpm(["ci", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], { cwd: appDir });
 
   // ── 7b. Higiene antes do empacotamento ────────────────────────────────────
-  // O `npm install` escreveu `file:<tarball do staging>` nos manifestos; o
+  // Os manifestos do staging ainda referem `file:<tarball do staging>`; o
   // electron-builder empacotaria esses caminhos. Normalizar AQUI — depois do
   // install (a árvore tem de existir) e antes do builder (é ele que copia).
   log("6b/8 normalizar referências do staging (higiene do pacote) …");
@@ -1918,11 +1936,7 @@ export function stageWorkspaces() {
   log(`     ${normalization.changedFiles.length} manifesto(s) normalizado(s); 0 referências de staging restantes`);
 
   // ── 7a. Versões fixadas: medir o que o `npm install` instalou ─────────────
-  // O staging não usa o lock do repositório; a versão exacta vem dos manifestos
-  // (passo 0c) e é CONFIRMADA aqui antes de qualquer rebuild. Uma deriva pára o
-  // build: ABI, hashes e avisos documentais deixariam de corresponder.
-  // A expectativa é calculada AQUI (o lock é a fonte); fica no mesmo scope da
-  // única utilização — não há variável atravessada entre funções.
+  // Verificar os pins comuns ao lock principal e ao lock de produção antes de medir a ABI.
   log("6a/8 verificar versões fixadas do staging …");
   const expectedVersions = expectedStagingVersions({ lockFile: path.join(root, "package-lock.json") });
   const stagedVersions = verifyStagedVersions(appDir, expectedVersions);
@@ -1934,7 +1948,7 @@ export function stageWorkspaces() {
   }
 
   // ── 7b. Metadados de instalação que não são de runtime ────────────────────
-  // O `npm install` escreve dois lockfiles com `file:<tarball do staging>`; o
+  // O staging usa dois lockfiles com `file:<tarball do staging>`; o
   // `node_modules/**` é empacotado e o caminho absoluto do build viajaria, além
   // de a verificação de staging recusar o marcador. Só estes dois ficheiros
   // saem — e o passo re-mede manifestos e addons para provar que nada de
@@ -1946,6 +1960,15 @@ export function stageWorkspaces() {
 
   // Addons nativos: reconstruir para a ABI do Electron e medir TODOS antes do
   // builder. Sem isto, um mismatch só apareceria na primeira abertura da DB.
+  // Estes dois addons são N-API incluídos nos tarballs fixados, sem scripts npm.
+  for (const relative of [
+    "node_modules/better-sqlite3/prebuilds/win32-x64.node",
+    "node_modules/@koromix/koffi-win32-x64/win32_x64/koffi.node",
+  ]) {
+    if (classifyNativeAddon(path.join(appDir, relative)).kind !== "napi") {
+      throw new Error("Addon N-API incompatível: " + relative);
+    }
+  }
   const native = prepareNativeAddons({
     appDir,
     electronVersion,

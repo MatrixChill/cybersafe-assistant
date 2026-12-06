@@ -16,6 +16,7 @@ import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
 import { EventEmitter } from "node:events";
+import AdmZip from "adm-zip";
 import { ClamavBridge, MalwareAnalyzer, SignatureDatabase, TrustEngine, parseClamavOutput } from "../dist/index.js";
 import { isLoadProof, makeLoadProofHandle } from "./fixtures/clamav-load-proof.js";
 
@@ -147,6 +148,50 @@ describe("analysis.ts — falhas de motor", () => {
     assert.ok(result.rulesTriggered.includes("scan_inconclusive"));
   });
 
+  it("um cabeçalho RAR truncado continua inconclusivo mesmo se o ClamAV diz OK", async () => {
+    for (const header of ["526172211a0700", "526172211a070100"]) {
+      const truncated = path.join(dir, `truncated-${header}.blob`);
+      await fs.writeFile(truncated, Buffer.from(header, "hex"));
+      const result = await analyzer({ clamav: clamClean }).analyze(truncated);
+      assert.equal(result.verdict, "inconclusive");
+      assert.ok(result.factors.some(({ id }) => id === "archive-header-truncated"));
+    }
+  });
+  it("um ZIP sem diretório central fica inconclusivo mesmo se o ClamAV diz OK", async () => {
+    const zip = new AdmZip();
+    zip.addFile("benigno.txt", Buffer.from("conteúdo benigno"));
+    const bytes = zip.toBuffer();
+    const truncated = path.join(dir, "truncated.zip");
+    await fs.writeFile(truncated, bytes.subarray(0, -22));
+
+    const result = await analyzer({ clamav: clamClean }).analyze(truncated);
+    assert.equal(result.verdict, "inconclusive");
+    assert.ok(result.factors.some(({ id }) => id === "archive-metadata-unreadable"));
+
+    const valid = path.join(dir, "valid.zip");
+    await fs.writeFile(valid, bytes);
+    assert.equal((await analyzer({ clamav: clamClean }).analyze(valid)).verdict, "safe");
+  });
+  it("um ZIP cuja entrada está marcada como cifrada preserva a lacuna e uma deteção independente", async () => {
+    const zip = new AdmZip();
+    zip.addFile("benigno.txt", Buffer.from("conteúdo benigno"));
+    const bytes = zip.toBuffer();
+    const centralDirectory = bytes.readUInt32LE(bytes.length - 6);
+    bytes[6] |= 1;
+    bytes[centralDirectory + 8] |= 1;
+    const marked = path.join(dir, "encrypted-entry.zip");
+    await fs.writeFile(marked, bytes);
+
+    const incomplete = await analyzer({ clamav: clamClean }).analyze(marked);
+    assert.equal(incomplete.verdict, "inconclusive");
+    assert.ok(incomplete.factors.some(({ id }) => id === "archive-entry-encrypted"));
+
+    const detected = await analyzer({
+      clamav: { scanFile: async () => ({ detected: true, verdict: "detected" }) },
+    }).analyze(marked);
+    assert.equal(detected.verdict, "malicious");
+    assert.ok(detected.rulesTriggered.includes("scan_inconclusive"));
+  });
   it("um sinal abortado nunca termina como safe", async () => {
     const controller = new AbortController();
     controller.abort();
@@ -191,6 +236,31 @@ describe("clamav.ts — limites internos", () => {
     assert.equal(outcome.detected, false);
   });
 
+  it("um RAR cifrado tem cobertura incompleta e não degrada o motor", () => {
+    const outcome = parseClamavOutput({
+      files: [file],
+      stdout: `${file}: Heuristics.Encrypted.RAR FOUND\n`,
+      stderr: "",
+      code: 1,
+    });
+    assert.equal(outcome.files[0].reason, "encrypted-content");
+    assert.equal(outcome.files[0].verdict, "error");
+    assert.equal(outcome.detected, false);
+    assert.equal(outcome.status.status, "active");
+  });
+
+  it("conserva uma deteção real quando também há cobertura incompleta", () => {
+    for (const warning of ["Heuristics.Encrypted.RAR", "Heuristics.Limits.Exceeded.MaxRecursion"]) {
+      const outcome = parseClamavOutput({
+        files: [file],
+        stdout: `${file}: Synthetic.Verified.Signature FOUND\n${file}: ${warning} FOUND\n`,
+        stderr: "",
+        code: 1,
+      });
+      assert.equal(outcome.files[0].signature, "Synthetic.Verified.Signature");
+      assert.equal(outcome.files[0].verdict, "detected");
+    }
+  });
   it("um OK real continua clean", () => {
     const summary = [
       `${file}: OK`,
@@ -250,7 +320,7 @@ function recordingSpawner(stdoutFor) {
 }
 
 describe("clamav.ts — limites sinalizados no argv do batch", () => {
-  it("o argv inclui --alert-exceeds-max=yes e a base explicita", async () => {
+  it("o argv inclui os avisos de cobertura e a base explícita", async (t) => {
     const defs = await fs.mkdtemp(path.join(os.tmpdir(), "cybersafe-unify-defs-"));
     const defsClamav = path.join(defs, "clamav");
     await fs.mkdir(defsClamav, { recursive: true });
@@ -259,11 +329,19 @@ describe("clamav.ts — limites sinalizados no argv do batch", () => {
     try {
       const fake = recordingSpawner(() => [`${file}: OK`]);
       const bridge = new ClamavBridge({ definitionsDir: defs, spawn: fake.spawn, scanTimeoutMs: 30_000 });
+      t.after(() => bridge.dispose());
+      // The argument contract starts after discovery, including on runners without ClamAV.
+      t.mock.method(bridge, "isAvailable", async () => {
+        bridge._hasSignatures = true;
+        bridge._dbDir = defsClamav;
+        return true;
+      });
       await bridge.scanFiles([file]);
 
       assert.equal(fake.calls.length, 1, "uma invocacao por batch");
       const args = fake.calls[0];
       assert.ok(args.includes("--alert-exceeds-max=yes"), "sem a flag o ficheiro >limite sai OK (falso-limpo)");
+      assert.ok(args.includes("--alert-encrypted-archive=yes"));
       assert.ok(args.some((a) => a.startsWith("--database=")), "com definitionsDir a base tem de ser explicita");
     } finally {
       await fs.rm(defs, { recursive: true, force: true }).catch(() => {});

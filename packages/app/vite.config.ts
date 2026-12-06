@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath } from 'url'
 import path from 'path'
 import fs from 'fs'
-import { execSync } from 'child_process'
+import { execFileSync, execSync } from 'child_process'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -45,7 +45,22 @@ let gitCommit = 'desconhecido'
 try { gitCommit = execSync('git rev-parse --short HEAD', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() || gitCommit } catch { /* fora de git */ }
 let gitSourceState: 'modified' | 'clean' | 'unknown' = 'unknown'
 try { gitSourceState = execSync('git status --porcelain --untracked-files=normal', { cwd: __dirname, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() ? 'modified' : 'clean' } catch { /* estado nao verificado */ }
-const buildId = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
+function rendererDate(): Date {
+  const sourceEpoch = process.env.SOURCE_DATE_EPOCH;
+  if (sourceEpoch !== undefined) {
+    const date = new Date(Number(sourceEpoch) * 1000);
+    if (!/^\d+$/.test(sourceEpoch) || !Number.isFinite(date.getTime()) || date.getUTCFullYear() > 9999) {
+      throw new Error('SOURCE_DATE_EPOCH inválido');
+    }
+    return date;
+  }
+  if (gitCommit !== 'desconhecido') {
+    const commitEpoch = execFileSync('git', ['show', '-s', '--format=%ct', gitCommit], { cwd: __dirname, encoding: 'utf8' }).trim();
+    return new Date(Number(commitEpoch) * 1000);
+  }
+  return new Date(0);
+}
+const buildId = rendererDate().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -58,8 +73,8 @@ export default defineConfig({
     cspDevPolicy(),
   ],
   base: './',
-  // Linux distribution retains the notices of the modules actually bundled.
-  build: { license: process.platform === 'linux' ? { fileName: 'THIRD-PARTY-RENDERER.md' } : false },
+  // Distribuições Windows e Linux conservam os avisos do código realmente incorporado.
+  build: { license: { fileName: 'THIRD-PARTY-RENDERER.md' } },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

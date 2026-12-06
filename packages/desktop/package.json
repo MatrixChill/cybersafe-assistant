@@ -20,6 +20,9 @@
   "build": {
     "appId": "com.cybersafe.assistant",
     "productName": "CyberSafe Assistant",
+    "toolsets": {
+      "nsis": "1.2.1"
+    },
     "directories": {
       "output": "release"
     },

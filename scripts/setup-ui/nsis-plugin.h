@@ -22,6 +22,7 @@ static HFONT g_editFont = nullptr;
 static HANDLE g_decisionEvent = nullptr, g_uiThread = nullptr;
 static std::wstring g_assets, g_version, g_destination, g_installed, g_required;
 static bool g_backend = false, g_shortcuts[2] = {true,true};
+static bool g_automaticDefinitions = false;
 static bool g_openAvailable = false, g_openRequested = false;
 static bool g_mutating = false, g_success = false, g_resultShown = false;
 // 0 cancelled/not selected, 1 install, 2 frontend error. Atomic: close may
@@ -98,7 +99,8 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE module,DWORD reason,LPVOID) {
 ORBITAL_EXPORT(Start) {
   g_assets=PopNsis(stack); g_version=PopNsis(stack); g_destination=PopNsis(stack);
   g_installed=PopNsis(stack); g_required=PopNsis(stack);
-  auto fail=[&]() { PushNsis(stack,size,L"0"); PushNsis(stack,size,L"0"); PushNsis(stack,size,L""); PushNsis(stack,size,L"error"); };
+  g_automaticDefinitions = PopNsis(stack) == L"1";
+  auto fail=[&]() { PushNsis(stack,size,L"0"); PushNsis(stack,size,L"0"); PushNsis(stack,size,L"0"); PushNsis(stack,size,L""); PushNsis(stack,size,L"error"); };
   if(g_uiThread || !extra || extra->registerCallback(g_module,OrbitalLifetime)<0) { fail(); return; }
   g_execFlags=static_cast<NsisExecFlags*>(extra->execFlags);
   g_backend=true;
@@ -108,6 +110,7 @@ ORBITAL_EXPORT(Start) {
   HANDLE waits[]={g_decisionEvent,g_uiThread};
   const DWORD wait=WaitForMultipleObjects(2,waits,FALSE,INFINITE);
   if(wait!=WAIT_OBJECT_0) g_action=2;
+  PushNsis(stack,size,g_automaticDefinitions ? L"1" : L"0");
   PushNsis(stack,size,g_shortcuts[1]?L"1":L"0");
   PushNsis(stack,size,g_shortcuts[0]?L"1":L"0");
   PushNsis(stack,size,g_destination);

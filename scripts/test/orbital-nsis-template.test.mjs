@@ -56,11 +56,22 @@ ${gen.build()}
 !addplugindir /x86-unicode "${win(path.join(resources,'plugins/x86-unicode'))}"
 !include "${win(path.join(templates,'installer.nsi'))}"
 `);
-  const result=spawnSync(compiler,['/NOCONFIG','/INPUTCHARSET','UTF8','/V3','-'],{input:fs.readFileSync(nsi,'utf8'),cwd:templates,encoding:'utf8',windowsHide:true,timeout:25000});
-  const log=(result.stdout??'')+(result.stderr??'')+(result.error?.message??'');
-  fs.writeFileSync(path.join(dir,'compile.log'),log);
-  assert.equal(result.status,0,log);
-  assert.doesNotMatch(log,/warning 6040|warning 6000|warning 6010/,'no undefined language strings, unknown variables or unreferenced callbacks');
-  assert.ok(fs.statSync(path.join(dir,'contract-never-executed.exe')).size>0);
+  const compile = (label) => {
+   const result=spawnSync(compiler,['/NOCONFIG','/INPUTCHARSET','UTF8','/V3','-'],{input:fs.readFileSync(nsi,'utf8'),cwd:templates,encoding:'utf8',windowsHide:true,timeout:25000});
+   const log=(result.stdout??'')+(result.stderr??'')+(result.error?.message??'');
+   fs.writeFileSync(path.join(dir,`compile-${label}.log`),log);
+   assert.equal(result.status,0,log);
+   assert.doesNotMatch(log,/warning 6040|warning 6000|warning 6010/,'no undefined language strings, unknown variables or unreferenced callbacks');
+   const setup = fs.readFileSync(path.join(dir,'contract-never-executed.exe'));
+   assert.ok(setup.length > 0);
+   return setup;
+  };
+  const initial = compile('initial');
+  if (mode !== 'uninstaller') {
+   const differentWriteTime = new Date('2024-01-02T03:04:05Z');
+   fs.utimesSync(payload, differentWriteTime, differentWriteTime);
+   fs.utimesSync(uninstaller, differentWriteTime, differentWriteTime);
+   assert.ok(compile('new-write-time').equals(initial), 'NSIS output must be independent of staging file write times');
+  }
  });
 }

@@ -13,7 +13,7 @@ export function buildClamdProfile({ uid, database = '/var/lib/clamav', mode }) {
     'LocalSocketMode 0600', 'FixStaleSocket yes', 'MaxThreads 1', 'MaxQueue 8',
     'ConcurrentDatabaseReload no', 'SelfCheck 600', 'ReadTimeout 30', 'CommandReadTimeout 5',
     'SendBufTimeout 1000', 'MaxScanTime 120000', 'StreamMaxLength 100M', 'MaxFileSize 100M',
-    'MaxScanSize 400M', 'MaxRecursion 17', 'MaxFiles 10000', 'ScanArchive yes', 'AlertExceedsMax yes',
+    'MaxScanSize 400M', 'MaxRecursion 17', 'MaxFiles 10000', 'ScanArchive yes', 'AlertExceedsMax yes', 'AlertEncryptedArchive yes',
     'FollowDirectorySymlinks no', 'FollowFileSymlinks no', '',
   ].join('\n')};
 }

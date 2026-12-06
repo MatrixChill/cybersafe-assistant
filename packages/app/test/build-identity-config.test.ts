@@ -11,3 +11,9 @@ it('Sobre não expõe estado de árvore; a copia tecnica mantem-no',()=>{
  assert.equal(aboutIdentityLines(i).some(x=>/alteraç|modificad/i.test(x.value)), false, 'a interface normal não apresenta a linha de alterações locais');
  assert.match(technicalInfoText(i,'33.4.11'),/alteraç|modificad/i);
 });
+it('o build sem override deriva o carimbo do commit, sem consultar o relógio de execução',()=>{
+ if (process.env.SOURCE_DATE_EPOCH !== undefined) return;
+ const commitSeconds=Number(execFileSync('git',['show','-s','--format=%ct','HEAD'],{encoding:'utf8'}).trim());
+ const expected=new Date(commitSeconds*1000).toISOString().replace(/[-:]/g,'').replace('T','-').slice(0,15);
+ assert.equal(build.buildId,expected);
+});

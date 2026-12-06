@@ -2,13 +2,24 @@ import {APPROVED_ORBITAL_VARIANT,type OrbitalVariant} from './orbitalPose';
 import {useContext} from 'react';
 import {EngineVisualContext} from './EngineVisualContext';
 import {engines,stateLabels} from './metadata';
-import {lazy,Suspense,useEffect,useRef,useState,useCallback,type CSSProperties} from 'react';
+import {lazy,Suspense,useEffect,useRef,useState,type CSSProperties} from 'react';
 import {useAppearance} from './Appearance';
-import Aurora from './Aurora';
 const CoreScene=lazy(()=>import('./CoreScene'));
 const orbitalProposal=import.meta.env?.DEV&&import.meta.env.VITE_CYBERSAFE_ORBITAL_PREVIEW==='1';
 export const palette:Record<string,string[]>={core:['#06485f','#00d4e6','#4060b0'],neon:['#e341e8','#593eff','#00e7f1'],terminal:['#164a2b','#49d77f','#102e1e'],aurora:['#79e4d0','#8278ff','#ed8fbf'],belbete:['#351320','#b15d72','#c5a48a'],glass:['#186682','#7dcddd','#3c698f'],tactical:['#24483c','#8fc2a4','#233333'],light:['#266a87','#6daed5','#a7cbbf']};
-export function AuroraBackdrop(){const{p,animate,gpu,dpr,effects}=useAppearance();const[failed,setFailed]=useState(false);const fail=useCallback(()=>setFailed(true),[]);return <div className="aurora-backdrop" aria-hidden="true">{gpu&&animate&&effects.glow&&!failed?<Aurora onFailure={fail} colorStops={palette[p.theme]} speed={p.movement==='cinematic'?.45:.16} amplitude={1.1} layers={2} dpr={dpr} intro={false} mouseInteraction={false}/>:<div className="static-aurora"/>}</div>}
+export function DashboardAtmosphere() {
+  const { p, animate, gpu, effects } = useAppearance();
+  const colors = palette[p.theme];
+  const motion = animate && gpu && effects.glow ? p.movement : undefined;
+  return (
+    <div
+      className="dashboard-atmosphere"
+      data-motion={motion}
+      style={{ "--dashboard-light": colors[1], "--dashboard-depth": colors[2] } as CSSProperties}
+      aria-hidden="true"
+    />
+  );
+}
 // Adapted from Magic UI Orbiting Circles (MIT). Same child angles/radius transform;
 // plain CSS replaces Tailwind. Reduced motion is controlled by the lab shell.
 export function OrbitingCore({intensity=1}:{intensity?:number}){const states=useContext(EngineVisualContext);return <div className="orbiting-core" role="img" aria-label={engines.map(e=>`${e.name}: ${stateLabels[states[e.id]]}`).join('; ')}><img src="./brand/symbol.png" alt=""/><div className="orbital-path"/>{engines.map((e,i)=><span className={`orbit-node engine-node-${states[e.id].toLowerCase()}`} key={e.id} style={{'--angle':`${i*90}deg`,'--speed':`${30/Math.max(.2,intensity)}s`} as CSSProperties}>{e.symbol}</span>)}</div>}

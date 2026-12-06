@@ -345,7 +345,7 @@ static void Layout(HWND hwnd){
     add(0, L"Instalar", 0, true, g_backend);
     add(1, L"Reparar", 1, false, false);
     add(2, L"Desinstalar", 2, false, false);
-    add(3, L"Licen\u00e7a", 3, false, true);
+    add(3, L"Privacidade e licen\u00e7as", 3, false, true);
   } else if(g_page == 1 || g_page == 2){
     float w = S(200);
     Btn b; b.id = 0; b.label = L"Voltar"; b.icon = -1; b.primary = false; b.enabled = true;
@@ -453,7 +453,7 @@ static void Paint(HWND hwnd, HDC hdc){
       StrokeRound(g, pill, S(15), Color(150,22,214,193), S(1));
       DrawTextAt(g, L"01  /  BOAS-VINDAS", RectF(cx+S(14), S(127), S(190), S(20)), S(11), kCyan, FontStyleBold);
       DrawTextAt(g, L"Instalar o CyberSafe Assistant", RectF(cx, S(168), W-cx-S(44), S(60)), S(28), kText, FontStyleBold);
-      DrawTextAt(g, L"Este assistente instala o CyberSafe Assistant neste computador.\nOs seus dados, defini\u00e7\u00f5es e quarentena s\u00e3o preservados.",
+      DrawTextAt(g, L"Este assistente instala o CyberSafe Assistant neste computador.\nConsulte a privacidade antes de instalar. Os dados existentes s\u00e3o preservados.",
                  RectF(cx, S(258), W-cx-S(64), S(56)), S(15), Color(235,214,231,234), FontStyleRegular, StringAlignmentNear, true);
       RectF info(cx, S(330), W - cx - S(56), S(62));
       SolidBrush ib(Color(120,6,24,31));
@@ -490,31 +490,31 @@ static void Paint(HWND hwnd, HDC hdc){
       FillRound(g, field, S(9), fb);
       StrokeRound(g, field, S(9), Color(100,18,59,68), S(1));
       // Real editable destination is a dark native EDIT inside this original card.
-      const wchar_t* cb[2] = { L"Atalho no ambiente de trabalho", L"Atalho no menu Iniciar" };
-      for(int i = 0; i < 2; i++){
+      const wchar_t* cb[3] = { L"Atalho no ambiente de trabalho", L"Atalho no menu Iniciar", L"Atualizar defini\u00e7\u00f5es automaticamente (U)" };
+      for(int i = 0; i < 3; i++){
         float y = S(294) + i*S(32);
         RectF box(cx, y, S(18), S(18));
         StrokeRound(g, box, S(4), Color(150,22,214,193), S(1.2f));
-        if(g_shortcuts[i]) {
+        if (i == 2 ? g_automaticDefinitions : g_shortcuts[i]) {
           Pen p(kCyan, S(2));
           g.DrawLine(&p, cx+S(4), y+S(9), cx+S(8), y+S(13));
           g.DrawLine(&p, cx+S(8), y+S(13), cx+S(14), y+S(5));
         }
         DrawTextAt(g, cb[i], RectF(cx+S(28), y, S(360), S(20)), S(13), kText);
       }
-      RectF space(cx, S(366), W - cx - S(56), S(70));
+      RectF space(cx, S(390), W - cx - S(56), S(70));
       SolidBrush sb(Color(90,6,24,31));
       FillRound(g, space, S(10), sb);
       StrokeRound(g, space, S(10), Color(80,18,59,68), S(1));
-      DrawTextAt(g, L"Tamanho do payload", RectF(cx+S(16), S(376), S(200), S(18)), S(12), kMuted);
-      DrawTextAt(g, (g_required + L" KB (payload)").c_str(), RectF(cx+S(16), S(396), S(200), S(24)), S(15), kText, FontStyleBold);
-      DrawTextAt(g, L"Espa\u00e7o dispon\u00edvel", RectF(cx+S(240), S(376), S(200), S(18)), S(12), kMuted);
+      DrawTextAt(g, L"Tamanho do payload", RectF(cx+S(16), S(400), S(200), S(18)), S(12), kMuted);
+      DrawTextAt(g, (g_required + L" KB (payload)").c_str(), RectF(cx+S(16), S(420), S(200), S(24)), S(15), kText, FontStyleBold);
+      DrawTextAt(g, L"Espa\u00e7o dispon\u00edvel", RectF(cx+S(240), S(400), S(200), S(18)), S(12), kMuted);
       ULARGE_INTEGER freeBytes{};
       std::wstring probe=g_destination;
       while(!probe.empty() && !FileExistsW(probe)) { const auto cut=probe.find_last_of(L'\\'); if(cut==std::wstring::npos) break; probe.resize(cut); }
       if(probe.size()==2) probe+=L"\\";
       const std::wstring freeText=GetDiskFreeSpaceExW(probe.c_str(),&freeBytes,nullptr,nullptr)?std::to_wstring(freeBytes.QuadPart/(1024*1024))+L" MB":L"N\u00e3o verificado";
-      DrawTextAt(g, freeText.c_str(), RectF(cx+S(240), S(396), S(200), S(24)), S(15), kText, FontStyleBold);
+      DrawTextAt(g, freeText.c_str(), RectF(cx+S(240), S(420), S(200), S(24)), S(15), kText, FontStyleBold);
     } else if(g_page == 3){
       DrawTextAt(g, L"04  /  INSTALA\u00c7\u00c3O", RectF(cx, S(120), S(230), S(20)), S(11), kCyan, FontStyleBold);
       DrawTextAt(g, L"A instalar o CyberSafe Assistant", RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
@@ -532,8 +532,8 @@ static void Paint(HWND hwnd, HDC hdc){
       DrawTextAt(g, L"Progresso indeterminado — fase real do NSIS", RectF(cx, S(288), W-cx-S(64), S(26)), S(12), kMuted);
       DrawTextAt(g, g_mutating?L"Cancelamento indispon\u00edvel nesta fase cr\u00edtica. N\u00e3o force o encerramento.":L"Pode cancelar antes de o NSIS alterar o destino.", RectF(cx, S(326), W-cx-S(64), S(62)), S(13), kMuted, FontStyleRegular, StringAlignmentNear, true);
     } else if(g_page==6) {
-      DrawTextAt(g,L"LICEN\u00c7AS E AVISOS",RectF(cx,S(120),W-cx-S(64),S(28)),S(16),kCyan,FontStyleBold);
-      DrawTextAt(g,L"Avisos reais inclu\u00eddos no Setup. Sem EULA adicional definida.",RectF(cx,S(158),W-cx-S(64),S(42)),S(13),kMuted,FontStyleRegular,StringAlignmentNear,true);
+      DrawTextAt(g,L"PRIVACIDADE E LICEN\u00c7AS",RectF(cx,S(120),W-cx-S(64),S(28)),S(16),kCyan,FontStyleBold);
+      DrawTextAt(g,L"Pol\u00edtica de privacidade e avisos inclu\u00eddos no instalador.",RectF(cx,S(158),W-cx-S(64),S(42)),S(13),kMuted,FontStyleRegular,StringAlignmentNear,true);
     } else {
       DrawTextAt(g, g_success?L"05  /  CONCLU\u00cdDO":L"05  /  N\u00c3O CONCLU\u00cdDO", RectF(cx, S(120), S(220), S(20)), S(11), g_success?Color(255,72,214,160):Color(255,255,160,130), FontStyleBold);
       DrawTextAt(g, g_success?L"Instala\u00e7\u00e3o conclu\u00edda":L"Instala\u00e7\u00e3o n\u00e3o conclu\u00edda", RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
@@ -690,8 +690,12 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp){
       }
       if(g_page==2) {
         RECT client; GetClientRect(hwnd,&client);
-        if(x>=client.right*0.536f && x<client.right-S(56)) for(int i=0;i<2;i++) {
-          if(y>=S(294+i*32) && y<S(318+i*32)) { g_shortcuts[i]=!g_shortcuts[i]; InvalidateRect(hwnd,nullptr,FALSE); return 0; }
+        if(x>=client.right*0.536f && x<client.right-S(56)) for(int i=0;i<3;i++) {
+          if(y>=S(294+i*32) && y<S(318+i*32)) {
+            bool& choice = i == 2 ? g_automaticDefinitions : g_shortcuts[i];
+            choice = !choice;
+            InvalidateRect(hwnd,nullptr,FALSE); return 0;
+          }
         }
       }
       for(size_t i = 0; i < g_buttons.size(); i++){
@@ -714,6 +718,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp){
       }
       if(wp == VK_RETURN || wp == VK_SPACE){ Click(hwnd, g_focus); return 0; }
       if(wp == VK_ESCAPE){ SendMessageW(hwnd,WM_CLOSE,0,0); return 0; }
+      if(g_page==2 && wp=='U') { g_automaticDefinitions=!g_automaticDefinitions; InvalidateRect(hwnd,nullptr,FALSE); return 0; }
       if(g_page==2 && (wp=='D'||wp=='M')) { g_shortcuts[wp=='D'?0:1]=!g_shortcuts[wp=='D'?0:1]; InvalidateRect(hwnd,nullptr,FALSE); return 0; }
       if(wp >= VK_LEFT && wp <= VK_DOWN && !g_buttons.empty()){
         int n = (int)g_buttons.size();
@@ -830,15 +835,21 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp){
   return DefWindowProc(hwnd, msg, wp, lp);
 }
 
+static std::wstring ReadBundledNotice(const std::wstring& path) {
+  std::ifstream input(path, std::ios::binary);
+  const std::string bytes((std::istreambuf_iterator<char>(input)), {});
+  const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), (int)bytes.size(), nullptr, 0);
+  if (count <= 0) return L"N\u00e3o foi poss\u00edvel ler o documento inclu\u00eddo.";
+  std::wstring contents(count, L' ');
+  MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), (int)bytes.size(), contents.data(), count);
+  return contents;
+}
+
 static DWORD WINAPI RunOrbital(void*) {
   const HINSTANCE hInst=g_module;
   SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-  // Read the actual bundled notice document, never launch a PATH-resolved tool.
-  std::ifstream input(g_assets+L"/THIRD-PARTY-NOTICES.txt",std::ios::binary);
-  const std::string bytes((std::istreambuf_iterator<char>(input)),{});
-  const int chars=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,bytes.data(),(int)bytes.size(),nullptr,0);
-  if(chars>0) { g_notices.resize(chars); MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,bytes.data(),(int)bytes.size(),g_notices.data(),chars); }
-  else g_notices=L"N\u00e3o foi poss\u00edvel ler os avisos de licen\u00e7a.";
+  g_notices = ReadBundledNotice(g_assets + L"/PRIVACIDADE.txt")
+    + L"\r\n\r\n" + ReadBundledNotice(g_assets + L"/THIRD-PARTY-NOTICES.txt");
   BOOL animPref = TRUE;
   SystemParametersInfoW(0x1042, 0, &animPref, 0);
   g_anim = animPref != FALSE;

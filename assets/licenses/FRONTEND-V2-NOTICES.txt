@@ -25,6 +25,7 @@ THE SOFTWARE.
 
 
 React Bits Aurora / Spotlight, David Haz (MIT + Commons Clause)
+Registo histórico. O Dashboard deste ramo usa efeitos CSS próprios. O texto original abaixo fica preservado.
 MIT + Commons Clause License Condition v1.0
 
 Copyright (c) 2026 David Haz

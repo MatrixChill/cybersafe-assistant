@@ -37,8 +37,12 @@ import {probeClamavManagement, type ClamavManagement} from "./external-clamav-ma
  * definem estes modos; aqui só se reutiliza a flag, sem inventar um segundo
  * significado para ela.
  */
+function actualizacaoAutomaticaDefinicoesPermitida(env: NodeJS.ProcessEnv): boolean {
+  return env.CYBERSAFE_DEFINITIONS_BACKGROUND !== "0" && actualizacaoDefinicoesPermitida(env);
+}
+
 export function recuperacaoYaraPermitida(env: NodeJS.ProcessEnv = process.env): boolean {
-  return actualizacaoDefinicoesPermitida(env);
+  return actualizacaoAutomaticaDefinicoesPermitida(env);
 }
 
 /**
@@ -59,7 +63,7 @@ export function actualizacaoDefinicoesPermitida(env: NodeJS.ProcessEnv = process
  * superfície de escrita.
  */
 export function agendadorDefinicoesDeveArrancar(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.NODE_ENV !== "test" && actualizacaoDefinicoesPermitida(env);
+  return env.NODE_ENV !== "test" && actualizacaoAutomaticaDefinicoesPermitida(env);
 }
 
 // ── Configuration ────────────────────────────────────────────────────────────

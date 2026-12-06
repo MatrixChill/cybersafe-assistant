@@ -105,7 +105,7 @@ test("timeout do ClamAV é inconclusivo, não clean", async (t) => {
   assert.match(factor.label, /orçamento de tempo/i);
 });
 
-test("ZIP malformado: falha do parser não fabrica deteção nem invalida os motores", async (t) => {
+test("ZIP malformado: falha do parser marca lacuna sem fabricar deteção", async (t) => {
   const dir = await tmpDir(t);
   const file = path.join(dir, "malformado.zip");
   // Assinatura ZIP (PK\x03\x04) seguida de lixo: o AdmZip não consegue abrir.
@@ -116,11 +116,11 @@ test("ZIP malformado: falha do parser não fabrica deteção nem invalida os mot
 
   const result = await analyzer(yaraOk, clamClean).analyze(file);
 
-  // Os dois motores de conteúdo terminaram; o parser de ZIP é heurístico.
-  // O resultado é o que os motores mediram — não se inventa uma ameaça.
-  assert.equal(result.verdict, "safe");
+  // Os motores de conteúdo devolveram OK, mas a estrutura ficou por inspecionar.
+  assert.equal(result.verdict, "inconclusive");
   assert.ok(!result.rulesTriggered.includes("archive_with_exe"));
-  assert.ok(!result.rulesTriggered.includes("scan_inconclusive"));
+  assert.ok(result.rulesTriggered.includes("scan_inconclusive"));
+  assert.ok(result.factors.some(({ id }) => id === "archive-metadata-unreadable"));
   assert.notEqual(result.verdict, "malicious");
   assert.notEqual(result.verdict, "suspicious");
 });

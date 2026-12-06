@@ -7,14 +7,14 @@
  * ela devolveu:
  *
  *   1. compila workspaces + renderer, empacota os tarballs e faz o
- *      `npm install --omit=dev` do staging (igual ao build verdadeiro);
+ *      `npm ci --omit=dev --ignore-scripts` do staging (igual ao build verdadeiro);
  *   2. dentro de `stageWorkspaces`: higiene de `file:`, pins exactos medidos
  *      contra o lock, remoção dos dois lockfiles de instalação e rebuild dos
  *      addons para a ABI do Electron (node-gyp 12.1.0);
  *   3. depois do retorno: confirma no disco que os metadados de instalação
- *      desapareceram, que as versões fixadas se mantêm, que a ABI é 130 e que
+ *      desapareceram, que as versões fixadas se mantêm, que a ABI é 150 e que
  *      não sobreviveu nenhum caminho do staging;
- *   4. sonda no Electron 33.4.11 (CWD fora do repo): SQLite CREATE/INSERT/
+ *   4. sonda no Electron 45.6.1 (CWD fora do repo): SQLite CREATE/INSERT/
  *      SELECT/reopen. O YARA clássico é medido em packages/core/test/
  *      yara-classic-engine.test.js; este probe já não carrega @litko/yara-x.
  *
@@ -49,14 +49,14 @@ const ELECTRON_EXE = path.join(REPO_ROOT, "node_modules", "electron", "dist", "e
 const enabled = process.env.CYBERSAFE_STAGING_E2E === "1";
 
 describe(
-  "staging de produção — pinos, ABI 130 e runtime",
-  { skip: !enabled && "define CYBERSAFE_STAGING_E2E=1 para correr (build de workspaces + npm install + rebuild nativo)" },
+  "staging de produção — pinos, ABI Electron e runtime",
+  { skip: !enabled && "define CYBERSAFE_STAGING_E2E=1 para correr (build de workspaces + npm ci + rebuild nativo)" },
   () => {
     it("stageWorkspaces produz uma árvore fixada, sem metadados de instalação, e o Electron executa SQLite", () => {
       const electronVersion = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "node_modules", "electron", "package.json"), "utf8")).version;
-      assert.equal(electronVersion, "33.4.11", "a versão do Electron do repositório mudou: reconfirmar headers e ABI");
+      assert.equal(electronVersion, "45.6.1", "confirmar headers e ABI da versão instalada pelo lock");
       const targetAbi = electronAbi(electronVersion);
-      assert.equal(targetAbi, 130);
+      assert.equal(targetAbi, 150);
       const expected = expectedStagingVersions({ lockFile: LOCK, platform: process.platform, arch: process.arch });
 
       let stagingRoot = null;
@@ -78,7 +78,7 @@ describe(
         // Recursos de runtime que o passo NÃO pode ter apagado.
         for (const relative of [
           "node_modules/better-sqlite3/package.json",
-          "node_modules/better-sqlite3/build/Release/better_sqlite3.node",
+          "node_modules/better-sqlite3/prebuilds/win32-x64.node",
           "node_modules/@cybersafe/core/package.json",
           "node_modules/@cybersafe/core/definitions/yara/default.yar",
         ]) {
