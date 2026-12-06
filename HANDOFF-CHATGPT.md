@@ -1,5 +1,13 @@
 # Transferência de contexto: CyberSafe Assistant
 
+## Distribuição estável · seguimento de 6 de dezembro
+
+- A CI Windows e Linux passou em `0e8e88a`. O código passou as suites locais Core, Serviço e API. O ensaio ArchLab com a mesma fonte passou 28 testes, além de cinco casos com clamd real e uma base sintética. [Run do código](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47652987943)
+- O ClamAV mantém UnRAR e sinaliza arquivos cifrados. A cobertura incompleta deixa de parecer deteção e preserva as assinaturas válidas do mesmo ficheiro. Um RAR só com o marcador obrigatório fica inconclusivo. Remover os DLL UnRAR de uma cópia isolada fez perder cinco resultados, incluindo o RAR aninhado e avisos de cifragem. O libarchive leu os exemplos básicos e não demonstrou cobertura equivalente.
+- O NSIS deixou de incorporar as datas de modificação das entradas temporárias. Seis ensaios de compilação passaram. O comparador de Setups extrai e compara hashes sem executar o instalador. Identificou exatamente as duas divergências históricas. O preflight atual aceita ClamAV, YARA e launcher e requer manifesto aprovado desta árvore antes de gerar o Setup.
+- SBOM CycloneDX validado pelo esquema, com 739 entradas para a RC1 de referência. Os recursos ainda dependem da confirmação de direitos. A tentativa de diminuir o audit de 10 para 8 com ASAR 4 e Universal 3 ficou isolada porque os consumidores continuam a declarar versões incompatíveis. A cadeia fixada tem zero avisos npm de produção.
+- O dossiê local `stable-distribution-followup-20261205-evidence` contém perguntas em inglês sobre UnRAR, fontes Talos, Microsoft, Electron e NSIS, e o protocolo de hardware para o NigorOS. A candidatura, nova aceitação instalada e A→B assinado continuam pendentes. **NO-GO Stable**.
+
 ## Distribuição estável · revisão de 5 de dezembro
 
 - A instalação de referência é a 0.2.6-rc.1 interna de `d993091`. O instalador congelado conserva o SHA-256 `c8b6223bba2ca311021c7c1259de429910b1dcc8310512c6ab6d309afc15dbe3`. O `app.asar` instalado conserva `362c7d998c16b829686f25fffb52f864ff8a7f895dff794bb67bc143e64388fa`. A aceitação anterior está em `WINDOWS-026-RC1-d993091/ACEITACAO-026-RC1.md` na pasta privada de evidências.
