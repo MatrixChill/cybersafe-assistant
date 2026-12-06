@@ -284,7 +284,7 @@ function recordingSpawner(stdoutFor) {
 }
 
 describe("clamav.ts — limites sinalizados no argv do batch", () => {
-  it("o argv inclui --alert-exceeds-max=yes e a base explicita", async () => {
+  it("o argv inclui os avisos de cobertura e a base explícita", async (t) => {
     const defs = await fs.mkdtemp(path.join(os.tmpdir(), "cybersafe-unify-defs-"));
     const defsClamav = path.join(defs, "clamav");
     await fs.mkdir(defsClamav, { recursive: true });
@@ -293,6 +293,13 @@ describe("clamav.ts — limites sinalizados no argv do batch", () => {
     try {
       const fake = recordingSpawner(() => [`${file}: OK`]);
       const bridge = new ClamavBridge({ definitionsDir: defs, spawn: fake.spawn, scanTimeoutMs: 30_000 });
+      t.after(() => bridge.dispose());
+      // The argument contract starts after discovery, including on runners without ClamAV.
+      t.mock.method(bridge, "isAvailable", async () => {
+        bridge._hasSignatures = true;
+        bridge._dbDir = defsClamav;
+        return true;
+      });
       await bridge.scanFiles([file]);
 
       assert.equal(fake.calls.length, 1, "uma invocacao por batch");
