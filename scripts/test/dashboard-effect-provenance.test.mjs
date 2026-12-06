@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 
@@ -23,4 +23,17 @@ test("o código-fonte do Dashboard exclui os efeitos React Bits", () => {
       assert.doesNotMatch(readFileSync(path.join(dist, file), "utf8"), /aurora-canvas|aurora-container|spotlight-card__grain/);
     }
   }
+});
+
+test("o renderer exclui os SVG do template inicial e conserva o favicon CyberSafe", () => {
+  const renderer = new URL("../../packages/app/", import.meta.url);
+  const oldTemplateAssets = ["icons.svg", "favicon.svg"];
+  for (const asset of oldTemplateAssets) {
+    assert.equal(existsSync(new URL("public/" + asset, renderer)), false);
+    if (process.env.CYBERSAFE_RENDERER_DIST) {
+      assert.equal(existsSync(path.join(process.env.CYBERSAFE_RENDERER_DIST, asset)), false);
+    }
+  }
+  assert.match(readFileSync(new URL("index.html", renderer), "utf8"), /href="\/favicon\.png"/);
+  assert.ok(existsSync(new URL("public/favicon.png", renderer)));
 });
