@@ -100,6 +100,13 @@ jobs:
       - name: Build dos workspaces
         run: npm run build:all
 
+      # Prova de reprodutibilidade sem freeze nem Setup. O renderer e o processo
+      # principal compilados entram no app.asar, cujo digest fica gravado no PE.
+      # Execuções independentes do mesmo commit têm de imprimir o mesmo valor.
+      - name: Digest do renderer e do desktop compilados
+        shell: pwsh
+        run: node scripts/build-output-digest.mjs packages/app/dist packages/desktop/dist | Tee-Object -Append -FilePath $env:GITHUB_STEP_SUMMARY
+
       - name: Licenças do Dashboard, privacidade e lock do staging
         shell: pwsh
         run: |
