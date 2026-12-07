@@ -23,7 +23,7 @@ async function fixture(t) {
   }
   const pipe = process.platform === "win32" ? "\\\\.\\pipe\\cybersafe-s4-" + process.pid + "-" + randomBytes(6).toString("hex") : path.join(base, "s4.sock");
   const sockets = [];
-  t.after(async () => { for (const s of sockets) s.destroy(); await engine.dispose(); rmSync(base, { recursive: true, force: true }); });
+  t.after(async () => { for (const s of sockets) s.destroy(); await engine.dispose(); rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }); });
   assert.equal(typeof engine.authenticateClientSocket, "function", "o limite autenticado deve existir antes de abrir um pipe de teste");
   await engine.startPipeServer(pipe);
   async function connect() {
@@ -133,7 +133,7 @@ test("S4: serviço sem credencial falha fechado antes de escutar", async t => {
   const base=mkdtempSync(path.join(os.tmpdir(),"cybersafe-s4-missing-")); const engine=new ProtectionEngineService(base);
   if(previous!==undefined)process.env.CYBERSAFE_PIPE_TOKEN=previous;
   if(oldMode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=oldMode;
-  t.after(async()=>{await engine.dispose();rmSync(base,{recursive:true,force:true});});
+  t.after(async()=>{await engine.dispose();rmSync(base,{recursive:true,force:true,maxRetries:5,retryDelay:50});});
   assert.equal(typeof engine.authenticateClientSocket, "function", "o limite autenticado deve existir");
   await assert.rejects(()=>engine.startPipeServer(path.join(base,"never.sock")),/credencial|autenticação/i);
 });
@@ -145,14 +145,14 @@ test("S4: DEV externo mantém pedidos existentes e avisa explicitamente", async 
   const engine=new ProtectionEngineService(base);
   if(previous===undefined)delete process.env.CYBERSAFE_PIPE_TOKEN;else process.env.CYBERSAFE_PIPE_TOKEN=previous;
   if(mode===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=mode;
-  const sockets=[]; t.after(async()=>{for(const s of sockets)s.destroy();await engine.dispose();rmSync(base,{recursive:true,force:true});});
+  const sockets=[]; t.after(async()=>{for(const s of sockets)s.destroy();await engine.dispose();rmSync(base,{recursive:true,force:true,maxRetries:5,retryDelay:50});});
   assert.equal(typeof engine.authenticateClientSocket,"function","não abrir pipe global no código anterior");
   const endpoint=process.platform==="win32" ? "\\\\.\\pipe\\cybersafe-s4-dev-"+process.pid+"-"+randomBytes(6).toString("hex") : path.join(base,"dev.sock");
   const warnings=[];const warn=console.warn;console.warn=(...args)=>warnings.push(args.join(" "));
   try { await engine.startPipeServer(endpoint); } finally {console.warn=warn;}
   assert.equal(warnings.some(s=>/AVISO S4.*DEV.*sem autenticação/.test(s)),true);
   const {ServiceClient}=await import("../../desktop/src/service-client.ts");
-  const client=new ServiceClient(endpoint);t.after(()=>client.disconnect());
+  const client=new ServiceClient(endpoint);sockets.push({destroy:()=>client.disconnect()});
   const state=await client.request("protection.getState",undefined);
   assert.equal(state.protectionEnabled,false);assert.deepEqual(state.stats,engine.getProtectionState().stats);
 });
