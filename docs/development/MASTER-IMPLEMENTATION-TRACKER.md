@@ -7,6 +7,16 @@ Estados: Pendente · Em investigação · Em implementação · Implementado · 
 Validado em execução · Bloqueado · Não aplicável · Concluído.
 «Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
 
+## Distribuição estável · 7 de dezembro
+
+- **CI da main reparada.** A integração do PR #19 (`02e5d3e`) falhou na CI Linux num único teste. O `rmSync` da limpeza de `s4-pipe-auth` deu `ENOTEMPTY`, porque o cliente desligava depois de apagada a pasta. Era uma corrida na limpeza, e não uma regressão, já que a árvore é a mesma que passou no PR. O [PR #20](https://github.com/MatrixChill/cybersafe-assistant/pull/20) foi integrado em `295e903`. A CI da main passou ([run 47857589491](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47857589491)).
+- **Divergências do executável principal e do ASAR.** A CI Windows grava o SHA-256 de `packages/app/dist` e `packages/desktop/dist` (`scripts/build-output-digest.mjs`). Duas compilações de `295e903`, uma no runner do GitHub e outra local, deram renderer `668d92f3…` e desktop `50a04939…`. O mesmo aconteceu em `43c4a3a`. Ficam assim excluídas as duas causas históricas: a hora do build no renderer e o digest do ASAR gravado no PE. O run de PR compila o merge commit, que é outro commit e por isso dá outro valor.
+- **Cifrados e truncados.** Voltaram a passar na main 202 testes de cobertura de arquivos, mais os de verdade do scanner. Um RAR truncado, um ZIP sem diretório central e uma entrada cifrada ficam inconclusivos mesmo com OK do ClamAV, e uma deteção real é preservada. O RAR mantém-se.
+- **SignPath.** A consulta única em inglês cobre UnRAR, Microsoft, NSIS/StdUtils/nsis7z/WinShell/UAC, simulador e diagnóstico, recursos e datasets, qualificação e reprodutibilidade, e âmbito de assinatura. Está em `SIGNPATH-DRAFT/FOUNDATION-QUESTIONS-EN.md`. As intervenções do mantenedor estão em `SIGNPATH-DRAFT/INTERVENCAO-MANTENEDOR.md`: agora é preciso enviar a consulta e confirmar os direitos dos recursos próprios. Nada foi enviado nem aceite.
+- **Exigido pela SignPath vs. objetivo do projeto.** A SignPath exige origem verificável do build (GitHub Actions), revisão e aprovação manual da assinatura. A igualdade bit a bit de duas compilações completas do Setup é um controlo próprio do CyberSafe, e a consulta pergunta se a Fundação também a exige.
+- **Bloqueio do Setup no Actions.** O empacotamento exige o manifesto de freeze aprovado da árvore, e o vendor ClamAV não está no repositório. As duas compilações integrais no Actions dependem por isso do novo freeze, que só se pede com a composição fechada, ou seja, depois da resposta sobre UnRAR, WinShell e redistribuíveis Microsoft.
+- **NO-GO Stable.** Sem nova candidata, sem freeze e sem publicação.
+
 ## Distribuição estável · seguimento de 6 de dezembro
 
 - O instalador foi fixado ao NSIS 3.12 através do toolset 1.2.1, após os seis contratos Orbital passarem com o compilador verificado. A CVE-2025-43715 fica fora da faixa do novo NSIS. O freeze antigo continua a corresponder ao instalador de referência. Os DLL UAC, WinShell e nsis7z coincidem com os originais. WinShell permanece em revisão de direitos e elegibilidade. [Aviso NSIS](https://nvd.nist.gov/vuln/detail/cve-2025-43715) · [Avisos e origem](../../assets/licenses/nsis/README.md)
