@@ -1,0 +1,91 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { NetworkShieldRuntime, collectIntervalMs } from "../dist/network-shield-runtime.js";
+
+const dir = () => fs.mkdtempSync(path.join(os.tmpdir(), "cs-ns-"));
+const direct = [24, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+const proxyBytes = (h) => { const b = [...h].map((c) => c.charCodeAt(0)); return [24, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, b.length, 0, 0, 0, ...b, 0, 0, 0, 0]; };
+
+function rig(over = {}) {
+  let now = 1_000_000;
+  const state = { fw: [{ name: "Public", enabled: true }], posture: { dnsOk: true, dns: ["192.168.1.1", "fec0:0:0:ffff::1"], winhttp: direct }, flagged: [] };
+  const rt = new NetworkShieldRuntime({
+    baseDir: dir(), platform: "win32", now: () => now, flagged: () => state.flagged,
+    sources: { firewall: async () => state.fw, posture: async () => state.posture, ...over },
+  });
+  return { rt, state, tick: (ms) => { now += ms; } };
+}
+
+test("primeira recolha é referência; alterações seguintes vão para o histórico", async () => {
+  const { rt, state, tick } = rig();
+  assert.deepEqual(await rt.collectNow(), []);
+  const s = rt.getState();
+  assert.deepEqual(s.dns.servers, ["192.168.1.1"]);
+  assert.equal(s.proxy.enabled, false);
+  assert.deepEqual(s.coverage.missing, ["connections"]);
+  state.fw = [{ name: "Public", enabled: false }];
+  state.posture = { ...state.posture, winhttp: proxyBytes("10.0.0.5:3128") };
+  tick(60_000);
+  const ev = await rt.collectNow();
+  assert.deepEqual(ev.map((e) => e.kind).sort(), ["firewall-profile-off", "proxy-enabled"]);
+  assert.equal(rt.getState().events.length, 2);
+});
+
+test("fonte que falha fica indisponível e não gera alterações falsas", async () => {
+  const { rt, state, tick } = rig();
+  await rt.collectNow();
+  state.posture = null;
+  tick(60_000);
+  assert.deepEqual(await rt.collectNow(), []);
+  const s = rt.getState();
+  assert.equal(s.dns.state, "unavailable");
+  assert.equal(s.coverage.state, "partial");
+  const r2 = rig({ firewall: async () => { throw new Error("x"); } });
+  await r2.rt.collectNow();
+  assert.equal(r2.rt.getState().firewall.state, "unavailable");
+});
+
+test("ligação de processo sinalizado só com amostragem recente", async () => {
+  const { rt, state, tick } = rig();
+  state.flagged = [{ pid: 7, identity: "7@55", processPath: "C:\\t\\x.exe", verdict: "likely-stealer", lastSeenAt: 1_000_000 }];
+  rt.noteConnections([{ processPid: 7, processName: "x", remoteAddress: "203.0.113.7", remotePort: 443, direction: "outbound", observedAt: "" }]);
+  const ev = await rt.collectNow();
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].kind, "flagged-process-connection");
+  tick(10 * 60_000);
+  await rt.collectNow();
+  assert.equal(rt.getState().connections.state, "unavailable", "amostragem antiga não conta como cobertura");
+});
+
+test("histórico persiste com permissões restritas e sobrevive a reinício", async () => {
+  const d = dir();
+  let now = 5_000;
+  const mk = () => new NetworkShieldRuntime({ baseDir: d, platform: "win32", now: () => now, flagged: () => [], sources: { firewall: async () => fw, posture: async () => null } });
+  let fw = [{ name: "Public", enabled: true }];
+  const a = mk();
+  await a.collectNow();
+  fw = [{ name: "Public", enabled: false }];
+  now += 1000;
+  await a.collectNow();
+  a.stop();
+  const b = mk();
+  assert.equal(b.getState().events.length, 1);
+  if (process.platform !== "win32") assert.equal(fs.statSync(path.join(d, "network-shield-history.json")).mode & 0o077, 0);
+});
+
+test("intervalos por perfil", () => {
+  assert.equal(collectIntervalMs("balanced"), 60_000);
+  assert.equal(collectIntervalMs("ultra-lite"), 300_000);
+});
+
+test("Linux: resolv.conf e proxy do ambiente; firewall fica indisponível", async () => {
+  const rt = new NetworkShieldRuntime({ baseDir: dir(), platform: "linux", flagged: () => [], sources: { resolvConf: async () => "nameserver 10.0.0.1\n", proxyEnv: () => ({ https_proxy: "http://10.0.0.9:8080" }) } });
+  await rt.collectNow();
+  const s = rt.getState();
+  assert.deepEqual(s.dns.servers, ["10.0.0.1"]);
+  assert.equal(s.proxy.enabled, true);
+  assert.equal(s.firewall.state, "unavailable");
+});

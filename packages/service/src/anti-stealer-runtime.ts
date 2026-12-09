@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 import {
   AccessMonitorSupervisor, StealerHistory, credentialWatchRoots, assessIntervalMs,
-  type AccessEvent, type ChildLike, type ProfileName, type StealerEvent,
+  type AccessEvent, type ChildLike, type FlaggedProcess, type ProfileName, type StealerEvent,
 } from "@cybersafe/core";
 import type { AntiStealerExport, AntiStealerState, ConnectionSnapshot, ResourceLevel } from "@cybersafe/shared-types";
 
@@ -178,6 +178,19 @@ export class AntiStealerRuntime {
       eventsObserved: this.eventsObserved,
       findings: this.history.list().slice(-100).reverse().map(({ identity: _i, ...e }) => e),
     };
+  }
+
+  /** Processos sinalizados (suspeita ou provável stealer) com identidade PID+arranque conhecida, para o Network Shield. */
+  flaggedProcesses(): FlaggedProcess[] {
+    const latest = new Map<string, FlaggedProcess>();
+    for (const e of this.history.list()) {
+      if (e.verdict !== "suspicious" && e.verdict !== "likely-stealer") continue;
+      const m = /^(\d+)@(\d+)$/.exec(e.identity); // identidades sem hora de arranque não servem para correlacionar
+      if (!m) continue;
+      const prev = latest.get(e.identity);
+      if (!prev || prev.lastSeenAt < e.at) latest.set(e.identity, { pid: Number(m[1]), identity: e.identity, processPath: e.processPath, verdict: e.verdict, lastSeenAt: e.at });
+    }
+    return [...latest.values()];
   }
 
   exportReport(): AntiStealerExport {
