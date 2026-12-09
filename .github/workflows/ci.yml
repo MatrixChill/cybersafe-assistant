@@ -153,6 +153,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test scripts/test/staging-sqlite-runtime.test.mjs
 
+      - name: Anti-Stealer — captura ETW real com dados sintéticos
+        run: |
+          ./scripts/anti-stealer/validate-etw.ps1 -Readers 200 -SoakSeconds 20 -CiRunner -MinRatio 0.95
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Assinatura de release (unitário + segurança do workflow)
         run: node --test scripts/test/release-signing.test.mjs scripts/test/release-workflow-security.test.mjs
 

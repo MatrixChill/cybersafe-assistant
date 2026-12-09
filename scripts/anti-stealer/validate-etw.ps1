@@ -19,14 +19,18 @@ param(
   [int]$Readers = 200,
   [int]$SoakSeconds = 30,
   [string]$Monitor = (Join-Path $PSScriptRoot "..\..\packages\native-engine\build\Release\cybersafe-access-monitor.exe"),
-  [string]$OutDir = (Join-Path $PSScriptRoot "..\..\output\anti-stealer-etw")
+  [string]$OutDir = (Join-Path $PSScriptRoot "..\..\output\anti-stealer-etw"),
+  # Só para runners descartáveis de CI: o estado do Defender fica registado em vez de bloquear.
+  [switch]$CiRunner,
+  # Falha (código 1) se chegarem menos eventos do que esta fração do esperado.
+  [double]$MinRatio = 0
 )
 $ErrorActionPreference = "Stop"
 
 $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $admin) { Write-Error "Abre o PowerShell com 'Executar como administrador'. O script não pede elevação sozinho." }
 $def = Get-MpComputerStatus
-if (-not $def.RealTimeProtectionEnabled) { Write-Error "O Microsoft Defender tem de estar ativo durante o ensaio." }
+if (-not $def.RealTimeProtectionEnabled -and -not $CiRunner) { Write-Error "O Microsoft Defender tem de estar ativo durante o ensaio." }
 if (-not (Test-Path $Monitor)) { Write-Error "Monitor não encontrado: $Monitor (corre npm run build:native)." }
 
 New-Item -ItemType Directory -Force $OutDir | Out-Null
@@ -85,4 +89,9 @@ $report = [ordered]@{
 $report | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $OutDir "report.json")
 $report | ConvertTo-Json -Depth 4
 Remove-Item -Recurse -Force $lab
-Remove-Item $log -ErrorAction SilentlyContinue  # contém caminhos da pasta sintética apenas, mas não é preciso guardá-lo
+Remove-Item $log -ErrorAction SilentlyContinue
+if ($MinRatio -gt 0) {
+  if ($report.opens -lt [math]::Floor($report.expectedMin * $MinRatio) -or $report.withExe -eq 0) {
+    Write-Host "ETW: captura insuficiente ($($report.opens) de $($report.expectedMin) esperados)."; exit 1
+  }
+}  # contém caminhos da pasta sintética apenas, mas não é preciso guardá-lo
