@@ -132,8 +132,8 @@ main { width: min(var(--wide), calc(100% - 2 * var(--s-5))); margin: 0 auto; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 48px; padding: 0 var(--s-5); border-radius: var(--r-ctl);
   font: 600 1rem/1 var(--font-body); text-decoration: none; cursor: pointer; border: 1px solid transparent;
   transition: transform var(--d-fast) var(--ease-out), background var(--d-base), box-shadow var(--d-base), border-color var(--d-base); }
-.btn-primary { color: #021014; background: linear-gradient(180deg, color-mix(in srgb, var(--ring-a) 88%, white), var(--ring-a)); box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--ring-a) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / .5); }
-.btn-primary:hover { box-shadow: 0 14px 40px -10px color-mix(in srgb, var(--ring-a) 85%, transparent), inset 0 1px 0 rgb(255 255 255 / .5); }
+.btn-primary { color: #021014; background: linear-gradient(180deg, color-mix(in srgb, var(--ring-a) 88%, white), var(--ring-a)); box-shadow: 0 10px 24px -14px rgb(0 0 0 / .9), inset 0 1px 0 rgb(255 255 255 / .5); }
+.btn-primary:hover { box-shadow: 0 14px 30px -14px rgb(0 0 0 / .95), inset 0 1px 0 rgb(255 255 255 / .5); }
 .btn-ghost { color: var(--ink); border-color: var(--line-strong); background: color-mix(in srgb, var(--panel) 70%, transparent); }
 .btn-ghost:hover { border-color: var(--ring-a); }
 .btn:active { transform: translateY(1px) scale(.99); }
@@ -147,7 +147,7 @@ main { width: min(var(--wide), calc(100% - 2 * var(--s-5))); margin: 0 auto; }
 .s-dev { color: var(--ring-a); }
 .s-plan { color: var(--off); }
 .s-plan::before { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
-.note { border-left: 3px solid var(--warn); background: var(--panel-solid); padding: var(--s-4) var(--s-5); border-radius: 0 var(--r-ctl) var(--r-ctl) 0; max-width: var(--measure); margin-bottom: var(--s-5); }
+.note { border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 7%, var(--panel-solid)); padding: var(--s-4) var(--s-5); border-radius: var(--r-ctl); max-width: var(--measure); margin-bottom: var(--s-5); }
 .note p { margin: 0; }
 
 /* Hero orbital */
