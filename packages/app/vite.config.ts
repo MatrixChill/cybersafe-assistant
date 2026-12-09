@@ -5,8 +5,24 @@ import { fileURLToPath } from 'url'
 import path from 'path'
 import fs from 'fs'
 import { execFileSync, execSync } from 'child_process'
+import { resolveEdition } from '../../scripts/edition.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const { publicReputationAdapter } = resolveEdition()
+
+// Edições sem adaptador público: a secção de reputação é trocada por um
+// componente vazio, para o texto e a lógica do adaptador não entrarem no bundle.
+function editionReputation(): Plugin {
+  return {
+    name: 'cybersafe-edition-reputation',
+    enforce: 'pre',
+    resolveId(source) {
+      if (publicReputationAdapter) return null
+      if (source === '../components/ReputationSection') return path.resolve(__dirname, 'src/components/ReputationSection.excluded.tsx')
+      return null
+    },
+  }
+}
 
 // ── CSP: o HTML é o único veículo que chega a file:// ─────────────────────
 // O renderer empacotado abre por loadFile(file://), onde um header de resposta
@@ -68,6 +84,7 @@ export default defineConfig({
     __BUILD__: JSON.stringify({ version: appVersion, buildId, commit: gitCommit, sourceState: gitSourceState }),
   },
   plugins: [
+    editionReputation(),
     react(),
     tailwindcss(),
     cspDevPolicy(),

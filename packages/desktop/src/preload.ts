@@ -238,7 +238,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     resources: () => invoke("app:optimization-resources"),
     setGameMode: (minutes: unknown) => invoke("app:optimization-game-mode", minutes),
   },
-  reputation: {
+  ...(((globalThis as { __CYBERSAFE_PUBLIC_REPUTATION__?: boolean }).__CYBERSAFE_PUBLIC_REPUTATION__ ?? true) ? { reputation: {
     status: () => invoke("reputation:status"),
     save: (key: string, perMinute: number, consent: boolean) => invoke("reputation:save", key, perMinute, consent),
     enable: (enabled: boolean, consent: boolean) => invoke("reputation:enable", enabled, consent),
@@ -246,7 +246,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     verify: (consent: boolean) => invoke("reputation:verify", consent),
     lookup: (hash: string, consent: boolean) => invoke("reputation:lookup", hash, consent),
     open: (target: "key" | "terms" | "report", hash?: string) => invoke("reputation:open", target, hash),
-  },
+  } } : {}),
   aiCredentials: {
     getStatus: () => invoke("ai-credentials:get-status"),
     save: (key: string, provider: string, consentidoSemCifra?: boolean) => {

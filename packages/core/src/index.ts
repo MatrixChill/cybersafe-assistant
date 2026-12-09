@@ -19,7 +19,7 @@ export * from "./signatures.js";
 export * from "./trust.js";
 export * from "./yara.js";
 export * from "./yara-classic.js";
-export * from "./virustotal.js";
+export * from "./hash-reputation.js";
 export * from "./hardware.js";
 export * from "./disk.js";
 export * from "./exclusions.js";

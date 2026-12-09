@@ -28,7 +28,8 @@ import { fileURLToPath } from "node:url";
 import {
   correlateEvidence,
   evidenceFromFactors,
-  VirusTotalClient,
+  disabledHashReputation,
+  type HashReputationProvider,
   SafeProcessTermination,
   matchesSnapshotCreation,
   modosTerminacao,
@@ -586,7 +587,7 @@ export class ProtectionEngineService {
   private readonly pipeToken = process.env.CYBERSAFE_PIPE_TOKEN;
   private readonly pipeAuthRequired = process.env.NODE_ENV === "production" || process.env.CYBERSAFE_PIPE_TOKEN !== undefined;
   // External reputation is requested explicitly by the desktop and stays outside local verdicts.
-  private readonly vt = new VirusTotalClient();
+  private readonly vt: HashReputationProvider = { ...disabledHashReputation };
   private readonly hardware = new HardwareHealthEngine((line) => {
     // Opt-in trace is retained by the existing bounded writer; stdout is drained.
     this.actionsLog?.write('[hardware-query] ' + line);
