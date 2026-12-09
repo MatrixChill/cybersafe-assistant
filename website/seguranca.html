@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Segurança · CyberSafe Assistant</title>
+<meta name="description" content="Como o CyberSafe protege o próprio processo, as atualizações e os dados de análise.">
+<meta name="theme-color" content="#04080b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CyberSafe Assistant">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="Segurança">
+<meta property="og:description" content="Como o CyberSafe protege o próprio processo, as atualizações e os dados de análise.">
+<meta property="og:image" content="assets/og-cybersafe.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="pt-PT" href="seguranca.html">
+<link rel="alternate" hreflang="en" href="en/seguranca.html">
+<link rel="alternate" hreflang="x-default" href="seguranca.html">
+<link rel="icon" href="assets/favicon-tile-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+<header class="top">
+  <a class="brand" href="index.html"><img src="assets/symbol-128.webp" alt="" width="30" height="30"> CyberSafe</a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+  <nav id="menu-principal" aria-label="Principal"><a href="funcionalidades.html">Funcionalidades</a><a href="edicoes.html">Edições</a><a href="documentacao.html">Documentação</a><a href="roadmap.html">Roadmap</a><a href="seguranca.html" aria-current="page">Segurança</a><a href="suporte.html">Suporte</a><a class="lang" href="en/seguranca.html" hreflang="en" lang="en" title="Ler em inglês">English</a><a class="nav-cta" href="downloads.html">Transferir</a></nav>
+</header>
+<main id="conteudo" tabindex="-1">
+<nav aria-label="Localização"><ol class="crumbs"><li><a href="index.html">Início</a></li><li aria-current="page">Segurança</li></ol></nav>
+<header class="page-head"><h1>Segurança</h1><p class="lede">Um programa de segurança também é um alvo. Estas são as proteções do próprio CyberSafe e os limites que ainda existem.</p></header>
+<div class="reading">
+<h2>Atualizações</h2><p>No Linux, o atualizador só instala versões estáveis com assinatura válida. Versões de teste nunca são instaladas automaticamente. No Windows, as atualizações automáticas ficam desligadas até o instalador estar assinado.</p>
+<h2>Integridade das transferências</h2><p>Cada artefacto tem a soma SHA-256 publicada. Isso confirma que o ficheiro chegou intacto, mas não substitui uma assinatura digital.</p>
+<h2>Separação de privilégios</h2><p>A interface e o serviço de análise correm em processos separados. A interface pede ações ao serviço através de um canal com mensagens validadas.</p>
+<h2>Segredos</h2><p>As chaves de serviços externos são guardadas cifradas pelo sistema operativo e nunca aparecem em registos.</p>
+<h2>Reportar uma vulnerabilidade</h2><p>Siga o <a href="https://github.com/MatrixChill/cybersafe-assistant/blob/main/SECURITY.md">SECURITY.md</a>. Não publique vulnerabilidades em issues públicas.</p>
+<h2>Limitações conhecidas</h2><ul><li>O instalador Windows não tem assinatura de código.</li><li>Não há auditoria externa de segurança.</li><li>As taxas de deteção não foram medidas por um laboratório independente.</li></ul>
+</div>
+</main>
+<footer>
+  <div class="foot">
+    <div class="about"><a class="brand" href="index.html"><img src="assets/symbol-128.webp" alt="" width="30" height="30" loading="lazy"> CyberSafe Assistant</a>
+      <p>Projeto independente e de código aberto, com licença MIT. Não substitui um antivírus certificado.</p></div>
+    <div><h2>Produto</h2><ul><li><a href="funcionalidades.html">Funcionalidades</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="edicoes.html">Edições</a></li><li><a href="estado.html">Estado das versões</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h2>Confiança</h2><ul><li><a href="seguranca.html">Segurança</a></li><li><a href="transparencia.html">Transparência</a></li><li><a href="privacidade.html">Privacidade</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant/blob/main/SECURITY.md">Reportar vulnerabilidade</a></li></ul></div><div><h2>Comunidade</h2><ul><li><a href="documentacao.html">Documentação</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="suporte.html">Suporte</a></li><li><a href="apoiar.html">Apoiar o projeto</a></li><li><a href="educacao.html">Educação</a></li><li><a href="empresas.html">Empresas</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></li></ul></div>
+    <div class="fine">
+      <p>Este site não usa cookies nem ferramentas de análise. <a class="lang" href="en/seguranca.html" hreflang="en" lang="en" title="Ler em inglês">English</a></p>
+      <div class="fx-picker" hidden><span id="fx-label">Efeitos visuais</span>
+        <div class="seg" role="group" aria-labelledby="fx-label">
+          <button type="button" data-fx="cinematic" aria-pressed="false">Completos</button>
+          <button type="button" data-fx="balanced" aria-pressed="false">Equilibrados</button>
+          <button type="button" data-fx="lite" aria-pressed="false">Leves</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" data-motion-toggle aria-pressed="false">Parar animações</button>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="site.js" defer></script>
+</body>
+</html>
