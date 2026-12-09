@@ -5,9 +5,14 @@
 - SignPath: consulta enviada pelo mantenedor a 9 de dezembro. Aguarda resposta.
 - Recursos visuais: inventário no PR #22 (merged). O mantenedor confirmou que gerou o logótipo no ChatGPT. Os ícones da bandeja passaram a ser gerados pelo projeto.
 - Nigor Preview 4 (`0.2.6rc1-9`, fonte `2445603`): pacote compilado no laboratório, 124 testes `check()` passaram, SHA-256 `a7989d2d…ded938`. Publicada como pré-release experimental (instalação manual, hashes verificados após o download). O canal de atualizações só aceita versões `X.Y.Z`, por isso esta release não tem manifesto assinado (decisão do mantenedor). Ver `docs/nigor-handoff/PREVIEW-4.md`.
-- Edições e VirusTotal: proposta em `docs/commercial/ARQUITETURA-EDICOES-VIRUSTOTAL.md`. A API pública não pode ser usada em edições pagas. Ainda não há código.
-- Roadmaps de proteção e comercial, infraestrutura e requisitos legais: `docs/commercial/`. O repositório OpenNexus deu 404.
-- Website estático local em `website/`. Não foi publicado.
+- Edições e VirusTotal: [PR #24](https://github.com/MatrixChill/cybersafe-assistant/pull/24) (merged). `CYBERSAFE_EDITION` escolhe community, research ou professional no build. A Professional não leva o adaptador, o endpoint, a configuração da chave nem os canais IPC de reputação. O job de CI `edition-split` compila community e professional e verifica os artefactos. O cliente do serviço, que não tinha chave e estava sempre desativado, foi substituído por um fornecedor desativado. A edição Research só é distribuída depois de confirmada a elegibilidade.
+- Roadmap de proteção:
+  1. Correlação multimotor: [PR #25](https://github.com/MatrixChill/cybersafe-assistant/pull/25) (merged). Mede a concordância entre motores e agrupa eventos em incidentes. Não altera o veredicto.
+  2. Motor nativo: [PR #27](https://github.com/MatrixChill/cybersafe-assistant/pull/27). Corrige uma leitura fora dos limites na tabela de secções e reporta o overlay do PE, com peso baixo. Teve 3 de 3 testes no laboratório Arch, também com ASan.
+  3. Archive Inspector: [PR #28](https://github.com/MatrixChill/cybersafe-assistant/pull/28). Achados a partir dos metadados ZIP, sem extração. Suíte core local: 1248 testes passam e nenhum falha.
+  - Seguem-se o Script Analyzer, o Developer Shield, o Anti-Stealer, o Network Shield passivo, o centro de investigação, o MATRIX e a proteção antes da execução.
+- Roadmap comercial, infraestrutura e requisitos legais: `docs/commercial/`. O repositório OpenNexus deu 404.
+- Website: [PR #26](https://github.com/MatrixChill/cybersafe-assistant/pull/26) (merged). Tem 15 páginas geradas por `website/build.mjs`. Verificado localmente no browser: responsividade a 375 px, menu por teclado, ausência de animações e nenhum erro na consola. **Não foi publicado**: o mantenedor quer avaliar primeiro.
 - Stable: NO-GO mantido.
 
 ## Distribuição estável · 7 de dezembro
