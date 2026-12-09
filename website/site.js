@@ -76,25 +76,26 @@
       const r = canvas.getBoundingClientRect();
       w = r.width; h = r.height; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = root.dataset.fx === 'cinematic' ? 110 : 45;
+      const n = root.dataset.fx === 'cinematic' ? 90 : 40;
       parts = Array.from({ length: n }, (_, i) => ({
         a: Math.random() * Math.PI * 2, r: .3 + Math.random() * .2, tilt: i % 3 === 0 ? .26 : .34,
         s: (.0007 + Math.random() * .0016) * (i % 2 ? 1 : -1), z: Math.random(), hue: i % 4 === 0,
       }));
     };
-    const draw = () => {
+    const step = () => setTimeout(() => { raf = 0; if (visible && !document.hidden && !still()) raf = requestAnimationFrame(draw); }, root.dataset.fx === 'cinematic' ? 40 : 60);
+    const draw = (t = 0) => {
       raf = 0;
       ctx.clearRect(0, 0, w, h);
       const cx = w / 2, cy = h / 2;
       for (const p of parts) {
-        p.a += p.s;
+        p.a += p.s * (root.dataset.fx === 'cinematic' ? 2.4 : 3.6);
         const x = cx + Math.cos(p.a) * p.r * w, y = cy + Math.sin(p.a) * p.r * h * p.tilt;
-        const front = Math.sin(p.a) > 0;
+        const front = Math.sin(p.a) > 0, d = front ? 3 : 2;
         ctx.globalAlpha = (front ? .9 : .35) * (.4 + p.z * .6);
         ctx.fillStyle = p.hue ? '#9c95ee' : '#5ce6ed';
-        ctx.beginPath(); ctx.arc(x, y, front ? 1.6 : 1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(x - d / 2, y - d / 2, d, d);
       }
-      if (visible && !document.hidden && !still()) raf = requestAnimationFrame(draw);
+      raf = -1; step();
     };
     const kick = () => { if (!raf && visible && !document.hidden && !still()) raf = requestAnimationFrame(draw); else if (still()) ctx.clearRect(0, 0, w, h); };
     size();
