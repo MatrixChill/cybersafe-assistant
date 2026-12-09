@@ -92,6 +92,6 @@ Remove-Item -Recurse -Force $lab
 Remove-Item $log -ErrorAction SilentlyContinue
 if ($MinRatio -gt 0) {
   if ($report.opens -lt [math]::Floor($report.expectedMin * $MinRatio) -or $report.withExe -eq 0) {
-    Write-Host "ETW: captura insuficiente ($($report.opens) de $($report.expectedMin) esperados)."; exit 1
+    if (Test-Path $err) { Write-Host "stderr do monitor:"; Get-Content $err -TotalCount 20 }; Write-Host "ETW: captura insuficiente ($($report.opens) de $($report.expectedMin) esperados)."; exit 1
   }
 }  # contém caminhos da pasta sintética apenas, mas não é preciso guardá-lo

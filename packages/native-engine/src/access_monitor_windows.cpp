@@ -139,7 +139,10 @@ static DWORD WINAPI stats_thread(LPVOID) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-  std::setvbuf(stdout, nullptr, _IOLBF, 4096);
+  // Sem buffer: no CRT da Microsoft, _IOLBF é igual a buffer completo, por isso as linhas
+  // ficavam retidas até 4 KB e perdiam-se se o processo fosse terminado (ensaio ETW na CI,
+  // 9/12: 0 linhas recebidas). Cada printf passa a ser uma escrita, linha a linha.
+  std::setvbuf(stdout, nullptr, _IONBF, 0);
   if (argc >= 2 && wcscmp(argv[1], L"--version") == 0) { std::puts("{\"type\":\"version\",\"version\":1}"); return 0; }
   if (argc < 2) { std::fputs("uso: cybersafe-access-monitor <fragmento de caminho>...\n", stderr); return 2; }
   for (int i = 1; i < argc; ++i) g_fragments.push_back(lower(argv[i]));
