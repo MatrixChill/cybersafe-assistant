@@ -61,3 +61,31 @@ Limites conhecidos:
 - Sem exceções absolutas: o dono habitual de um armazenamento não pontua por o usar, mas pontua se o copiar para fora ou o enviar.
 - Estados distintos: `observed` (eventos), `inferred` (comportamento interpretado) e `confirmed` (outro motor com evidência forte sobre o mesmo executável).
 - Só fixtures sintéticas. Nenhum ficheiro real de credenciais foi lido.
+
+## Medições de 2026-12-09 (laboratório Arch em WSL, dados sintéticos)
+
+Identificação do processo no Linux, com a cache de `FAN_OPEN_EXEC` (até 4096 entradas, chave PID + hora de início):
+
+| Ensaio | Eventos | Atribuição direta | Atribuição pela cache | Sem processo | Atribuições erradas |
+|---|---|---|---|---|---|
+| 200 leitores curtos | 201/201 | 66 | 125 | 10 | 0 |
+| 1000 leitores curtos | 1001/1001 | 384 | 604 | 13 | 0 |
+
+Os casos sem processo são exatamente os eventos que chegaram sem hora de início. Ficam como desconhecidos e a página mostra quantos são; nunca se usa só o PID.
+
+Custo do monitor nativo:
+
+| Carga | Duração | CPU | RSS | Eventos perdidos |
+|---|---|---|---|---|
+| repouso | 60 s | 10 ms | 3,9 MB | 0 |
+| 50 execs/s | 60 s | 170 ms | 4,2 MB | 0 |
+| 200 execs/s | 30 s | 290 ms | 4,3 MB | 0 |
+
+A 200 execs/s a cache chega ao limite de 4096 entradas e passa a descartar as mais antigas. A memória fica estável.
+
+Serviço (simulação de 10 min): no Ultra Lite gasta 15 ms de CPU em repouso e 125 ms a 50 eventos/s. A latência p95 fica em 5 ms ou menos. Acima de cerca de 66 eventos/s a fila do Ultra Lite descarta eventos e a cobertura passa a "parcial". Por isso, o Ultra Lite só tem impacto baixo dentro desse ritmo.
+
+## O que continua por validar
+
+- Captura ETW real no Windows: o `scripts/anti-stealer/validate-etw.ps1` tem de ser executado numa consola de administrador, com o Defender ativo. Ainda não foi executado: este PC (Windows 11 Home) não tem Sandbox nem Hyper-V para um ambiente isolado.
+- O impacto durante jogos reais não foi medido; só o modo jogo simulado.
