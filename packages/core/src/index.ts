@@ -30,4 +30,5 @@ export * from "./temperature-provider.js";
 export * from "./safe-process-termination.js";
 export * from "./win-process-termination.js";
 export * from "./correlation.js";
+export * from "./script-analyzer.js";
 export * from "./archive-inspector.js";

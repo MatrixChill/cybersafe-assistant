@@ -1,3 +1,4 @@
+import { analyzeScript, scriptLanguageForExtension } from "./script-analyzer.js";
 import { inspectArchiveEntries } from "./archive-inspector.js";
 import fs from "node:fs/promises";
 import { statSync } from "node:fs";
@@ -247,6 +248,13 @@ export class MalwareAnalyzer {
           label: "Não foi possível ler a estrutura do arquivo ZIP.",
         };
       }
+    }
+
+    const scriptLanguage = scriptLanguageForExtension(extension);
+    if (scriptLanguage !== "unknown" && stats.size <= 2 * 1024 * 1024) {
+      // Só combinações fortes pontuam: um sinal isolado aparece em scripts legítimos.
+      const script = analyzeScript(await fs.readFile(artifactPath, "utf8"), scriptLanguage);
+      if (script.combinations.length > 0) rules.add("suspicious_script");
     }
 
     const scanInconclusive =
