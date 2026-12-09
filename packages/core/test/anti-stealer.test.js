@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyCredentialPath, isOwnerAccess, assessStealerActivity, staticStealerIndicators } from "../dist/anti-stealer.js";
+import { classifyCredentialPath, isOwnerAccess, assessStealerActivity, staticStealerIndicators, confirmStealerFinding } from "../dist/anti-stealer.js";
 
 // Fixtures sintéticas: só caminhos e eventos inventados. Nenhum ficheiro real é lido.
 const CHROME = "C:\\Users\\demo\\AppData\\Local\\Google\\Chrome\\User Data";
@@ -57,16 +57,49 @@ test("cadeia típica de stealer: chave + palavras-passe + arquivo + webhook", ()
   assert.ok(f.reasons.some((r) => r.includes("decifrar")));
 });
 
-test("assinatura válida sem destino de exfiltração conhecido não passa de suspeito", () => {
-  const signed = (at, kind, extra) => ({ ...ev(at, kind, extra), processPath: "C:\\Program Files\\Vendor\\migrate.exe", signed: true });
+test("assinatura válida não baixa a pontuação nem esconde o comportamento", () => {
+  const chain = (signed) => assessStealerActivity([
+    { ...ev(0, "file-read", { target: `${CHROME}\\Local State` }), signed },
+    { ...ev(1, "file-copy", { target: `${CHROME}\\Default\\Login Data` }), signed },
+    { ...ev(2, "archive-create", { target: "C:\\x.zip" }), signed },
+    { ...ev(3, "network-connect", { host: "vendor.example", bytesOut: 900000 }), signed },
+  ])[0];
+  const a = chain(true), b = chain(false);
+  assert.equal(a.score, b.score);
+  assert.equal(a.verdict, b.verdict);
+  assert.ok(a.reasons.some((r) => r.includes("não prova")));
+});
+
+test("sem exceção absoluta: o browser que copia o próprio cofre para fora e o envia é sinalizado", () => {
+  const chrome = (at, kind, extra) => ({ at, pid: 9, processPath: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", kind, ...extra });
   const [f] = assessStealerActivity([
-    signed(0, "file-read", { target: `${CHROME}\\Local State` }),
-    signed(1, "file-copy", { target: `${CHROME}\\Default\\Login Data` }),
-    signed(2, "file-read", { target: `${CHROME}\\Default\\Cookies` }),
-    signed(3, "archive-create", { target: "C:\\x.zip" }),
-    signed(4, "network-connect", { host: "vendor.example", bytesOut: 900000 }),
+    chrome(0, "file-copy", { target: `${CHROME}\\Default\\Login Data` }),
+    chrome(1, "archive-create", { target: "C:\\Users\\demo\\AppData\\Local\\Temp\\a.zip" }),
+    chrome(2, "network-connect", { host: "api.telegram.org", bytesOut: 300000 }),
   ]);
-  assert.notEqual(f.verdict, "likely-stealer");
+  assert.equal(f.ownerMisuse, true);
+  assert.notEqual(f.verdict, "watch");
+});
+
+test("estados: observado, inferido e confirmado por outro motor", () => {
+  const [watch] = assessStealerActivity([ev(0, "file-read", { target: `${CHROME}\\Default\\Cookies` })]);
+  assert.equal(watch.stage, "observed");
+  const [f] = assessStealerActivity([
+    ev(0, "file-read", { target: `${CHROME}\\Local State` }),
+    ev(1, "file-copy", { target: `${CHROME}\\Default\\Login Data` }),
+    ev(2, "network-connect", { host: "discord.com", bytesOut: 10 }),
+  ]);
+  assert.equal(f.stage, "inferred");
+  assert.equal(confirmStealerFinding(f, [{ engine: "yara", strength: "weak", label: "x" }]).stage, "inferred");
+  const c = confirmStealerFinding(f, [{ engine: "clamav", strength: "strong", label: "Win.Trojan.Stealer" }]);
+  assert.equal(c.stage, "confirmed");
+  assert.equal(confirmStealerFinding(watch, [{ engine: "clamav", strength: "strong", label: "x" }]).stage, "observed");
+});
+
+test("eventos perdidos marcam a cobertura como parcial", () => {
+  const [f] = assessStealerActivity([ev(0, "file-read", { target: `${CHROME}\\Default\\Login Data` })], { lostEvents: 12 });
+  assert.equal(f.coverage, "partial");
+  assert.ok(f.reasons.some((r) => r.includes("12")));
 });
 
 test("ações fora da janela de tempo não contam", () => {

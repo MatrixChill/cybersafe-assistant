@@ -6,9 +6,9 @@ import { decodeEncodedCommand, type ScriptLanguage } from "./script-analyzer.js"
  *
  * Não lê nem guarda o conteúdo de credenciais: trabalha só com caminhos,
  * identidade do processo e a sequência de eventos (ler, copiar, comprimir,
- * ligar à rede). Um único acesso nunca basta para acusar um processo; o dono
- * legítimo de um armazenamento (o próprio browser, o gestor de palavras-passe)
- * não gera achados ao usar os seus próprios ficheiros.
+ * ligar à rede). Um único acesso nunca basta para acusar um processo. O dono
+ * habitual de um armazenamento não pontua por o usar no dia a dia, mas não
+ * tem exceção absoluta: copiar os ficheiros para fora ou enviá-los conta.
  */
 
 export type CredentialCategory =
@@ -85,13 +85,25 @@ export interface StealerEvent {
 }
 
 export type StealerVerdict = "none" | "watch" | "suspicious" | "likely-stealer";
+/**
+ * observed: só há eventos registados, sem interpretação.
+ * inferred: o comportamento foi interpretado pelo Anti-Stealer (heurística).
+ * confirmed: outro motor independente tem evidência forte sobre o mesmo programa.
+ */
+export type StealerStage = "observed" | "inferred" | "confirmed";
 
 export interface StealerFinding {
   pid: number;
   processPath: string;
   verdict: StealerVerdict;
+  stage: StealerStage;
   score: number;
   categories: CredentialCategory[];
+  /** O dono habitual do armazenamento fez algo invulgar com ele (cópia para fora, envio). */
+  ownerMisuse: boolean;
+  /** "partial" quando a fonte de eventos reportou perdas na janela avaliada. */
+  coverage: "complete" | "partial";
+  eventCount: number;
   reasons: string[];
   evidence: EngineEvidence[];
 }
@@ -107,12 +119,25 @@ const LABEL: Record<CredentialCategory, string> = {
   "ftp-client": "credenciais de cliente FTP",
 };
 
+export interface AssessOptions {
+  windowMs?: number;
+  /** Eventos perdidos pela fonte (buffer cheio, permissões). A avaliação continua, mas fica marcada como parcial. */
+  lostEvents?: number;
+}
+
 /**
  * Avalia uma janela de eventos por processo. Pontuação aditiva com limites:
  * nenhum sinal isolado leva a "likely-stealer".
+ *
+ * Não há exceções absolutas: o dono habitual de um armazenamento (o browser,
+ * o ssh, o git) não pontua por o usar, mas pontua se o copiar para fora,
+ * o comprimir ou o enviar para um destino de exfiltração. A assinatura
+ * digital identifica o editor; não prova que o comportamento é legítimo,
+ * por isso não reduz a pontuação.
  */
-export function assessStealerActivity(events: readonly StealerEvent[], options: { windowMs?: number } = {}): StealerFinding[] {
+export function assessStealerActivity(events: readonly StealerEvent[], options: AssessOptions = {}): StealerFinding[] {
   const windowMs = options.windowMs ?? 10 * 60_000;
+  const coverage = (options.lostEvents ?? 0) > 0 ? "partial" : "complete";
   const byPid = new Map<number, StealerEvent[]>();
   for (const e of [...events].sort((a, b) => a.at - b.at)) {
     const list = byPid.get(e.pid) ?? [];
@@ -124,28 +149,40 @@ export function assessStealerActivity(events: readonly StealerEvent[], options: 
     const proc = list[0].processPath;
     const signed = list.some((e) => e.signed);
     const foreign = new Map<CredentialCategory, number>(); // categoria -> primeiro acesso
-    let copied = 0;
+    const owned = new Map<CredentialCategory, number>();
+    let copied = 0, ownerCopies = 0;
     for (const e of list) {
       if ((e.kind !== "file-read" && e.kind !== "file-copy") || !e.target) continue;
       const cat = classifyCredentialPath(e.target);
-      if (!cat || isOwnerAccess(cat, proc)) continue;
-      if (!foreign.has(cat)) foreign.set(cat, e.at);
-      if (e.kind === "file-copy") copied++;
+      if (!cat) continue;
+      const mine = isOwnerAccess(cat, proc);
+      const map = mine ? owned : foreign;
+      if (!map.has(cat)) map.set(cat, e.at);
+      if (e.kind === "file-copy") { if (mine) ownerCopies++; else copied++; }
     }
-    if (foreign.size === 0) continue;
-    const firstAccess = Math.min(...foreign.values());
+    if (foreign.size === 0 && owned.size === 0) continue;
+    const firstAccess = Math.min(...foreign.values(), ...owned.values());
     const after = (k: StealerEvent["kind"]) => list.filter((e) => e.kind === k && e.at >= firstAccess && e.at - firstAccess <= windowMs);
     const archives = after("archive-create");
     const nets = after("network-connect");
     const exfilNets = nets.filter((e) => e.host && EXFIL_HOST.test(e.host));
     const persist = list.some((e) => e.kind === "persistence");
     const unusual = UNUSUAL_ORIGIN.test(norm(proc));
+    const ownerMisuse = owned.size > 0 && (ownerCopies > 0 || (archives.length > 0 && exfilNets.length > 0));
+    if (foreign.size === 0 && !ownerMisuse) continue; // uso normal pelo dono: nada a reportar
 
     const reasons: string[] = [];
     let score = 0;
-    const cats = [...foreign.keys()];
-    score += Math.min(45, cats.length * 15);
-    reasons.push(`Acedeu a ${cats.length === 1 ? "um armazenamento" : `${cats.length} armazenamentos`} que não são seus: ${cats.map((c) => LABEL[c]).join("; ")}.`);
+    const cats = [...new Set([...foreign.keys(), ...(ownerMisuse ? owned.keys() : [])])];
+    if (foreign.size) {
+      const fc = [...foreign.keys()];
+      score += Math.min(45, fc.length * 15);
+      reasons.push(`Acedeu a ${fc.length === 1 ? "um armazenamento" : `${fc.length} armazenamentos`} de outro programa: ${fc.map((c) => LABEL[c]).join("; ")}.`);
+    }
+    if (ownerMisuse) {
+      score += 20;
+      reasons.push(`É o programa que costuma usar ${[...owned.keys()].map((c) => LABEL[c]).join("; ")}, mas ${ownerCopies ? "copiou esses ficheiros para fora" : "comprimiu dados e ligou-se a um destino de exfiltração"}. Programas legítimos também podem ser usados indevidamente.`);
+    }
     if (cats.includes("browser-master-key") && (cats.includes("browser-passwords") || cats.includes("browser-cookies"))) {
       score += 15; reasons.push("Leu a chave do browser e os dados que ela cifra: é o necessário para os decifrar fora do browser.");
     }
@@ -155,18 +192,35 @@ export function assessStealerActivity(events: readonly StealerEvent[], options: 
     else if (nets.some((e) => (e.bytesOut ?? 0) > 64 * 1024)) { score += 15; reasons.push("Enviou dados para a rede pouco depois do acesso."); }
     if (persist) { score += 10; reasons.push("Tentou ficar a correr no arranque do sistema."); }
     if (unusual) { score += 10; reasons.push("Corre a partir de uma pasta temporária ou de transferências."); }
-    if (signed) { score -= 20; reasons.push("Tem assinatura digital válida, o que baixa o peso dos restantes sinais."); }
+    if (signed) reasons.push("Tem assinatura digital válida. Isso identifica o editor, mas não prova que este comportamento é legítimo.");
+    if (coverage === "partial") reasons.push(`A fonte de eventos perdeu ${options.lostEvents} evento(s) neste período: a avaliação pode estar incompleta.`);
     score = Math.max(0, Math.min(100, score));
 
-    // Sem nenhuma ação depois do acesso, um único armazenamento fica só em observação.
-    const acted = copied > 0 || archives.length > 0 || nets.length > 0 || persist;
-    let verdict: StealerVerdict = score >= 70 && acted ? "likely-stealer" : score >= 40 && acted ? "suspicious" : "watch";
-    if (signed && verdict === "likely-stealer" && !exfilNets.length) verdict = "suspicious";
+    // Sem nenhuma ação depois do acesso, fica só em observação.
+    const acted = copied > 0 || ownerCopies > 0 || archives.length > 0 || nets.length > 0 || persist;
+    const verdict: StealerVerdict = score >= 70 && acted ? "likely-stealer" : score >= 40 && acted ? "suspicious" : "watch";
+    const stage: StealerStage = verdict === "watch" ? "observed" : "inferred";
 
     const evidence: EngineEvidence[] = [{ engine: "behavior", strength: verdict === "likely-stealer" ? "strong" : "weak", label: `Anti-Stealer: ${cats.map((c) => LABEL[c]).join(", ")}` }];
-    out.push({ pid, processPath: proc, verdict, score, categories: cats, reasons, evidence });
+    out.push({ pid, processPath: proc, verdict, stage, score, categories: cats, ownerMisuse, coverage, eventCount: list.length, reasons, evidence });
   }
   return out.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * Passa um achado a "confirmed" só quando outro motor independente (ClamAV,
+ * YARA, HashDB, motor nativo, reputação) tem evidência forte sobre o mesmo
+ * executável. Sem isso, o achado continua a ser uma inferência.
+ */
+export function confirmStealerFinding(finding: StealerFinding, fileEvidence: readonly EngineEvidence[]): StealerFinding {
+  const independent = fileEvidence.filter((e) => e.engine !== "behavior" && e.strength === "strong");
+  if (finding.verdict === "watch" || independent.length === 0) return finding;
+  return {
+    ...finding,
+    stage: "confirmed",
+    evidence: [...finding.evidence, ...independent],
+    reasons: [...finding.reasons, `Confirmado por ${[...new Set(independent.map((e) => e.engine))].join(", ")} sobre o mesmo executável.`],
+  };
 }
 
 export interface StaticStealerResult {
