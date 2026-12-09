@@ -75,6 +75,32 @@ jobs:
           ctest --test-dir output/nigor-ci --output-on-failure
       # This source/runtime job does not certify Arch packaging, graphical
       # Nigor/Wayland sessions, USB hardware or the full cross-platform suite.
+  edition-split:
+    name: Edition split (public reputation adapter)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install locked dependencies without native lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Prepare the pinned esbuild used by tsx
+        run: node node_modules/esbuild/install.js
+      - name: Community build keeps the optional hash reputation adapter
+        run: |
+          npm run build:all
+          node scripts/verify-edition-artifacts.mjs
+      - name: Professional build excludes the public adapter, endpoints and key configuration
+        env:
+          CYBERSAFE_EDITION: professional
+        run: |
+          npm run build -w @cybersafe/app
+          npm run build -w @cybersafe/desktop
+          node scripts/verify-edition-artifacts.mjs
+
   verify:
     runs-on: windows-latest
     timeout-minutes: 45

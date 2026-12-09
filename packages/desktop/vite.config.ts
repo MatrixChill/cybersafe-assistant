@@ -4,8 +4,25 @@ import renderer from 'vite-plugin-electron-renderer';
 import path from 'path';
 import { cpSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resolveEdition } from '../../scripts/edition.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const { edition, publicReputationAdapter } = resolveEdition();
+const editionDefine = { __CYBERSAFE_EDITION__: JSON.stringify(edition), __CYBERSAFE_PUBLIC_REPUTATION__: JSON.stringify(publicReputationAdapter), 'globalThis.__CYBERSAFE_PUBLIC_REPUTATION__': JSON.stringify(publicReputationAdapter) };
+
+// Nas edições sem adaptador público, ./reputation.js é resolvido para um
+// módulo vazio: o código do adaptador nunca chega ao bundle.
+function editionReputation() {
+  return {
+    name: 'cybersafe-edition-reputation',
+    enforce: 'pre' as const,
+    resolveId(source: string, importer?: string) {
+      if (publicReputationAdapter || !importer) return null;
+      if (source === './reputation.js' || source === './reputation') return path.resolve(__dirname, 'src', 'reputation-excluded.ts');
+      return null;
+    },
+  };
+}
 
 // Electron loads tray/splash assets from dist/assets at runtime, but Vite only
 // emits bundled JS — so copy static assets from src/assets into dist/assets
@@ -38,12 +55,14 @@ export default defineConfig({
               }
             }
           },
-          plugins: [copyAssets()]
+          define: editionDefine,
+          plugins: [editionReputation(), copyAssets()]
         }
       },
       {
         entry: 'src/preload.ts',
         vite: {
+          define: editionDefine,
           build: {
             outDir: 'dist',
             minify: false,
