@@ -11,6 +11,7 @@ const RULE_LABELS: Record<string, string> = {
   social_engineering_filename_pattern: "Nome de ficheiro com padrão de engenharia social",
   suspicious_download_type: "Tipo de transferência suspeito",
   double_extension: "Extensão dupla",
+  suspicious_script: "Script com comportamento suspeito",
   executable_signature: "Assinatura de executável",
   archive_with_exe: "Ficheiro comprimido que contém um executável",
   magic_number_mismatch: "Cabeçalho do ficheiro não corresponde ao formato",

@@ -54,6 +54,7 @@ export type HeuristicRuleId =
   | "suspicious_download_type"
   | "high_download_frequency"
   | "double_extension"
+  | "suspicious_script"
   | "executable_signature"
   | "archive_with_exe"
   | "magic_number_mismatch"
