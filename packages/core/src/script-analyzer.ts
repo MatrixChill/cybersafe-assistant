@@ -54,7 +54,7 @@ export function scriptLanguageForExtension(ext: string): ScriptLanguage {
   return EXT_LANGUAGE[ext.toLowerCase()] ?? "unknown";
 }
 
-function decodeEncodedCommand(text: string): string | undefined {
+export function decodeEncodedCommand(text: string): string | undefined {
   const m = text.match(/-e(?:nc(?:odedcommand)?|c)?\s+([A-Za-z0-9+/=]{16,})/i);
   if (!m) return undefined;
   try {
