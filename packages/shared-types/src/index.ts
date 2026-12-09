@@ -367,6 +367,14 @@ export interface AnalysisResult {
   confidence: number;
   rulesTriggered: HeuristicRuleId[];
   factors: ThreatFactor[];
+  /** Concordância entre motores (core/correlation.ts). Não altera o veredicto. */
+  correlation?: {
+    engines: string[];
+    strongEngines: string[];
+    agreement: "none" | "inconclusive" | "single-weak" | "single-strong" | "corroborated" | "consensus";
+    confidence: number;
+    explanation: string;
+  };
   recommendedAction: ThreatAction;
   signer?: string;
   publisherTrusted: boolean;
