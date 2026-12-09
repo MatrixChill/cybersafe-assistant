@@ -1,0 +1,88 @@
+﻿<#
+.SYNOPSIS
+  Ensaio real do monitor de acessos ETW do Anti-Stealer, só com dados sintéticos.
+
+.DESCRIPTION
+  Corre numa consola PowerShell aberta com "Executar como administrador" (o
+  mecanismo suportado pelo Windows para sessões de rastreio do kernel). Não
+  altera definições do sistema, não desliga o Microsoft Defender e não toca em
+  credenciais reais: cria uma pasta sintética em %TEMP%, observa apenas essa
+  pasta e apaga-a no fim.
+
+  Mede: eventos recebidos vs. esperados, executável identificado, eventos
+  perdidos, memória e CPU do monitor, e encerramento limpo.
+
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File scripts\anti-stealer\validate-etw.ps1 -Readers 200 -SoakSeconds 60
+#>
+param(
+  [int]$Readers = 200,
+  [int]$SoakSeconds = 30,
+  [string]$Monitor = (Join-Path $PSScriptRoot "..\..\packages\native-engine\build\Release\cybersafe-access-monitor.exe"),
+  [string]$OutDir = (Join-Path $PSScriptRoot "..\..\output\anti-stealer-etw")
+)
+$ErrorActionPreference = "Stop"
+
+$admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $admin) { Write-Error "Abre o PowerShell com 'Executar como administrador'. O script não pede elevação sozinho." }
+$def = Get-MpComputerStatus
+if (-not $def.RealTimeProtectionEnabled) { Write-Error "O Microsoft Defender tem de estar ativo durante o ensaio." }
+if (-not (Test-Path $Monitor)) { Write-Error "Monitor não encontrado: $Monitor (corre npm run build:native)." }
+
+New-Item -ItemType Directory -Force $OutDir | Out-Null
+$lab = Join-Path $env:TEMP ("cybersafe-etw-lab-" + [guid]::NewGuid().ToString("N").Substring(0, 8))
+$cred = Join-Path $lab "synthetic-cred"
+New-Item -ItemType Directory -Force $cred | Out-Null
+1..20 | ForEach-Object { Set-Content -Path (Join-Path $cred "key_$_.txt") -Value "SYNTHETIC-NOT-A-SECRET-$_" }
+$fragment = "\" + (Split-Path $lab -Leaf) + "\synthetic-cred\"
+
+$log = Join-Path $OutDir "events.jsonl"
+$err = Join-Path $OutDir "stderr.txt"
+$proc = Start-Process -FilePath $Monitor -ArgumentList "`"$fragment`"" -RedirectStandardOutput $log -RedirectStandardError $err -PassThru -WindowStyle Hidden
+Start-Sleep -Seconds 2
+
+# Leitores curtos em simultâneo (cmd /c type termina em milissegundos).
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$jobs = 1..$Readers | ForEach-Object { Start-Process cmd.exe -ArgumentList "/c type `"$(Join-Path $cred ("key_" + (($_ % 20) + 1) + ".txt"))`" >NUL" -WindowStyle Hidden -PassThru }
+$jobs | Wait-Process
+# Um leitor mais longo, para provar a identificação com o processo vivo.
+Get-Content (Join-Path $cred "key_2.txt") | Out-Null
+$burstMs = $sw.ElapsedMilliseconds
+
+# Estabilidade: leituras espaçadas durante o período de soak.
+$end = (Get-Date).AddSeconds($SoakSeconds)
+$soakReads = 0
+while ((Get-Date) -lt $end) { Get-Content (Join-Path $cred "key_3.txt") | Out-Null; $soakReads++; Start-Sleep -Milliseconds 500 }
+Start-Sleep -Seconds 6
+
+$p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+$privateMB = if ($p) { [math]::Round($p.PrivateMemorySize64 / 1MB, 2) } else { $null }
+$cpuS = if ($p) { [math]::Round($p.TotalProcessorTime.TotalSeconds, 3) } else { $null }
+Stop-Process -Id $proc.Id
+$proc.WaitForExit(5000) | Out-Null
+
+$lines = Get-Content $log | Where-Object { $_ } | ForEach-Object { try { $_ | ConvertFrom-Json } catch { $null } } | Where-Object { $_ }
+$opens = @($lines | Where-Object type -eq "open")
+$stats = @($lines | Where-Object type -eq "stats") | Select-Object -Last 1
+$report = [ordered]@{
+  generatedAt   = (Get-Date).ToString("o")
+  readers       = $Readers
+  soakSeconds   = $SoakSeconds
+  expectedMin   = $Readers + 1 + $soakReads
+  opens         = $opens.Count
+  withExe       = @($opens | Where-Object { $_.exe }).Count
+  withStart     = @($opens | Where-Object { $_.start -ge 0 }).Count
+  exeNames      = $opens | Where-Object { $_.exe } | ForEach-Object { Split-Path $_.exe -Leaf } | Group-Object | ForEach-Object { "$($_.Name)=$($_.Count)" }
+  lost          = $stats.lost
+  buffersLost   = $stats.buffersLost
+  unavailable   = @($lines | Where-Object type -eq "unavailable").reason
+  burstMs       = $burstMs
+  monitorPrivateMB = $privateMB
+  monitorCpuSeconds = $cpuS
+  defenderRealtime = $def.RealTimeProtectionEnabled
+}
+# Nada de caminhos reais no relatório: só nomes de executáveis e contagens.
+$report | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $OutDir "report.json")
+$report | ConvertTo-Json -Depth 4
+Remove-Item -Recurse -Force $lab
+Remove-Item $log -ErrorAction SilentlyContinue  # contém caminhos da pasta sintética apenas, mas não é preciso guardá-lo

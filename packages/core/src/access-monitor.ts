@@ -75,6 +75,8 @@ export interface MonitorCoverage {
   duplicates: number;
   restarts: number;
   lastEventAt: number | null;
+  /** Acessos cujo executável não foi possível identificar com segurança. */
+  unidentified: number;
 }
 
 export interface ChildLike {
@@ -113,9 +115,12 @@ export interface AccessEvent extends StealerEvent {
   category: CredentialCategory;
 }
 
+let unknownSeq = 0;
 export function processIdentity(pid: number, start: number): string {
-  // Sem hora de arranque o PID sozinho não chega: fica marcado como incerto.
-  return start >= 0 ? `${pid}@${start}` : `${pid}@?`;
+  // Sem hora de arranque o PID sozinho não identifica o processo: um PID reutilizado
+  // seria confundido com outro. Cada evento fica com uma identidade própria e incerta,
+  // para nunca ser correlacionado com eventos de outro processo.
+  return start >= 0 ? `${pid}@${start}` : `${pid}@?#${++unknownSeq}`;
 }
 
 export class AccessMonitorSupervisor {
@@ -128,6 +133,7 @@ export class AccessMonitorSupervisor {
   private lost = 0;
   private dropped = 0;
   private dupes = 0;
+  private unidentified = 0;
   private restarts = 0;
   private restartTimer: unknown = null;
   private lastEventAt: number | null = null;
@@ -156,7 +162,7 @@ export class AccessMonitorSupervisor {
   }
 
   coverage(): MonitorCoverage {
-    return { state: this.state, detail: this.detail, lostEvents: this.lost, queueDropped: this.dropped, duplicates: this.dupes, restarts: this.restarts, lastEventAt: this.lastEventAt };
+    return { state: this.state, detail: this.detail, lostEvents: this.lost, queueDropped: this.dropped, duplicates: this.dupes, restarts: this.restarts, lastEventAt: this.lastEventAt, unidentified: this.unidentified };
   }
 
   start(): void {
@@ -246,6 +252,7 @@ export class AccessMonitorSupervisor {
         this.set("partial", `A fila encheu e ${this.dropped} evento(s) foram descartados: a cobertura está incompleta.`);
       }
       this.lastEventAt = m.at;
+      if (!m.exe || m.start < 0) this.unidentified++;
       this.queue.push({ at: m.at, pid: m.pid, processPath: m.exe || `pid:${m.pid}`, kind: "file-read", target: m.path, identity, category });
     }
   }

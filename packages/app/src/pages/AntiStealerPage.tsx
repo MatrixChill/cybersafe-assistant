@@ -135,7 +135,7 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
   };
 
   return (
-    <div className="p-8 space-y-6 animate-in fade-in duration-500">
+    <div className="p-4 sm:p-8 space-y-6 animate-in fade-in duration-500">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold font-mono tracking-tight">
@@ -162,15 +162,15 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
         <p className="text-muted-foreground">{cov.text}</p>
         {state && (
           <p className="mt-1 font-mono text-xs text-muted-foreground">
-            {state.eventsObserved} acessos observados · {state.monitor.lostEvents} perdidos · {state.monitor.queueDropped} descartados por fila cheia · {state.monitor.restarts} reinícios
+            {state.eventsObserved} acessos observados · {state.monitor.lostEvents} perdidos · {state.monitor.queueDropped} descartados por fila cheia · {state.monitor.restarts} reinícios · {state.monitor.unidentified ?? 0} sem processo identificado
           </p>
         )}
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Filtrar achados" className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filtrar achados" className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
-            <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)}
+            <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
               className={cn("rounded border px-2.5 py-1 font-mono text-xs transition-colors",
                 filter === f.id ? "border-primary bg-primary font-semibold text-primary-foreground" : "border-transparent bg-secondary/40 text-muted-foreground hover:bg-secondary hover:text-foreground")}>
               {f.label}
@@ -181,10 +181,10 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
           <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} />
           Modo avançado
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">
           Notificar
           <select value={notifyFrom} onChange={(e) => { const v = e.target.value as NotifyFrom; setNotifyFrom(v); localStorage.setItem(NOTIFY_KEY, v); }}
-            className="rounded border border-border bg-secondary px-2 py-1 text-sm">
+            className="min-w-0 max-w-full rounded border border-border bg-secondary px-2 py-1 text-sm">
             <option value="suspicious">só suspeitas e confirmações</option>
             <option value="inferred">também comportamentos inferidos</option>
             <option value="off">nunca</option>

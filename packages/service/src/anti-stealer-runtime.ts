@@ -36,9 +36,16 @@ export function profileForLevel(level: ResourceLevel, gameMode: boolean): Profil
 export function monitorBinaryCandidates(): string[] {
   const name = process.platform === "win32" ? "cybersafe-access-monitor.exe" : "cybersafe-access-monitor";
   const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath;
-  return [
+  const installed = [
     ...(resourcesPath ? [path.resolve(resourcesPath, name)] : []),
     path.resolve(path.dirname(process.execPath), "resources", name),
+  ];
+  // Instalado (código dentro de app.asar): só a pasta resources da instalação,
+  // protegida pelas ACL do sistema. Nunca a pasta atual, que um utilizador
+  // sem privilégios poderia controlar.
+  if (/app\.asar/i.test(__dirname)) return installed;
+  return [
+    ...installed,
     path.resolve(__dirname, "../../native-engine/build/Release", name),
     path.resolve(process.cwd(), "packages/native-engine/build/Release", name),
     path.resolve(process.cwd(), "packages/native-engine/build", name),
@@ -165,8 +172,8 @@ export class AntiStealerRuntime {
     return {
       platform: process.platform,
       monitor: cov
-        ? { state: cov.state, detail: cov.detail, lostEvents: cov.lostEvents, queueDropped: cov.queueDropped, duplicates: cov.duplicates, restarts: cov.restarts, lastEventAt: cov.lastEventAt }
-        : { state: "unsupported", detail: this.unsupported ?? "", lostEvents: 0, queueDropped: 0, duplicates: 0, restarts: 0, lastEventAt: null },
+        ? { state: cov.state, detail: cov.detail, lostEvents: cov.lostEvents, queueDropped: cov.queueDropped, duplicates: cov.duplicates, restarts: cov.restarts, lastEventAt: cov.lastEventAt, unidentified: cov.unidentified }
+        : { state: "unsupported", detail: this.unsupported ?? "", lostEvents: 0, queueDropped: 0, duplicates: 0, restarts: 0, lastEventAt: null, unidentified: 0 },
       eventsObserved: this.eventsObserved,
       findings: this.history.list().slice(-100).reverse().map(({ identity: _i, ...e }) => e),
     };

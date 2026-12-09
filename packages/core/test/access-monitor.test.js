@@ -84,7 +84,10 @@ test("PID reutilizado com hora de arranque diferente é outro processo", () => {
   f.kids[0].emit({ type: "open", at: 1, pid: 5, start: 99, exe: "/b", path: SSH });
   const ev = s.drain();
   assert.deepEqual(ev.map((e) => e.identity), ["5@10", "5@99"]);
-  assert.equal(processIdentity(5, -1), "5@?");
+  // Sem hora de arranque: identidade incerta e única por evento, nunca partilhada.
+  const a = processIdentity(5, -1), b = processIdentity(5, -1);
+  assert.match(a, /^5@\?#\d+$/);
+  assert.notEqual(a, b);
 });
 
 test("fila saturada descarta os mais antigos e marca cobertura parcial", () => {

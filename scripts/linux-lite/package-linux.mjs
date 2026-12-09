@@ -181,6 +181,9 @@ export function preflight(alvos = ["deb", "AppImage"]) {
   const scanner = path.join(RAIZ, "packages/native-engine/build/Release/scan-engine");
   verificar("motor-nativo-linux", isLinuxX64Elf(existsSync(scanner) ? lerCabeca(scanner, 20) : null),
     "compila o scan-engine x86_64 com CMake no Linux antes de empacotar");
+  const monitorAcessos = path.join(RAIZ, "packages/native-engine/build/Release/cybersafe-access-monitor");
+  verificar("monitor-acessos-linux", isLinuxX64Elf(existsSync(monitorAcessos) ? lerCabeca(monitorAcessos, 20) : null),
+    "compila o cybersafe-access-monitor x86_64 com CMake no Linux antes de empacotar");
 
   const cliBuilder = path.join(RAIZ, "node_modules", "electron-builder", "cli.js");
   verificar("electron-builder", existsSync(cliBuilder), "não está instalado em node_modules/electron-builder");
@@ -453,6 +456,7 @@ function verificarArtefactos(alvos = []) {
         && !/\.(exe|dll|sys|msi)(?:\s|$)/im.test(conteudo.saida)
         && /\/resources\/app\.asar(?:\s|$)/m.test(conteudo.saida)
         && /\/resources\/scan-engine(?:\s|$)/m.test(conteudo.saida)
+        && /\/resources\/cybersafe-access-monitor(?:\s|$)/m.test(conteudo.saida)
         && /cybersafe-assistant-linux-lite\.desktop(?:\s|$)/m.test(conteudo.saida) });
     }
     if (nome.endsWith(".AppImage")) {
@@ -468,6 +472,7 @@ function verificarArtefactos(alvos = []) {
       inspections.push({ format: "AppImage", ok: extraido.ok && !!visto
         && visto.includes("AppRun") && visto.includes(path.join("resources", "app.asar"))
         && visto.includes(path.join("resources", "scan-engine"))
+        && visto.includes(path.join("resources", "cybersafe-access-monitor"))
         && isLinuxX64Elf(lerCabeca(path.join(raiz, "resources", "scan-engine"), 20))
         && !visto.some((f) => /\.(exe|dll|sys|msi)$/i.test(f)) });
       relatorio.push(

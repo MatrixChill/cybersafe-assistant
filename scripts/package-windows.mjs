@@ -135,6 +135,13 @@ const PREFLIGHT = [
     path: path.join(root, "packages", "native-engine", "build", "Release", "cybersafe-update-launcher.exe"),
     fix: "npm run build:native",
   },
+  {
+    // Monitor de acessos do Anti-Stealer (ETW). Sem ele o serviço mostra
+    // "Indisponível"; o pacote não sai sem o binário compilado.
+    id: "binario:cybersafe-access-monitor.exe",
+    path: path.join(root, "packages", "native-engine", "build", "Release", "cybersafe-access-monitor.exe"),
+    fix: "npm run build:native",
+  },
   // Bundle ClamAV: existe ⇒ o pacote leva motor. Sem ele, `resources/clamav`
   // não é publicado e o pin do desktop fica sem efeito (falha FECHADA: o
   // serviço cai no PATH, como antes).
@@ -640,6 +647,7 @@ export function buildAppManifest({ desktopManifest, tarballs, electronVersion, s
       extraResources: [
         { from: scanEngine, to: "scan-engine.exe" },
         { from: path.join(path.dirname(scanEngine), "cybersafe-update-launcher.exe"), to: "cybersafe-update-launcher.exe" },
+        { from: path.join(path.dirname(scanEngine), "cybersafe-access-monitor.exe"), to: "cybersafe-access-monitor.exe" },
         // YARA clássico oficial: `resolveYaraClassicBinaries()` procura
         // `resources/yara` no artefacto empacotado. Sem esta entrada, o build
         // sai com o motor indisponível e nenhum aviso no setup.
@@ -1760,6 +1768,11 @@ function runPipeline() {
             verifySetupLauncher(verifiedSetup, approvedLauncher);
           }
           assertExtractedLauncher(approvedLauncher, fs.readFileSync(launcherPath));
+          // Integridade do monitor de acessos: o que foi para o pacote tem de ser
+          // byte a byte o binário compilado nesta corrida.
+          const monitorBuilt = fs.readFileSync(path.join(root, "packages", "native-engine", "build", "Release", "cybersafe-access-monitor.exe"));
+          const monitorPacked = fs.readFileSync(path.join(outDir, "win-unpacked", "resources", "cybersafe-access-monitor.exe"));
+          if (!monitorBuilt.length || !monitorBuilt.equals(monitorPacked)) throw new Error("cybersafe-access-monitor.exe no pacote difere do binário compilado");
         } catch (error) {
           fs.writeFileSync(path.join(outDir, "LAUNCHER-VERIFICATION-FAILED.json"), JSON.stringify({ reason: String(error.message), deliverable: false }, null, 2));
           throw error;

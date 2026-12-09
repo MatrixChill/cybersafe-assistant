@@ -34,7 +34,7 @@ test("observação isolada não pede ações de resposta a incidentes", () => {
 });
 
 test("cobertura: monitor indisponível nunca aparece como cobertura completa", () => {
-  const base: AntiStealerState = { platform: "win32", eventsObserved: 0, findings: [], monitor: { state: "unavailable", detail: "Sem permissões.", lostEvents: 0, queueDropped: 0, duplicates: 0, restarts: 0, lastEventAt: null } };
+  const base: AntiStealerState = { platform: "win32", eventsObserved: 0, findings: [], monitor: { state: "unavailable", detail: "Sem permissões.", lostEvents: 0, queueDropped: 0, duplicates: 0, restarts: 0, lastEventAt: null, unidentified: 0 } };
   assert.equal(coverageSummary(base).level, "unavailable");
   assert.equal(coverageSummary({ ...base, monitor: { ...base.monitor, state: "partial", detail: "x" } }).level, "partial");
   assert.equal(coverageSummary({ ...base, monitor: { ...base.monitor, state: "active" } }).level, "ok");
@@ -46,4 +46,11 @@ test("a página renderiza sem serviço e diz que nada está a ser observado", ()
   assert.match(html, /Anti-Stealer/);
   assert.match(html, /Serviço desligado/);
   assert.match(html, /ausência de achados não significa que nada aconteceu/);
+});
+
+test("filtros são botões de alternância, não separadores sem painel", () => {
+  const html = renderToStaticMarkup(createElement(AntiStealerPage, { serviceConnected: false }));
+  assert.match(html, /role="group" aria-label="Filtrar achados"/);
+  assert.match(html, /aria-pressed="true"[^>]*>Todos</);
+  assert.doesNotMatch(html, /role="tab"/);
 });

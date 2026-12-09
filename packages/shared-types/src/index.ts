@@ -2998,6 +2998,8 @@ export interface AntiStealerState {
     duplicates: number;
     restarts: number;
     lastEventAt: number | null;
+    /** Acessos sem executável identificado com segurança (processo desconhecido). */
+    unidentified: number;
   };
   eventsObserved: number;
   findings: AntiStealerFindingView[];
