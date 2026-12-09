@@ -167,9 +167,12 @@ describe("manifesto da aplicação empacotada", () => {
     // dizem agora o mesmo que a implementação; nenhum recurso foi retirado.
     assert.equal(
       m.build.extraResources.length,
-      5,
-      "scan-engine.exe + launcher + YARA clássico + ClamAV + licenças: o número tem de vir do contrato, não de uma contagem permissiva",
+      6,
+      "scan-engine.exe + launcher + monitor de acessos + YARA clássico + ClamAV + licenças: o número tem de vir do contrato, não de uma contagem permissiva",
     );
+    const monitorEntry = m.build.extraResources.find((entry) => entry.to === "cybersafe-access-monitor.exe");
+    assert.ok(monitorEntry, "o monitor ETW do Anti-Stealer tem de ser publicado em resources/");
+    assert.equal(path.basename(monitorEntry.from), "cybersafe-access-monitor.exe");
     assert.equal(m.build.extraResources[0].to, "scan-engine.exe");
     assert.equal(path.basename(m.build.extraResources[0].from), "scan-engine.exe");
     const yaraEntry = m.build.extraResources.find((entry) => entry.to === "yara");
