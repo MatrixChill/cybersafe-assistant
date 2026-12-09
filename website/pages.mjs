@@ -42,8 +42,8 @@ const engineTabs = () => `<div class="tabs" role="tablist" aria-label="Motores d
 ${ENGINES.map(([id, name, , short, long, good, limit], i) => `<div class="tab-panel" role="tabpanel" id="panel-${id}" aria-labelledby="tab-${id}"${i ? ' hidden' : ''} tabindex="0">
 <h3>${name}: ${short.toLowerCase()}</h3><p>${long}</p><dl><dt>Bom a apanhar</dt><dd>${good}</dd><dt>Limitação</dt><dd>${limit}</dd></dl></div>`).join('\n')}`;
 
-const glyph = (d) => `<svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const G = {
+export const glyph = (d) => `<svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const G = {
   scan: '<path d="M8 13V8h5M27 8h5v5M32 27v5h-5M13 32H8v-5"/><path d="M12 20h16"/>',
   live: '<path d="M20 6 8 11v8c0 8 5.5 13 12 15 6.5-2 12-7 12-15v-8Z"/><path d="m15 20 3.5 3.5L26 16"/>',
   quarantine: '<rect x="8" y="12" width="24" height="20" rx="3"/><path d="M14 12V9a6 6 0 0 1 12 0v3"/><path d="M20 20v5"/>',
@@ -320,11 +320,11 @@ ${head('Roadmap', 'A ordem do trabalho de proteção. Só são anunciadas datas 
 <div class="split" style="align-items:start">
 <ol class="timeline">
 <li class="done"><strong>Correlação multimotor</strong>${S.dev}<p>Junta sinais de motores diferentes sobre o mesmo ficheiro, processo ou caminho.</p></li>
-<li class="doing"><strong>Motor nativo em C++</strong>${S.dev}<p>Leitura mais segura de executáveis e deteção de dados anexados.</p></li>
+<li class="done"><strong>Motor nativo em C++</strong>${S.dev}<p>Leitura mais segura de executáveis e deteção de dados anexados.</p></li>
 <li class="done"><strong>Archive Inspector</strong>${S.dev}<p>Arquivos ZIP inspecionados sem extração.</p></li>
-<li class="doing"><strong>Script Analyzer</strong>${S.dev}<p>Scripts analisados de forma estática.</p></li>
-<li class="doing"><strong>Developer Shield</strong>${S.dev}<p>Scripts de instalação de pacotes npm.</p></li>
-<li><strong>Anti-Stealer</strong>${S.plan}</li>
+<li class="done"><strong>Script Analyzer</strong>${S.dev}<p>Scripts analisados de forma estática.</p></li>
+<li class="done"><strong>Developer Shield</strong>${S.dev}<p>Scripts de instalação de pacotes npm.</p></li>
+<li class="doing"><strong>Anti-Stealer</strong>${S.plan}<p>Sinais de acesso a credenciais, sessões e carteiras, com contexto para evitar falsos positivos.</p></li>
 <li><strong>Network Shield passivo</strong>${S.plan}</li>
 <li><strong>Centro de investigação</strong>${S.plan}</li>
 <li><strong>MATRIX</strong>${S.plan}<p>Explicações ligadas à correlação e ao centro de investigação.</p></li>

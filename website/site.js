@@ -3,6 +3,8 @@
 (() => {
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const en = root.lang.startsWith('en');
+  const tr = (pt, eng) => (en ? eng : pt);
 
   // Perfis visuais: escolha guardada no browser, ou automática pelas capacidades do aparelho.
   const autoProfile = () => {
@@ -30,7 +32,7 @@
       const paused = root.dataset.motion !== 'paused';
       if (paused) root.dataset.motion = 'paused'; else delete root.dataset.motion;
       motion.setAttribute('aria-pressed', String(paused));
-      motion.textContent = paused ? 'Retomar animações' : 'Parar animações';
+      motion.textContent = paused ? tr('Retomar animações', 'Resume animations') : tr('Parar animações', 'Stop animations');
       document.dispatchEvent(new CustomEvent('cs-fx'));
     });
   }
@@ -134,22 +136,23 @@
   const scan = document.querySelector('[data-scan-demo]');
   if (scan) {
     const steps = [
-      ['clean', 'sem correspondência'], ['clean', 'sem assinatura'],
-      ['hit', 'regra: extensão dupla'], ['hit', 'entropia alta em .text'],
+      ['clean', tr('sem correspondência', 'no match')], ['clean', tr('sem assinatura', 'no signature')],
+      ['hit', tr('regra: extensão dupla', 'rule: double extension')], ['hit', tr('entropia alta em .text', 'high entropy in .text')],
     ];
     const run = scan.querySelector('[data-run]'), out = scan.querySelector('.verdict');
     const items = [...scan.querySelectorAll('.pipeline li')];
     run.addEventListener('click', async () => {
       run.disabled = true; out.textContent = '';
-      items.forEach((li) => { li.dataset.state = ''; li.querySelector('.res').textContent = 'à espera'; });
+      items.forEach((li) => { li.dataset.state = ''; li.querySelector('.res').textContent = tr('à espera', 'waiting'); });
       const wait = (ms) => new Promise((r) => setTimeout(r, still() ? 0 : ms));
       for (const [i, li] of items.entries()) {
-        li.dataset.state = 'run'; li.querySelector('.res').textContent = 'a analisar';
+        li.dataset.state = 'run'; li.querySelector('.res').textContent = tr('a analisar', 'scanning');
         await wait(520);
         li.dataset.state = steps[i][0]; li.querySelector('.res').textContent = steps[i][1];
       }
-      out.innerHTML = '<strong>Resultado: suspeito.</strong> Dois motores independentes concordam (YARA e motor nativo). O HashDB e o ClamAV não conhecem o ficheiro, o que é compatível com uma variante nova.';
-      run.disabled = false; run.textContent = 'Repetir a demonstração';
+      out.innerHTML = tr('<strong>Resultado: suspeito.</strong> Dois motores independentes concordam (YARA e motor nativo). O HashDB e o ClamAV não conhecem o ficheiro, o que é compatível com uma variante nova.',
+        '<strong>Result: suspicious.</strong> Two independent engines agree (YARA and the native engine). HashDB and ClamAV do not know the file, which fits a new variant.');
+      run.disabled = false; run.textContent = tr('Repetir a demonstração', 'Run the demo again');
     });
   }
 
@@ -162,8 +165,8 @@
       prof.querySelectorAll('[data-profile]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.profile === k)));
       prof.querySelector('[data-bar="interval"]').style.setProperty('--w', `${(2 / s) * 100}%`);
       prof.querySelector('[data-bar="calls"]').style.setProperty('--w', `${(c / 30) * 100}%`);
-      prof.querySelector('[data-out="interval"]').textContent = `a cada ${s} s`;
-      prof.querySelector('[data-out="calls"]').textContent = `${c} por minuto`;
+      prof.querySelector('[data-out="interval"]').textContent = tr(`a cada ${s} s`, `every ${s} s`);
+      prof.querySelector('[data-out="calls"]').textContent = tr(`${c} por minuto`, `${c} per minute`);
     };
     prof.addEventListener('click', (e) => { const b = e.target.closest('[data-profile]'); if (b) apply(b.dataset.profile); });
     apply('balanced');
@@ -173,7 +176,10 @@
   const dev = document.querySelector('[data-dev-demo]');
   if (dev) {
     dev.querySelector('[data-run]').addEventListener('click', () => {
-      dev.querySelector('.verdict').innerHTML =
+      dev.querySelector('.verdict').innerHTML = en ?
+        '<p class="finding"><span class="status s-exp">Network</span> The <code>postinstall</code> script downloads code from the internet during installation.</p>' +
+        '<p class="finding"><span class="status" style="color:var(--risk)">Execution</span> The download is piped straight into <code>sh</code>, without any check.</p>' +
+        '<p class="finding"><span class="status s-exp">Origin</span> The <code>util-x</code> dependency comes from a URL, not from the npm registry.</p>' :
         '<p class="finding"><span class="status s-exp">Rede</span> O script <code>postinstall</code> descarrega código da internet durante a instalação.</p>' +
         '<p class="finding"><span class="status" style="color:var(--risk)">Execução</span> O que é descarregado é passado diretamente a <code>sh</code>, sem verificação.</p>' +
         '<p class="finding"><span class="status s-exp">Origem</span> A dependência <code>util-x</code> vem de um URL e não do registo npm.</p>';
@@ -201,7 +207,7 @@
         list.textContent = '';
         if (q.length < 2) return;
         const hits = (await load()).filter((p) => p.text.toLowerCase().includes(q)).slice(0, 8);
-        if (!hits.length) { list.innerHTML = '<li>Nada encontrado. Experimente outra palavra.</li>'; return; }
+        if (!hits.length) { list.innerHTML = tr('<li>Nada encontrado. Experimente outra palavra.</li>', '<li>Nothing found. Try another word.</li>'); return; }
         for (const h of hits) {
           const i = h.text.toLowerCase().indexOf(q), li = document.createElement('li'), a = document.createElement('a');
           a.href = h.f; a.textContent = h.title; li.append(a, document.createElement('br'));

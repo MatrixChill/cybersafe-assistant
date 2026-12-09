@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Downloads · CyberSafe Assistant</title>
+<meta name="description" content="CyberSafe test builds for Windows, Arch Linux and NigorOS, with installation and verification steps.">
+<meta name="theme-color" content="#04080b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CyberSafe Assistant">
+<meta property="og:locale" content="en_GB">
+<meta property="og:locale:alternate" content="pt_PT">
+<meta property="og:title" content="Downloads">
+<meta property="og:description" content="CyberSafe test builds for Windows, Arch Linux and NigorOS, with installation and verification steps.">
+<meta property="og:image" content="assets/og-cybersafe.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="../en/downloads.html">
+<link rel="alternate" hreflang="pt-PT" href="../downloads.html">
+<link rel="alternate" hreflang="x-default" href="../downloads.html">
+<link rel="icon" href="../assets/favicon-tile-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../assets/icon-256.png">
+<link rel="stylesheet" href="../style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<a class="skip" href="#conteudo">Skip to content</a>
+<header class="top">
+  <a class="brand" href="index.html"><img src="../assets/symbol-128.webp" alt="" width="30" height="30"> CyberSafe</a>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
+  <nav id="menu-principal" aria-label="Main"><a href="funcionalidades.html">Features</a><a href="edicoes.html">Editions</a><a href="documentacao.html">Docs</a><a href="roadmap.html">Roadmap</a><a href="seguranca.html">Security</a><a href="suporte.html">Support</a><a class="lang" href="../downloads.html" hreflang="pt-PT" lang="pt-PT" title="Ler em português">Português</a><a class="nav-cta" href="downloads.html" aria-current="page">Download</a></nav>
+</header>
+<main id="conteudo" tabindex="-1">
+<nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="index.html">Home</a></li><li aria-current="page">Downloads</li></ol></nav>
+<header class="page-head"><h1>Downloads</h1><p class="lede">There is no stable release yet. Published builds are test releases: install them on a computer where you can live with problems.</p></header>
+<div class="note" role="note"><p>CyberSafe is in development and does not replace a certified antivirus. Keep your system protection turned on.</p></div>
+<h2 class="sr-only">Platforms</h2>
+<div class="platform-grid">
+<article class="platform"><h3>Windows</h3><span class="status s-exp">Experimental</span><p class="ver">Test candidates</p><p>64-bit Windows. The installer is not code-signed yet, so Windows shows a warning. The stable release is on hold until signing is in place.</p><a class="btn btn-ghost" href="https://github.com/MatrixChill/cybersafe-assistant/releases">See releases</a></article>
+<article class="platform"><h3>Arch Linux</h3><span class="status s-exp">Experimental</span><p class="ver">Preview 4 · 0.2.6rc1-9</p><p>Package for manual installation with <code>pacman -U</code>. Automatic updates only accept signed stable releases, so this preview does not update itself.</p><a class="btn btn-ghost" href="https://github.com/MatrixChill/cybersafe-assistant/releases">See releases</a></article>
+<article class="platform"><h3>NigorOS</h3><span class="status s-exp">Experimental</span><p class="ver">Preview 4 · 0.2.6rc1-9</p><p>Uses the same package as Arch Linux, tested in the Nigor environment. Manual installation.</p><a class="btn btn-ghost" href="https://github.com/MatrixChill/cybersafe-assistant/releases">See releases</a></article>
+<article class="platform"><h3>Linux Lite</h3><span class="status s-plan">Planned</span><p class="ver">No package</p><p>Meant for low-resource computers. There is no package and no planned date yet.</p></article>
+</div>
+<div class="docs" style="margin-top:var(--s-8)">
+<nav class="toc" aria-label="On this page"><ul><li><a href="#dl-windows">Windows</a></li><li><a href="#dl-arch">Arch Linux and NigorOS</a></li><li><a href="#dl-verificar">Verify the download</a></li></ul></nav>
+<div class="reading" style="padding:0">
+<h2 id="dl-windows">Windows</h2>
+<ol class="steps"><li>Open the <a href="https://github.com/MatrixChill/cybersafe-assistant/releases">releases</a> page and pick the latest test build.</li>
+<li>Download the <code>.exe</code> installer and the SHA-256 checksum file.</li>
+<li>Check the checksum (see below) before running it.</li>
+<li>Windows SmartScreen will show a warning because the installer is not signed. Code signing has been requested from the SignPath Foundation and is under review.</li></ol>
+<h2 id="dl-arch">Arch Linux and NigorOS</h2>
+<ol class="steps"><li>Download the Preview 4 (0.2.6rc1-9) <code>.pkg.tar.zst</code> package and the checksum file.</li>
+<li>Check the checksum.</li>
+<li>Install it with <code>sudo pacman -U</code> followed by the package name.</li></ol>
+<p>Automatic updates on Linux only accept signed stable releases. This preview has to be updated by hand.</p>
+<h2 id="dl-verificar">Verify the download</h2>
+<p>On Windows (PowerShell): <code>Get-FileHash .\file.exe -Algorithm SHA256</code></p>
+<p>On Linux: <code>sha256sum file.pkg.tar.zst</code></p>
+<p>Compare the result with the value published in the release. The SHA-256 checksum confirms the file arrived intact. It does not prove who made it: that is what a digital signature does, and these builds do not have one yet.</p>
+</div></div>
+</main>
+<footer>
+  <div class="foot">
+    <div class="about"><a class="brand" href="index.html"><img src="../assets/symbol-128.webp" alt="" width="30" height="30" loading="lazy"> CyberSafe Assistant</a>
+      <p>Independent, open-source project under the MIT licence. It does not replace a certified antivirus.</p></div>
+    <div><h2>Product</h2><ul><li><a href="funcionalidades.html">Features</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="edicoes.html">Editions</a></li><li><a href="estado.html">Release status</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h2>Trust</h2><ul><li><a href="seguranca.html">Security</a></li><li><a href="transparencia.html">Transparency</a></li><li><a href="privacidade.html">Privacy</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant/blob/main/SECURITY.md">Report a vulnerability</a></li></ul></div><div><h2>Community</h2><ul><li><a href="documentacao.html">Docs</a></li><li><a href="faq.html">FAQ</a></li><li><a href="suporte.html">Support</a></li><li><a href="apoiar.html">Support the project</a></li><li><a href="educacao.html">Education</a></li><li><a href="empresas.html">Business</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></li></ul></div>
+    <div class="fine">
+      <p>This site uses no cookies and no analytics. <a class="lang" href="../downloads.html" hreflang="pt-PT" lang="pt-PT" title="Ler em português">Português</a></p>
+      <div class="fx-picker" hidden><span id="fx-label">Visual effects</span>
+        <div class="seg" role="group" aria-labelledby="fx-label">
+          <button type="button" data-fx="cinematic" aria-pressed="false">Full</button>
+          <button type="button" data-fx="balanced" aria-pressed="false">Balanced</button>
+          <button type="button" data-fx="lite" aria-pressed="false">Light</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" data-motion-toggle aria-pressed="false">Stop animations</button>
+      </div>
+    </div>
+  </div>
+</footer>
+<script src="../site.js" defer></script>
+</body>
+</html>

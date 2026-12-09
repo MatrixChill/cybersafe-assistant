@@ -359,3 +359,6 @@ footer { border-top: 1px solid var(--line); margin-top: var(--s-8); background: 
 .btn-small { min-height: 36px; padding: 0 .9rem; font-size: .85rem; }
 .platform .status, .tile .status { align-self: flex-start; }
 .foot a.brand { display: flex; color: var(--ink); font-size: var(--t-2); margin-bottom: var(--s-3); }
+/* Seletor de idioma: ligação simples, com o nome da língua na própria língua. */
+.top nav a.lang { font-size: var(--t-0); color: var(--ink-soft); border: 1px solid var(--line); }
+.fine a.lang { margin-left: var(--s-2); }

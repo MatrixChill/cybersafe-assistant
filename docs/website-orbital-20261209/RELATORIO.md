@@ -73,7 +73,20 @@ Estado: implementado e testado localmente. **Não está publicado.**
 
 - O núcleo em CSS 3D é uma aproximação do CoreScene. Não tem a iluminação física do Three.js.
 - Fora do Windows, os títulos usam a sans do sistema em vez da Bahnschrift.
-- Só português. A estrutura de `pages.mjs` permite acrescentar o inglês, mas ainda não há tradução.
-- Sem vídeos das animações: só capturas estáticas.
+- O vídeo de demonstração (Playwright, 2 MB) não foi guardado no repositório para não o encher de binários.
 - As skills externas referidas (Impeccable, Anthropic Frontend Design) não foram instaladas. Usámos a skill `frontend-design` já disponível.
 - As referências de design foram usadas como critérios gerais. Não foram consultadas página a página nesta ronda.
+
+## Segunda ronda (9 de dezembro)
+
+- **Inglês:** as 17 páginas existem em `website/en/`, com os mesmos nomes de ficheiro. Há um seletor de idioma no menu e no rodapé, `hreflang` (pt-PT, en, x-default) e `og:locale:alternate`. As demonstrações em JavaScript mudam de língua conforme o `lang` da página.
+- **CPU em repouso:** na página inicial, 1440 px, durante 5 s. A medição isolada mostrou que o custo vinha do ciclo de `requestAnimationFrame` das partículas, não das animações CSS. As partículas passaram a ser agendadas por temporizador (25 fps nos efeitos Completos, cerca de 16 fps nos Equilibrados) e desenhadas com `fillRect`.
+
+| Perfil | Antes | Depois |
+|---|---|---|
+| Completos | 3,9 % | 1,4 % |
+| Equilibrados | 3,7 % | 1,3 % |
+| Leves | 0,0 % | 0,0 % |
+
+- **Testes repetidos nas duas línguas:** Chromium, Firefox e WebKit sem erros de consola nem scroll horizontal; axe sem violações.
+- **Avisos do hook de design:** a caixa de aviso passou a ter borda completa e o botão principal perdeu o halo colorido. O brilho dos anéis e dos nós fica, porque reproduz a iluminação do CoreScene da app; no perfil Leves é desligado. O aviso de contraste em `apoiar.html` não se confirmou no axe.
