@@ -39,6 +39,7 @@ import ThreatsPage from "./pages/ThreatsPage";
 import FileScannerPage from "./pages/FileScannerPage";
 
 import MonitorPage from "./pages/MonitorPage";
+import AntiStealerPage from "./pages/AntiStealerPage";
 import SimulatorPage from "./pages/SimulatorPage";
 import TaskManagerPage from "./pages/TaskManagerPage";
 import PCCenterPage from "./pages/PCCenterPage";
@@ -580,7 +581,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   // vez de deixar o utilizador numa página que não corresponde ao que pediu.
   useEffect(() => {
     if (!window.electronAPI) return;
-    const VALID: Page[] = ["dashboard", "pccenter", "threats", "quarantine", "scanner", "monitor",
+    const VALID: Page[] = ["dashboard", "pccenter", "threats", "quarantine", "scanner", "monitor", "antistealer",
       "simulator", "reports", "taskmanager", "otimizar", "settings", "business"];
     return window.electronAPI.onNavigateRequest((requested) => {
       if (isAppShuttingDown()) return;
@@ -887,6 +888,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         return <TaskManagerPage processes={processes} serviceConnected={serviceConnected} processesObservedAt={processesObservedAt} processTruth={processesTruth} aEnumerar={processesInFlight} onRefreshProcesses={refreshProcesses} diagnostic={processDiagnostic ?? undefined} onExplainProcess={explainProcess} />;
       case "monitor":
         return <MonitorPage events={events} processes={processes} processesObservedAt={processesObservedAt} processTruth={processesTruth} serviceConnected={serviceConnected} connections={connections} protection={protection} quarantine={quarantine} plataforma={hardware?.system.platform ?? null} />;
+      case "antistealer":
+        return <AntiStealerPage serviceConnected={serviceConnected} />;
       case "quarantine":
         // Rota antiga preservada: o tray (`app:navigate` → "quarantine") e
         // marcadores anteriores aterram na aba Quarentena de Ameaças — mesmo

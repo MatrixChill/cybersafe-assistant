@@ -79,7 +79,7 @@ type Message = ConversationMessage & {
 // histórico teve rota própria, isto caiu com TS2322 em App.tsx:917. A igualdade
 // é fixada por test/r7-l3-history-ui.test.ts — mexer num sem o outro parte o
 // typecheck da raiz em qualquer um dos sentidos.
-type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business"
+type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "antistealer" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business"
 
 interface AIAssistantProps {
   currentPage?: Page
@@ -123,6 +123,7 @@ const PAGE_LABELS: Record<Page, string> = {
   quarantine: "Quarentena",
   scanner: "Análise de Segurança",
   monitor: "Monitor",
+  antistealer: "Anti-Stealer",
   simulator: "Simulador de Phishing",
   reports: "Relatórios",
   taskmanager: "Task Manager",
@@ -168,6 +169,11 @@ const SUGGESTIONS: Record<Page, { label: string }[]> = {
     { label: "Como funciona a proteção em tempo real?" },
     { label: "Porque a proteção aparece com limitações?" },
     { label: "O que é o ClamAV?" },
+  ],
+  antistealer: [
+    { label: "O que é um infostealer?" },
+    { label: "Qual a diferença entre evento observado e deteção confirmada?" },
+    { label: "Porque é que o monitor de acessos aparece como indisponível?" },
   ],
   simulator: [
     { label: "O que é phishing?" },

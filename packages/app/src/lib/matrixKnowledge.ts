@@ -19,6 +19,7 @@ export type MatrixIntent =
   | "prova-carga"
   | "cobertura-recuperacao"
   | "usb"
+  | "anti-stealer"
   | "arranque"
   | "versao"
   | "saudacao"
@@ -70,6 +71,8 @@ const algum = (texto: string, termos: readonly string[]) => termos.some((t) => c
  * ClamAV?» é uma pergunta sobre o ClamAV, não um cumprimento.
  */
 const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
+  // Anti-Stealer (9/12): antes das regras genéricas de malware e de tempo real.
+  ["anti-stealer", (t) => algum(t, ["anti-stealer", "antistealer", "infostealer", "info-stealer", "stealer", "roubo de credenciais", "evento observado", "monitor de acessos"])],
   ["eicar", (t) => algum(t, ["eicar"])],
   ["quarentena-motivo", (t) => algum(t, ["quarentena", "isolado", "isolada", "isolei", "isolou"]) && algum(t, ["porque", "por que", "porquê", "motivo", "razao"])],
   ["quarentena-restauro", (t) => algum(t, ["restaurar", "restauro", "restaurado", "recuperar"]) && algum(t, ["quarentena", "ficheiro", "isolado", "isolada", "seguro", "risco", "riscos", "perigoso"])],
@@ -131,6 +134,13 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
   "cobertura-recuperacao":
     "**Cobertura em recuperação** quer dizer que, numa altura de muitos ficheiros novos (por exemplo, uma instalação), alguns não entraram logo na fila de análise. O CyberSafe está a voltar a tentá-los e a rever as pastas afetadas.\n\n" +
     "Os quatro motores continuam operacionais; o aviso só desaparece quando a versão atual de cada ficheiro tiver sido analisada. Ficheiros que entretanto foram apagados contam à parte, porque já não há nada para analisar.",
+  "anti-stealer":
+    "O **Anti-Stealer** observa que programas abrem os sítios onde ficam guardadas palavras-passe, cookies de sessão, carteiras de criptomoedas e chaves SSH ou de cloud. Regista só quem abriu o quê e quando; nunca lê o conteúdo.\n\n" +
+    "Um **infostealer** é malware que copia esses dados e os envia para fora. Por isso o Anti-Stealer olha para a sequência: abrir, copiar, comprimir, ligar a um destino de exfiltração.\n\n" +
+    "- **Evento observado**: um programa abriu um ficheiro sensível. Sozinho, não é um ataque.\n" +
+    "- **Comportamento inferido** e **Suspeita**: vários sinais juntos. É uma interpretação, ainda sem confirmação.\n" +
+    "- **Deteção confirmada**: outro motor (ClamAV, YARA, base de hashes ou motor nativo) também identificou o executável.\n\n" +
+    "A assinatura digital não torna um programa seguro, e nenhum programa tem exceção total. O **monitor de acessos** precisa de privilégios de sistema: sem eles aparece **Indisponível**, e a ausência de achados não quer dizer que nada aconteceu.",
   usb:
     "A **proteção USB** deteta pens e discos externos e analisa-os **só em modo leitura** — nunca executa nem altera ficheiros do dispositivo.\n\n" +
     "- A análise automática só acontece se a ativares nas Definições; a manual pode ser feita a qualquer momento no painel USB.\n" +
@@ -253,7 +263,7 @@ export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixInt
   "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "nativo", "eicar",
   "quarentena-motivo", "quarentena-restauro", "quarentena", "inconclusivo", "degradado",
   "tempo-real", "scanner", "atualizacoes", "otimizar",
-  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao",
+  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao", "anti-stealer",
 ]);
 
 export function respostaLocal(intencao: MatrixIntent): string {

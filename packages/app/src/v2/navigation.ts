@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   FileSearch,
   Activity,
+  KeyRound,
   Zap,
   
   
@@ -16,7 +17,7 @@ import {
   Network,
 } from "lucide-react"
 import {FEATURES,type FeatureKey} from '../lib/featureControl';
-export type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business";
+export type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "antistealer" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business";
 export const navGroups: { label: string; items: { id: Page; label: string; icon: typeof LayoutDashboard; feature: FeatureKey; proOnly: boolean; iconSize?: number; iconStrokeWidth?: number }[] }[] = [
   {
     label: "Painel",
@@ -37,6 +38,7 @@ export const navGroups: { label: string; items: { id: Page; label: string; icon:
       // rota/deep link e storage inalterados (comportamento, nome de rota e chaves
       // de estado ficam onde estão). Só o rótulo do menu sai do ecrã.
       { id: "monitor", label: "Monitor em Tempo Real", icon: Activity, feature: FEATURES.MONITOR_BASIC, proOnly: false },
+      { id: "antistealer", label: "Anti-Stealer", icon: KeyRound, feature: FEATURES.MONITOR_BASIC, proOnly: false },
     ],
   },
   {

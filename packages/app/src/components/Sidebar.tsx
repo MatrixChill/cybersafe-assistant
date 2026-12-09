@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   FileSearch,
   Activity,
+  KeyRound,
   Zap,
   ChevronLeft,
   ChevronRight,
@@ -26,7 +27,7 @@ import { BrandLogo } from "./BrandLogo"
 import { levelMeta, type ProtectionLevel } from "../lib/protectionHealth"
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/sidebarState"
 
-export type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business";
+export type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "antistealer" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business";
 
 interface SidebarProps {
   activePage: Page;
@@ -61,6 +62,7 @@ const navGroups: { label: string; items: { id: Page; label: string; icon: typeof
       // rota/deep link e storage inalterados (comportamento, nome de rota e chaves
       // de estado ficam onde estão). Só o rótulo do menu sai do ecrã.
       { id: "monitor", label: "Monitor em Tempo Real", icon: Activity, feature: FEATURES.MONITOR_BASIC, proOnly: false },
+      { id: "antistealer", label: "Anti-Stealer", icon: KeyRound, feature: FEATURES.MONITOR_BASIC, proOnly: false },
     ],
   },
   {
