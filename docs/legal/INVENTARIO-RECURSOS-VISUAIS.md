@@ -17,5 +17,5 @@ Gerado com `node scripts/visual-asset-inventory.mjs` (só leitura) a 7 de dezemb
 
 - A pasta `assets/branding/legacy` não é referenciada por código, build nem empacotamento. Não é distribuída.
 - Os ícones da bandeja (`tray-icon-{active,warning,critical}`) tinham um emblema de estado sem gerador no repositório, vindo do commit de sincronização `3a95692`. Foram substituídos por um emblema desenhado no próprio gerador (`tray_with_badge`), aplicado sobre o master C2PA.
-- Imagens geradas por IA: os termos do fornecedor e o enquadramento de direitos de autor sobre obras geradas por IA variam por jurisdição. A confirmação final cabe ao mantenedor (ver `INTERVENCAO-MANTENEDOR.md`, passo B).
+- Imagens geradas por IA: a 9 de dezembro de 2026 o mantenedor confirmou que as gerou no ChatGPT e que as usa como marca do CyberSafe (passo B concluído). Os termos do fornecedor e o enquadramento de direitos de autor sobre obras geradas por IA variam por jurisdição.
 - Por confirmar: `cybersafe.ico`, `symbol.png` e `orbital-b-scene.png` (o manifesto de branding descreve esta como captura da cena WebGL do projeto).
