@@ -48,7 +48,7 @@ Start-Sleep -Seconds 2
 # Leitores curtos em simultâneo (cmd /c type termina em milissegundos).
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $jobs = 1..$Readers | ForEach-Object { Start-Process cmd.exe -ArgumentList "/c type `"$(Join-Path $cred ("key_" + (($_ % 20) + 1) + ".txt"))`" >NUL" -WindowStyle Hidden -PassThru }
-$jobs | Wait-Process
+foreach ($j in $jobs) { [void]$j.WaitForExit(10000) }  # Wait-Process falha no pwsh 7 com processos já terminados
 # Um leitor mais longo, para provar a identificação com o processo vivo.
 Get-Content (Join-Path $cred "key_2.txt") | Out-Null
 $burstMs = $sw.ElapsedMilliseconds
