@@ -4,29 +4,67 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Comparação de edições · CyberSafe Assistant</title>
-<meta name="description" content="Diferenças entre Community, Research e Professional.">
-<link rel="icon" href="assets/favicon-tile-32.png">
+<meta name="description" content="Diferenças entre as edições do CyberSafe e as edições planeadas.">
+<meta name="theme-color" content="#04080b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CyberSafe Assistant">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:locale:alternate" content="en_GB">
+<meta property="og:title" content="Comparação de edições">
+<meta property="og:description" content="Diferenças entre as edições do CyberSafe e as edições planeadas.">
+<meta property="og:image" content="assets/og-cybersafe.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="pt-PT" href="edicoes.html">
+<link rel="alternate" hreflang="en" href="en/edicoes.html">
+<link rel="alternate" hreflang="x-default" href="edicoes.html">
+<link rel="icon" href="assets/favicon-tile-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
 <header class="top">
-  <a class="brand" href="index.html"><img src="assets/icon-256.png" alt="" width="32" height="32"> CyberSafe</a>
+  <a class="brand" href="index.html"><img src="assets/symbol-128.webp" alt="" width="30" height="30"> CyberSafe</a>
   <button class="menu" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
-  <nav id="menu-principal" aria-label="Principal"><a href="index.html">Início</a><a href="funcionalidades.html">Funcionalidades</a><a href="downloads.html">Downloads</a><a href="edicoes.html" aria-current="page">Edições</a><a href="documentacao.html">Documentação</a><a href="roadmap.html">Roadmap</a><a href="estado.html">Estado</a><a href="transparencia.html">Transparência</a><a href="apoiar.html">Apoiar</a><a href="suporte.html">Suporte</a><a href="faq.html">FAQ</a></nav>
+  <nav id="menu-principal" aria-label="Principal"><a href="funcionalidades.html">Funcionalidades</a><a href="edicoes.html" aria-current="page">Edições</a><a href="documentacao.html">Documentação</a><a href="roadmap.html">Roadmap</a><a href="seguranca.html">Segurança</a><a href="suporte.html">Suporte</a><a class="lang" href="en/edicoes.html" hreflang="en" lang="en" title="Ler em inglês">English</a><a class="nav-cta" href="downloads.html">Transferir</a></nav>
 </header>
-<main id="conteudo">
-<h1>Comparação de edições</h1>
-<div class="table-wrap"><table><caption>O núcleo de proteção é igual em todas as edições</caption>
+<main id="conteudo" tabindex="-1">
+<nav aria-label="Localização"><ol class="crumbs"><li><a href="index.html">Início</a></li><li aria-current="page">Comparação de edições</li></ol></nav>
+<header class="page-head"><h1>Edições</h1><p class="lede">O núcleo de proteção é o mesmo em todas as edições. O que muda são serviços externos opcionais e, no futuro, suporte e gestão.</p></header>
+<div class="table-wrap" role="region" aria-label="Tabela de edições" tabindex="0"><table><caption>Edições que existem hoje no código</caption>
 <thead><tr><th scope="col">Capacidade</th><th scope="col">Community</th><th scope="col">Research</th><th scope="col">Professional</th></tr></thead>
 <tbody><tr><th scope="row">Motores locais e tempo real</th><td>Sim</td><td>Sim</td><td>Sim</td></tr>
 <tr><th scope="row">Consulta pública de reputação por hash</th><td>Opcional</td><td>Opcional, após confirmar elegibilidade</td><td>Não incluída</td></tr>
 <tr><th scope="row">Suporte profissional</th><td>Comunidade</td><td>Comunidade</td><td>Planeado</td></tr>
 <tr><th scope="row">Gestão de organizações</th><td>Não</td><td>Não</td><td>Planeado</td></tr></tbody></table></div>
-<p>A edição Professional não inclui o adaptador da API pública do VirusTotal, porque os termos dessa API proíbem o uso comercial. A separação é verificada na CI.</p>
+<p>A edição Professional não inclui o adaptador da API pública do VirusTotal, porque os termos dessa API proíbem o uso comercial. A separação é verificada automaticamente na CI.</p>
+<section class="section" aria-labelledby="ed-fut"><h2 id="ed-fut">Edições e serviços em estudo</h2>
+<p class="section-intro">Nenhuma destas está à venda. Não há preços definidos nem forma de pagamento ativa.</p>
+<ul class="rows">
+<li><strong>Supporter</strong><span>Contribuição voluntária, sem bloquear funcionalidades de proteção.</span><span class="status s-plan">Planeado</span></li>
+<li><strong>Professional</strong><span>Suporte com prazo de resposta e uso comercial.</span><span class="status s-plan">Planeado</span></li>
+<li><strong>Business</strong><span>Gestão de vários computadores e relatórios.</span><span class="status s-plan">Planeado</span></li>
+<li><strong>Education</strong><span>Materiais de sensibilização e licenças para escolas.</span><span class="status s-plan">Planeado</span></li>
+</ul></section>
 </main>
 <footer>
-  <p>CyberSafe Assistant · Licença MIT · Projeto independente · <a href="changelog.html">Changelog</a> · <a href="educacao.html">Educação</a> · <a href="empresas.html">Empresas</a> · <a href="privacidade.html">Privacidade</a> · <a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></p>
+  <div class="foot">
+    <div class="about"><a class="brand" href="index.html"><img src="assets/symbol-128.webp" alt="" width="30" height="30" loading="lazy"> CyberSafe Assistant</a>
+      <p>Projeto independente e de código aberto, com licença MIT. Não substitui um antivírus certificado.</p></div>
+    <div><h2>Produto</h2><ul><li><a href="funcionalidades.html">Funcionalidades</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="edicoes.html">Edições</a></li><li><a href="estado.html">Estado das versões</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h2>Confiança</h2><ul><li><a href="seguranca.html">Segurança</a></li><li><a href="transparencia.html">Transparência</a></li><li><a href="privacidade.html">Privacidade</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant/blob/main/SECURITY.md">Reportar vulnerabilidade</a></li></ul></div><div><h2>Comunidade</h2><ul><li><a href="documentacao.html">Documentação</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="suporte.html">Suporte</a></li><li><a href="apoiar.html">Apoiar o projeto</a></li><li><a href="educacao.html">Educação</a></li><li><a href="empresas.html">Empresas</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></li></ul></div>
+    <div class="fine">
+      <p>Este site não usa cookies nem ferramentas de análise. <a class="lang" href="en/edicoes.html" hreflang="en" lang="en" title="Ler em inglês">English</a></p>
+      <div class="fx-picker" hidden><span id="fx-label">Efeitos visuais</span>
+        <div class="seg" role="group" aria-labelledby="fx-label">
+          <button type="button" data-fx="cinematic" aria-pressed="false">Completos</button>
+          <button type="button" data-fx="balanced" aria-pressed="false">Equilibrados</button>
+          <button type="button" data-fx="lite" aria-pressed="false">Leves</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" data-motion-toggle aria-pressed="false">Parar animações</button>
+      </div>
+    </div>
+  </div>
 </footer>
 <script src="site.js" defer></script>
 </body>
