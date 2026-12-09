@@ -149,7 +149,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cmake -S packages/native-engine -B packages/native-engine/build -A x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build packages/native-engine/build --config Release --target scan-engine cybersafe-update-launcher
+          cmake --build packages/native-engine/build --config Release --target scan-engine cybersafe-update-launcher cybersafe-access-monitor
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node --test scripts/test/staging-sqlite-runtime.test.mjs
 

@@ -82,6 +82,8 @@ const LEITURAS = new Set<string>([
   "connections.list",
   "quarantine.list",
   "pcstate.get",
+  "antistealer.getState",
+  "antistealer.export",
   "hardware.snapshot",
   "windows.healthSnapshot",
   "usb.getState",

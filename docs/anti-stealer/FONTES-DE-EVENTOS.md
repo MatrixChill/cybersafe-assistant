@@ -34,12 +34,21 @@ Componente: `packages/native-engine/src/access_monitor_linux.cpp`.
 Testado no laboratório Arch (WSL, `CyberSafeArchLab`) com um `~/.ssh` falso e uma chave sintética:
 - `cat`, `cp` e `head` sobre os ficheiros sintéticos geraram 3 eventos com PID e caminho certos, e 0 perdidos.
 - Sem `CAP_SYS_ADMIN` (utilizador `nobody`) termina com `{"type":"unavailable","reason":"missing-cap-sys-admin"}`.
+- Segunda ronda (com hora de arranque do processo): 200 leitores `cat` simultâneos e de curta duração, mais 2 acessos isolados. Chegaram 202 de 202 eventos, 0 perdidos. Hora de arranque obtida em 199 de 202; caminho do executável só em 64 de 202, porque os processos curtos terminam antes de o `/proc` ser lido. Memória residente do monitor em repouso: 3,9 MB.
 
 Limites conhecidos:
 - Exige `CAP_SYS_ADMIN`. Num utilizador normal só sobra o inotify, que não dá o PID e por isso não serve para atribuir acessos a processos.
 - Para processos muito curtos, `/proc/<pid>/exe` pode já ter desaparecido (no teste, `cat` e `head` ficaram com `exe` vazio). O serviço deve tratar o executável vazio como identidade desconhecida e nunca como inofensivo.
 - `FAN_EVENT_ON_CHILD` não desce a subdiretórios. Os perfis de browser têm de ser marcados diretório a diretório.
 - Alternativas avaliadas no papel: o eBPF (LSM ou kprobes) dá mais contexto, mas exige kernel recente, BTF e privilégios; o auditd é invasivo e global; o inotify não tem PID.
+
+## Integração no serviço
+
+- `packages/core/src/access-monitor.ts`: supervisor com ciclo de vida, reinícios com espera crescente (desiste ao fim de 5), estado `unavailable` sem ciclo de reinícios quando faltam permissões, fila limitada (2000) que descarta os mais antigos e marca a cobertura como parcial, eliminação de duplicados (1 s), perdas cumulativas somadas só pelo delta, e identidade do processo por PID + hora de arranque.
+- Só ficam eventos de armazenamentos de credenciais conhecidos (minimização). O histórico guarda achados, não eventos, com retenção de 30 dias e 500 entradas, ficheiro com permissões 0600 e exportação anonimizada.
+- `packages/service/src/anti-stealer-runtime.ts`: corre dentro do serviço principal. O renderer só lê por IPC (`antistealer.getState`, `antistealer.export`), sem privilégios.
+- Perfis: o monitor fica ligado em todos, incluindo o Ultra Lite; o perfil só muda o intervalo de avaliação (5 s, 15 s ou 30 s). Desligar é uma opção explícita e aparece como `disabled`.
+- Pendente: incluir o binário no empacotamento (`extraResources`) e nos scripts de release. Até lá, uma instalação sem o binário mostra `unsupported` com a explicação.
 
 ## Rede e processos
 

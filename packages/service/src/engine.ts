@@ -105,6 +105,7 @@ import { shouldPublishEngineUnavailable, engineUnavailableKey, ENGINE_UNAVAILABL
 import { resolverCorpusYara } from "./dev-test-yara.js";
 import { ScanManager, linhaDeCancelamento } from "./scan-manager.js";
 import { ScanHistory } from "./scan-history.js";
+import { AntiStealerRuntime } from "./anti-stealer-runtime.js";
 import { createServiceLogWriters, shouldPersistEvent, formatScanLog, scanIdFromContext, serviceBaseDir, type LogWriter } from "./log-writer.js";
 import { UsbConfigStore, UsbProtectionMonitor } from "./usb-protection.js";
 import { UsbReadOnlyScanAdapter, criarConfirmacaoPresencaUsb } from "./usb-scan-adapter.js";
@@ -454,6 +455,8 @@ export class ProtectionEngineService {
   }
   private resourceLevel: ResourceLevel = "normal";
   private resourceGameMode = false;
+  /** Anti-Stealer: monitor nativo de acessos a credenciais, vigiado pelo serviço. */
+  private antiStealer!: AntiStealerRuntime;
   static readonly REALTIME_CLAMAV_TTL_MS = 120_000;
   private readonly realtimeRecovery = new RealtimeRecovery({ onIdle: () => this.scheduleOverflowOutcome() });
   private executableInspectionInFlight = false;
@@ -627,6 +630,7 @@ export class ProtectionEngineService {
     this.realtimeQueue.onSpace(() => this.realtimeRecovery.nudge());
     this.baseDir = baseDir ?? serviceBaseDir();
     this.definitionsDir = path.join(this.baseDir, "definitions");
+    this.antiStealer = new AntiStealerRuntime({ baseDir: this.baseDir });
     const linuxClamavProfile = process.platform === "linux" ? readLinuxClamavProfile() : undefined;
     this.clamav = new ClamavBridge({
       definitionsDir: this.definitionsDir,
@@ -1413,6 +1417,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
           clearInterval(this.networkTimer);
           this.networkTimer = null;
         }
+        this.antiStealer.stop();
         // FIX P1-2: não confiar no atalho de `stopProtection()` (que sai no
         // early-return quando `!protectionState` e deixa os subsistemas que
         // arrancaram com sucesso antes da falha órfãos em background).
@@ -1476,6 +1481,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         this.refreshConnections(),
       ]).catch((err) => console.error("[Service] Initial background snapshots failed:", err));
 
+      this.antiStealer.setProfile(this.resourceLevel, this.resourceGameMode);
+      this.antiStealer.start();
       if (!this.networkTimer) {
         this.networkTimer = setInterval(() => {
           if (this.networkInFlight) return;
@@ -1554,6 +1561,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       clearInterval(this.networkTimer);
       this.networkTimer = null;
     }
+    this.antiStealer.stop();
 
     const actions = [
       ["watcher", () => this.watcher.stop()],
@@ -2724,6 +2732,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
 
   private async refreshConnections() {
     this.connections = await snapshotConnections();
+    this.antiStealer.noteConnections(this.connections);
   }
 
   async dispose() {
@@ -2755,6 +2764,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       clearInterval(this.networkTimer);
       this.networkTimer = null;
     }
+    this.antiStealer.stop();
 
     // Deadline POR SUBSISTEMA, nao um deadline global em volta do
     // Promise.allSettled. A versao anterior esperava que TODOS os .stop()
@@ -5743,6 +5753,10 @@ if (processInfo.path) {
         return this.windowsHealth.getCached();
       case "pcstate.get":
         return this.getPcState();
+      case "antistealer.getState":
+        return this.antiStealer.getState();
+      case "antistealer.export":
+        return this.antiStealer.exportReport();
       case "process.analyze":
         return this.analyzeProcess((payload as { pid: number }).pid);
       case "exclusions.get":
@@ -5757,6 +5771,7 @@ if (processInfo.path) {
         }
         this.resourceLevel = p.level;
         this.resourceGameMode = p.gameMode;
+        this.antiStealer.setProfile(p.level, p.gameMode);
         return { level: p.level, gameMode: p.gameMode, scheduledBatch: ProtectionEngineService.scheduledBatchFor(p.level) };
       }
       case "scan.start": {

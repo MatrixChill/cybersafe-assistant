@@ -61,7 +61,7 @@ export class DevWindowsReadonlyError extends Error {
  * porque o valor do pedido é conteúdo do chamador, não vocabulário nosso.
  */
 export const METODOS_DO_SERVICO: ReadonlySet<string> = new Set<string>([
-  "analysis.restricted", "connections.list", "definitions.status", "definitions.update", "events.clear", "events.list",
+  "analysis.restricted", "antistealer.export", "antistealer.getState", "connections.list", "definitions.status", "definitions.update", "events.clear", "events.list",
   "exclusions.get", "exclusions.update", "hardware.snapshot", "monitor.pause", "monitor.resume",
   "monitor.start", "monitor.stop", "pcstate.get", "process.analyze", "process.killTree", "process.termination.prepare", "process.termination.confirm", "process.termination.cancel",
   "processes.list", "protection.getState", "protectionIntent.get", "protectionIntent.setOptIn",
@@ -89,6 +89,8 @@ export const LEITURAS_PERMITIDAS: ReadonlySet<string> = new Set<string>([
   "connections.list",
   "quarantine.list",
   "pcstate.get",
+  "antistealer.getState",
+  "antistealer.export",
   "hardware.snapshot",
   "windows.healthSnapshot",
   "usb.getState",

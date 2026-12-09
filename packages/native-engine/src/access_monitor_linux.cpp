@@ -20,6 +20,7 @@
 #include <csignal>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <ctime>
 #include <string>
 
@@ -56,6 +57,24 @@ static std::string read_link(const std::string& p) {
   if (n <= 0) return {};
   buf[n] = 0;
   return buf;
+}
+
+// Hora de arranque do processo (campo 22 de /proc/<pid>/stat, em ticks desde o boot).
+// Junto com o PID identifica o processo sem confusão quando o PID é reutilizado.
+static long long start_ticks(int pid) {
+  FILE* f = std::fopen(("/proc/" + std::to_string(pid) + "/stat").c_str(), "r");
+  if (!f) return -1;
+  char line[1024];
+  size_t n = std::fread(line, 1, sizeof line - 1, f);
+  std::fclose(f);
+  line[n] = 0;
+  const char* p = std::strrchr(line, ')');
+  if (!p) return -1;
+  int field = 2;
+  for (++p; *p; ++p) {
+    if (*p == ' ' && ++field == 22) return std::atoll(p + 1);
+  }
+  return -1;
 }
 
 int main(int argc, char** argv) {
@@ -102,9 +121,10 @@ int main(int argc, char** argv) {
             if (md->pid != self) {
               std::string path = read_link("/proc/self/fd/" + std::to_string(md->fd));
               std::string exe = read_link("/proc/" + std::to_string(md->pid) + "/exe");
+              long long st = start_ticks(md->pid);
               ++seen;
-              std::printf("{\"type\":\"open\",\"at\":%lld,\"pid\":%d,\"exe\":\"%s\",\"path\":\"%s\"}\n",
-                          now_ms(), static_cast<int>(md->pid), json_escape(exe).c_str(), json_escape(path).c_str());
+              std::printf("{\"type\":\"open\",\"at\":%lld,\"pid\":%d,\"start\":%lld,\"exe\":\"%s\",\"path\":\"%s\"}\n",
+                          now_ms(), static_cast<int>(md->pid), st, json_escape(exe).c_str(), json_escape(path).c_str());
             }
             close(md->fd);
           }

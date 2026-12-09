@@ -54,13 +54,21 @@ static std::string json_escape(const std::string& in) {
   return out;
 }
 
-static std::wstring process_image(DWORD pid) {
+// Caminho da imagem e hora de criação: PID + hora de criação identificam o
+// processo mesmo quando o PID é reutilizado.
+static std::wstring process_image(DWORD pid, long long& created_ms) {
+  created_ms = -1;
   HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
   if (!h) return {};
   wchar_t buf[MAX_PATH * 2];
   DWORD size = static_cast<DWORD>(std::size(buf));
   std::wstring out;
   if (QueryFullProcessImageNameW(h, 0, buf, &size)) out.assign(buf, size);
+  FILETIME c{}, e{}, k{}, u{};
+  if (GetProcessTimes(h, &c, &e, &k, &u)) {
+    ULARGE_INTEGER v{}; v.LowPart = c.dwLowDateTime; v.HighPart = c.dwHighDateTime;
+    created_ms = static_cast<long long>((v.QuadPart - 116444736000000000ULL) / 10000ULL);
+  }
   CloseHandle(h);
   return out;
 }
@@ -90,8 +98,10 @@ static void WINAPI on_event(PEVENT_RECORD ev) {
   FILETIME ft{static_cast<DWORD>(ev->EventHeader.TimeStamp.LowPart), static_cast<DWORD>(ev->EventHeader.TimeStamp.HighPart)};
   ULARGE_INTEGER u{}; u.LowPart = ft.dwLowDateTime; u.HighPart = ft.dwHighDateTime;
   long long ms = static_cast<long long>((u.QuadPart - 116444736000000000ULL) / 10000ULL);
-  std::printf("{\"type\":\"open\",\"at\":%lld,\"pid\":%lu,\"exe\":\"%s\",\"path\":\"%s\"}\n", ms, pid,
-              json_escape(utf8(process_image(pid))).c_str(), json_escape(utf8(name)).c_str());
+  long long created = -1;
+  std::wstring image = process_image(pid, created);
+  std::printf("{\"type\":\"open\",\"at\":%lld,\"pid\":%lu,\"start\":%lld,\"exe\":\"%s\",\"path\":\"%s\"}\n", ms, pid, created,
+              json_escape(utf8(image)).c_str(), json_escape(utf8(name)).c_str());
 }
 
 static std::vector<BYTE> props_buffer() {

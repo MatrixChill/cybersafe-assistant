@@ -107,7 +107,9 @@ for (const packaged of [false, true]) {
     // app:update-set-preview changes the persisted channel preference and must use the same sender guard.
     // + linux-update:run (atualizações do pacote Arch, 14/11): argumentos fixos
     //   check|download|install, install só com consentimento; mesma guarda de emissor.
-    assert.equal(f.handlers.size, 87, "audit covers every currently registered channel; review any surface change");
+    // + service:get-antistealer e service:export-antistealer (Anti-Stealer, 9/12): leituras sem efeito,
+    //   exportação já anonimizada no serviço; mesma guarda de emissor.
+    assert.equal(f.handlers.size, 89, "audit covers every currently registered channel; review any surface change");
     assert.ok(f.handlers.has("app:account-policy"));
     assert.ok(f.handlers.has("linux-update:run"));
     assert.ok(f.handlers.has("app:update-set-preview"));
@@ -233,7 +235,7 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   // proteção, 19/10) + appUpdate (objecto de actualização da app, 19/10). O sub-objecto
   // é auditado à parte abaixo: contar `appUpdate` como capacidade e não verificar as
   // suas chaves seria um ledger mais fraco do que antes.
-  const expected = "aiCredentials,prepareProcessTermination,confirmProcessTermination,cancelProcessTermination,beginShutdown,getProtectionState,setProtection,pauseProtection,getServiceConnectionState,onServiceConnectionState,getSecurityEvents,getThreatEvents,getProcesses,getConnections,getQuarantineFiles,clearThreatEvents,scanFile,scanFullSystem,killProcessTree,analyzeProcess,getHardwareSnapshot,getWindowsHealth,getPCState,restoreQuarantine,deleteQuarantine,allowHash,allowPublisher,runRestrictedAnalysis,updateDefinitions,getDefinitionsStatus,startScan,getActiveScan,getLastScan,getScanHistory,cancelScan,threatAction,openFileDialog,getPathForFile,openFolderDialog,onSecurityEvent,onScanProgress,onScanSession,onExitConfirmRequest,respondExitConfirm,ackExitConfirm,onNavigateRequest,getAutoStart,setAutoStart,getNotificationsEnabled,setNotificationsEnabled,setTitleBarOverlay,openReportWindow,exportReportPdf,getUsbProtection,configureUsbProtection,usbScan,usbCancel,getProtectionIntent,setProtectionIntent,appUpdate,authSession,getExclusions,updateExclusions,getQuarantinePolicy,setQuarantinePolicy".split(",");
+  const expected = "aiCredentials,prepareProcessTermination,confirmProcessTermination,cancelProcessTermination,beginShutdown,getProtectionState,setProtection,pauseProtection,getServiceConnectionState,onServiceConnectionState,getSecurityEvents,getThreatEvents,getProcesses,getConnections,getQuarantineFiles,clearThreatEvents,scanFile,scanFullSystem,killProcessTree,analyzeProcess,getHardwareSnapshot,getWindowsHealth,getPCState,getAntiStealerState,exportAntiStealer,restoreQuarantine,deleteQuarantine,allowHash,allowPublisher,runRestrictedAnalysis,updateDefinitions,getDefinitionsStatus,startScan,getActiveScan,getLastScan,getScanHistory,cancelScan,threatAction,openFileDialog,getPathForFile,openFolderDialog,onSecurityEvent,onScanProgress,onScanSession,onExitConfirmRequest,respondExitConfirm,ackExitConfirm,onNavigateRequest,getAutoStart,setAutoStart,getNotificationsEnabled,setNotificationsEnabled,setTitleBarOverlay,openReportWindow,exportReportPdf,getUsbProtection,configureUsbProtection,usbScan,usbCancel,getProtectionIntent,setProtectionIntent,appUpdate,authSession,getExclusions,updateExclusions,getQuarantinePolicy,setQuarantinePolicy".split(",");
   assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy", "optimization", "reputation"].sort());
   for (const [nome, method] of Object.entries(api)) {
     if (nome === "appUpdate" || nome === "authSession" || nome === "aiCredentials" || nome === "optimization" || nome === "reputation") continue;

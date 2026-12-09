@@ -579,6 +579,8 @@ describe("registo real com efeitos duplados", () => {
       "service:get-hardware": "rpcLeitura",
       "service:get-windows-health": "rpcLeitura",
       "service:get-pcstate": "rpcLeitura",
+      "service:get-antistealer": "rpcLeitura",
+      "service:export-antistealer": "rpcLeitura",
       "service:get-scan-history": "rpcLeitura",
       "service:get-active-scan": "rpcLeitura",
       "service:get-last-scan": "rpcLeitura",

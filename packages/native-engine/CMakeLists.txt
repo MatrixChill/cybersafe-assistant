@@ -109,3 +109,26 @@ set_target_properties(scan-engine PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
   RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Release"
 )
+
+# Anti-Stealer: monitor de acessos a credenciais. Só observa metadados (PID,
+# hora de arranque, executável, caminho); nunca lê conteúdo de ficheiros.
+# Windows: ETW (Microsoft-Windows-Kernel-File). Linux: fanotify em modo notificação.
+if(WIN32)
+  add_executable(cybersafe-access-monitor src/access_monitor_windows.cpp)
+  target_compile_definitions(cybersafe-access-monitor PRIVATE UNICODE _UNICODE)
+  target_link_libraries(cybersafe-access-monitor PRIVATE advapi32 tdh)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  add_executable(cybersafe-access-monitor src/access_monitor_linux.cpp)
+endif()
+if(TARGET cybersafe-access-monitor)
+  target_compile_features(cybersafe-access-monitor PRIVATE cxx_std_17)
+  if(MSVC)
+    target_compile_options(cybersafe-access-monitor PRIVATE /W4 /permissive-)
+    target_link_options(cybersafe-access-monitor PRIVATE $<$<CONFIG:Release>:/Brepro>)
+  else()
+    target_compile_options(cybersafe-access-monitor PRIVATE -Wall -Wextra -Wpedantic)
+  endif()
+  set_target_properties(cybersafe-access-monitor PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Release")
+endif()

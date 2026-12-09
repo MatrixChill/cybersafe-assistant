@@ -1173,6 +1173,8 @@ export interface ServiceCommandMap {
   "hardware.snapshot": undefined;
   "windows.healthSnapshot": undefined;
   "pcstate.get": undefined;
+  "antistealer.getState": undefined;
+  "antistealer.export": undefined;
   "exclusions.get": undefined;
   "exclusions.update": { rules: ExclusionRule[] };
   "scan.start": { type: ScanType; targetPath?: string; scheduled?: true };
@@ -1293,6 +1295,8 @@ export interface ServiceResponseMap {
   "hardware.snapshot": HardwareSnapshot;
   "windows.healthSnapshot": WindowsHealthSnapshot;
   "pcstate.get": PcState;
+  "antistealer.getState": AntiStealerState;
+  "antistealer.export": AntiStealerExport;
   "exclusions.get": ExclusionConfig;
   "exclusions.update": { success: boolean; error?: string };
   "resources.setLevel": { level: ResourceLevel; gameMode: boolean; scheduledBatch: number };
@@ -2968,4 +2972,39 @@ export interface ResourceControllerState {
   backgroundPriority: "normal" | "below-normal" | "low";
   self: SelfUsageProcess[];
   sampledAt: string;
+}
+
+/** Estado do Anti-Stealer. Só metadados: nunca conteúdo de credenciais. */
+export type AntiStealerMonitorState = "stopped" | "starting" | "active" | "partial" | "unavailable" | "failed" | "disabled" | "unsupported";
+export type AntiStealerStage = "observed" | "inferred" | "confirmed";
+export type AntiStealerVerdict = "none" | "watch" | "suspicious" | "likely-stealer";
+export interface AntiStealerFindingView {
+  at: number;
+  processPath: string;
+  verdict: AntiStealerVerdict;
+  stage: AntiStealerStage;
+  score: number;
+  categories: string[];
+  coverage: "complete" | "partial";
+  reasons: string[];
+}
+export interface AntiStealerState {
+  platform: string;
+  monitor: {
+    state: AntiStealerMonitorState;
+    detail: string;
+    lostEvents: number;
+    queueDropped: number;
+    duplicates: number;
+    restarts: number;
+    lastEventAt: number | null;
+  };
+  eventsObserved: number;
+  findings: AntiStealerFindingView[];
+}
+export interface AntiStealerExport {
+  generatedAt: string;
+  anonymized: true;
+  monitorState: AntiStealerMonitorState;
+  findings: Omit<AntiStealerFindingView, never>[];
 }
