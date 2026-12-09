@@ -85,7 +85,8 @@ PeSummary analyze_pe_headers(const std::string& path) {
   s.section_names.clear();
   for (std::uint16_t i = 0; i < s.number_of_sections && i < 32; ++i) {
     const std::size_t sec = first_sec + static_cast<std::size_t>(i) * 40;
-    if (sec + 8 > raw.size()) break;
+    // A entrada da tabela de secções tem 40 bytes e lemos até ao byte 39.
+    if (sec + 40 > raw.size()) break;
     std::string name;
     for (int j = 0; j < 8; ++j) {
       const char c = static_cast<char>(raw[sec + j]);
@@ -97,6 +98,10 @@ PeSummary analyze_pe_headers(const std::string& path) {
     const bool exec = (chars & 0x20000000u) != 0;
     const bool write = (chars & 0x80000000u) != 0;
     if (exec && write) s.writable_executable_section = true;
+    const std::uint32_t raw_size = static_cast<std::uint32_t>(raw[sec + 16] | (raw[sec + 17] << 8) | (raw[sec + 18] << 16) | (static_cast<std::uint32_t>(raw[sec + 19]) << 24));
+    const std::uint32_t raw_ptr = static_cast<std::uint32_t>(raw[sec + 20] | (raw[sec + 21] << 8) | (raw[sec + 22] << 16) | (static_cast<std::uint32_t>(raw[sec + 23]) << 24));
+    const std::uint64_t end = static_cast<std::uint64_t>(raw_ptr) + raw_size;
+    if (raw_size > 0 && end > s.last_section_end) s.last_section_end = end;
     const std::string nl = name;
     if (ends_with_ci(nl, "upx") || ends_with_ci(nl, "themida") || ends_with_ci(nl, "vmp") || ends_with_ci(nl, ".00cfg")) {
       s.has_suspicious_section = true;

@@ -56,6 +56,12 @@ ScanReport scan_file(const std::string& path) {
     if (r.pe.number_of_sections > 12) add_reason(r.reasons, "excessive_sections", 10, score);
     if (r.file_size > 0 && r.file_size < 5 * 1024 && r.pe.valid_pe) add_reason(r.reasons, "suspiciously_small_pe", 15, score);
     if (r.pe.number_of_sections <= 2 && r.entropy >= 7.4) add_reason(r.reasons, "minimal_sections_high_entropy", 15, score);
+    // Dados depois da última secção. Instaladores legítimos fazem isto, por isso o
+    // peso é baixo e sozinho nunca sai de "safe": serve para correlação.
+    if (r.pe.last_section_end > 0 && r.file_size > r.pe.last_section_end) {
+      const std::uint64_t overlay = r.file_size - r.pe.last_section_end;
+      if (overlay >= 1024 * 1024 && overlay * 2 > r.file_size) add_reason(r.reasons, "large_overlay", 5, score);
+    }
   }
 
   if (double_extension(path)) add_reason(r.reasons, "double_extension", 20, score);

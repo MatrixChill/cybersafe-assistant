@@ -74,6 +74,8 @@ void write_scan_json(std::ostream& out, const ScanReport& r) {
   out << ",\"writable_executable_section\":" << (r.pe.writable_executable_section ? "true" : "false");
   out << ",\"no_imports\":" << (r.pe.no_imports ? "true" : "false");
   out << ",\"suspicious_section\":" << (r.pe.has_suspicious_section ? "true" : "false");
+  const std::uint64_t overlay = (r.pe.last_section_end > 0 && r.file_size > r.pe.last_section_end) ? r.file_size - r.pe.last_section_end : 0;
+  out << ",\"overlay_bytes\":" << overlay;
   out << "}";
   out << '}';
 }

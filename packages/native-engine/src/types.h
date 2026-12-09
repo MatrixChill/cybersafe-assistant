@@ -17,6 +17,8 @@ struct PeSummary {
   bool has_suspicious_section{false};
   bool writable_executable_section{false};
   bool no_imports{false};
+  /** Maior PointerToRawData + SizeOfRawData; 0 se não houver secções lidas. */
+  std::uint64_t last_section_end{0};
   std::vector<std::string> section_names;
 };
 
