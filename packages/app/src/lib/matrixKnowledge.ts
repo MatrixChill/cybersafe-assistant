@@ -20,6 +20,7 @@ export type MatrixIntent =
   | "cobertura-recuperacao"
   | "usb"
   | "anti-stealer"
+  | "network-shield"
   | "arranque"
   | "versao"
   | "saudacao"
@@ -71,6 +72,7 @@ const algum = (texto: string, termos: readonly string[]) => termos.some((t) => c
  * ClamAV?» é uma pergunta sobre o ClamAV, não um cumprimento.
  */
 const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
+  ["network-shield", (t) => algum(t, ["network shield", "servidor dns", "dns", "proxy", "firewall"])],
   // Anti-Stealer (9/12): antes das regras genéricas de malware e de tempo real.
   ["anti-stealer", (t) => algum(t, ["anti-stealer", "antistealer", "infostealer", "info-stealer", "stealer", "roubo de credenciais", "evento observado", "monitor de acessos"])],
   ["eicar", (t) => algum(t, ["eicar"])],
@@ -134,6 +136,10 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
   "cobertura-recuperacao":
     "**Cobertura em recuperação** quer dizer que, numa altura de muitos ficheiros novos (por exemplo, uma instalação), alguns não entraram logo na fila de análise. O CyberSafe está a voltar a tentá-los e a rever as pastas afetadas.\n\n" +
     "Os quatro motores continuam operacionais; o aviso só desaparece quando a versão atual de cada ficheiro tiver sido analisada. Ficheiros que entretanto foram apagados contam à parte, porque já não há nada para analisar.",
+  "network-shield":
+    "O **Network Shield** acompanha o estado da rede deste computador: se o firewall está ligado, que **servidores DNS** estão configurados (são eles que traduzem nomes como exemplo.pt em endereços) e se há um **proxy** a encaminhar a navegação.\n\n" +
+    "Um proxy ou um DNS que não instalou pode desviar o que visita para outro sítio, por isso o Network Shield avisa quando estas definições mudam.\n\n" +
+    "Só lê configurações. **Não vê o conteúdo** do que envia ou recebe, não contacta outros equipamentos e não altera nada sem lhe perguntar.",
   "anti-stealer":
     "O **Anti-Stealer** observa que programas abrem os sítios onde ficam guardadas palavras-passe, cookies de sessão, carteiras de criptomoedas e chaves SSH ou de cloud. Regista só quem abriu o quê e quando; nunca lê o conteúdo.\n\n" +
     "Um **infostealer** é malware que copia esses dados e os envia para fora. Por isso o Anti-Stealer olha para a sequência: abrir, copiar, comprimir, ligar a um destino de exfiltração.\n\n" +
@@ -263,7 +269,7 @@ export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixInt
   "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "nativo", "eicar",
   "quarentena-motivo", "quarentena-restauro", "quarentena", "inconclusivo", "degradado",
   "tempo-real", "scanner", "atualizacoes", "otimizar",
-  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao", "anti-stealer",
+  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao", "anti-stealer", "network-shield",
 ]);
 
 export function respostaLocal(intencao: MatrixIntent): string {
