@@ -128,6 +128,9 @@ export class AccessMonitorSupervisor {
   private state: MonitorState = "stopped";
   private detail = "Parado.";
   private queue: AccessEvent[] = [];
+  /** Chaves identidade|alvo já na fila: sob pressão, repetições não acrescentam nada à avaliação. */
+  private queued = new Set<string>();
+  private pressureListeners = new Set<() => void>();
   private recent = new Map<string, number>();
   private lastCumulativeLost = 0;
   private lost = 0;
@@ -197,10 +200,17 @@ export class AccessMonitorSupervisor {
     else this.set("disabled", "Desligado nas definições. Os acessos a credenciais não estão a ser observados.");
   }
 
+  /** Avisa quando a fila chega a metade, para o serviço avaliar mais cedo em vez de esperar pelo intervalo. */
+  onPressure(cb: () => void): () => void {
+    this.pressureListeners.add(cb);
+    return () => { this.pressureListeners.delete(cb); };
+  }
+
   /** Retira os eventos pendentes (o serviço chama isto periodicamente). */
   drain(): AccessEvent[] {
     const out = this.queue;
     this.queue = [];
+    this.queued.clear();
     return out;
   }
 
@@ -246,6 +256,14 @@ export class AccessMonitorSupervisor {
         const cutoff = m.at - this.o.dedupMs;
         for (const [k, t] of this.recent) if (t < cutoff) this.recent.delete(k);
       }
+      const qkey = `${identity}|${m.path.toLowerCase()}`;
+      const half = this.o.maxQueue >> 1;
+      if (this.queue.length >= half && this.queued.has(qkey)) {
+        // Fila sob pressão e o mesmo processo já tem este ficheiro na fila: contado como duplicado, não perdido.
+        this.dupes++;
+        this.lastEventAt = m.at;
+        return;
+      }
       if (this.queue.length >= this.o.maxQueue) {
         this.queue.shift();
         this.dropped++;
@@ -254,6 +272,8 @@ export class AccessMonitorSupervisor {
       this.lastEventAt = m.at;
       if (!m.exe || m.start < 0) this.unidentified++;
       this.queue.push({ at: m.at, pid: m.pid, processPath: m.exe || `pid:${m.pid}`, kind: "file-read", target: m.path, identity, category });
+      this.queued.add(qkey);
+      if (this.queue.length === half) for (const l of this.pressureListeners) l();
     }
   }
 

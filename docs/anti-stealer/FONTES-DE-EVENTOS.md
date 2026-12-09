@@ -89,3 +89,23 @@ Serviço (simulação de 10 min): no Ultra Lite gasta 15 ms de CPU em repouso e 
 
 - Captura ETW real no Windows: o `scripts/anti-stealer/validate-etw.ps1` tem de ser executado numa consola de administrador, com o Defender ativo. Ainda não foi executado: este PC (Windows 11 Home) não tem Sandbox nem Hyper-V para um ambiente isolado.
 - O impacto durante jogos reais não foi medido; só o modo jogo simulado.
+
+## Ultra Lite sob carga (alteração de 2026-12-09)
+
+Antes, a fila do Ultra Lite (2000 eventos, avaliação a cada 30 s) começava a descartar eventos a partir de cerca de 66 eventos/s. Foram feitas duas alterações:
+
+- Quando a fila passa de metade, uma leitura do mesmo ficheiro pelo mesmo processo (PID + início) que já esteja na fila conta como duplicado e não entra. A avaliação pontua por categoria e por processo, por isso estas repetições não mudam o resultado. O contador de duplicados continua visível.
+- Quando a fila chega a metade, o serviço avalia logo, no máximo uma vez por segundo, sem esperar pelos 30 s.
+
+A fila continua limitada a 2000 eventos. Se mesmo assim encher, os eventos descartados contam como perdidos e a cobertura passa a parcial, como antes.
+
+Benchmark simulado (10 min, `scripts/anti-stealer/bench-runtime.mjs`, Node no Windows):
+
+| Perfil | Carga | CPU / 10 min | Latência p95 por avaliação | Descartados |
+|---|---|---|---|---|
+| Ultra Lite | 50/s, 20 processos | 110 ms | 3,7 ms | 0 |
+| Ultra Lite | 200/s, 20 processos | 374 ms | 4,1 ms | 0 |
+| Ultra Lite | 200/s, todos os processos diferentes | 2063 ms | 37 ms | 0 |
+| Equilibrado | 200/s, todos os processos diferentes | 4266 ms | 37 ms | 0 |
+
+O último cenário é o pior caso: cada evento vem de um processo novo, por isso não há repetições para juntar. Custa cerca de 0,35 % de um núcleo no Ultra Lite. São números de simulação, não de utilização real; o histórico nesse cenário chegou a 146 KB.

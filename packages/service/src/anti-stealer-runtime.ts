@@ -105,6 +105,7 @@ export class AntiStealerRuntime {
       spawn: opts.spawnChild ?? nodeSpawn(binary!),
       args: credentialWatchRoots(platform === "win32" ? "win32" : "linux", os.homedir()),
     });
+    this.supervisor?.onPressure(() => this.onQueuePressure());
   }
 
   start(): void {
@@ -186,6 +187,20 @@ export class AntiStealerRuntime {
       monitorState: this.getState().monitor.state,
       findings: this.history.exportAnonymized(),
     };
+  }
+
+  private lastEarly = 0;
+  private earlyPending = false;
+
+  /** Fila a meio: avalia já, no máximo uma vez por segundo, sem mexer no temporizador normal. */
+  private onQueuePressure() {
+    if (this.earlyPending || this.now() - this.lastEarly < 1000) return;
+    this.earlyPending = true;
+    setImmediate(() => {
+      this.earlyPending = false;
+      this.lastEarly = this.now();
+      try { this.assessNow(); } catch (err) { console.error("[AntiStealer] avaliação antecipada falhou:", err); }
+    });
   }
 
   private schedule() {

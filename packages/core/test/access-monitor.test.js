@@ -143,3 +143,25 @@ test("raízes observadas são só armazenamentos de credenciais", () => {
   assert.ok(roots.includes("/home/demo/.ssh"));
   assert.ok(!roots.includes("/home/demo"));
 });
+
+test("sob pressão, repetições do mesmo processo e ficheiro contam como duplicados, não como perdas", () => {
+  const f = fakeSpawn();
+  const s = new AccessMonitorSupervisor({ spawn: f.spawn, args: [], maxQueue: 4, dedupMs: 0 });
+  s.start();
+  for (let i = 0; i < 2; i++) f.kids[0].emit({ type: "open", at: i, pid: 100 + i, start: 1, exe: "/x", path: SSH });
+  for (let i = 0; i < 50; i++) f.kids[0].emit({ type: "open", at: 10 + i, pid: 100, start: 1, exe: "/x", path: SSH });
+  const c = s.coverage();
+  assert.equal(c.queueDropped, 0);
+  assert.equal(c.duplicates, 50);
+  assert.equal(s.drain().length, 2);
+});
+
+test("aviso de pressão dispara uma vez quando a fila chega a metade", () => {
+  const f = fakeSpawn();
+  const s = new AccessMonitorSupervisor({ spawn: f.spawn, args: [], maxQueue: 4, dedupMs: 0 });
+  let n = 0;
+  s.onPressure(() => n++);
+  s.start();
+  for (let i = 0; i < 4; i++) f.kids[0].emit({ type: "open", at: i, pid: 100 + i, start: 1, exe: "/x", path: SSH });
+  assert.equal(n, 1);
+});
