@@ -64,6 +64,52 @@ def tight_icon(master: Image.Image, size: int, margin: float = ICON_SAFE_MARGIN)
     return out
 
 
+TRAY_STATES = ('active', 'warning', 'critical')
+TRAY_BADGE = {
+    # estado: (cor do emblema, glifo)
+    'active': ((86, 212, 138, 255), 'check'),
+    'warning': ((255, 197, 64, 255), 'exclaim'),
+    'critical': ((255, 95, 95, 255), 'cross'),
+}
+SUPERSAMPLE = 8
+
+
+def tray_with_badge(master: Image.Image, size: int, state: str) -> Image.Image:
+    """Tile recortado com um emblema circular no canto inferior direito.
+
+    O emblema é desenhado com 8x de resolução e reduzido com LANCZOS. Não usa
+    arte de terceiros: só um círculo com contorno escuro e um glifo de traços."""
+    from PIL import ImageDraw
+
+    base = tight_icon(master, size, TRAY_SAFE_MARGIN)
+    big = size * SUPERSAMPLE
+    layer = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    colour, glyph = TRAY_BADGE[state]
+    d = big * 0.5                      # diâmetro do emblema: metade do ícone
+    x1, y1 = big - 1, big - 1
+    x0, y0 = x1 - d, y1 - d
+    ring = big * 0.045                 # contorno escuro que separa do monograma
+    draw.ellipse((x0, y0, x1, y1), fill=(10, 16, 28, 255))
+    draw.ellipse((x0 + ring, y0 + ring, x1 - ring, y1 - ring), fill=colour)
+    ink = (10, 16, 28, 255)
+    w = max(1, round(big * 0.07))
+    cx, cy, r = (x0 + x1) / 2, (y0 + y1) / 2, d / 2
+    if glyph == 'check':
+        draw.line([(cx - r * 0.45, cy + r * 0.02), (cx - r * 0.1, cy + r * 0.38), (cx + r * 0.48, cy - r * 0.32)],
+                  fill=ink, width=w, joint='curve')
+    elif glyph == 'exclaim':
+        draw.line([(cx, cy - r * 0.5), (cx, cy + r * 0.12)], fill=ink, width=w)
+        dot = w * 0.62
+        draw.ellipse((cx - dot, cy + r * 0.38 - dot, cx + dot, cy + r * 0.38 + dot), fill=ink)
+    else:
+        k = r * 0.36
+        draw.line([(cx - k, cy - k), (cx + k, cy + k)], fill=ink, width=w)
+        draw.line([(cx - k, cy + k), (cx + k, cy - k)], fill=ink, width=w)
+    badge = layer.resize((size, size), Image.LANCZOS)
+    return Image.alpha_composite(base, badge)
+
+
 LEGACY = REPO / 'assets' / 'branding' / 'legacy'
 
 
@@ -117,14 +163,17 @@ def main():
     # (assetsPath('tray-icon-active.png')), por isso gera-se um ficheiro de
     # 32 px com esse nome exato — o main.ts faz o resize para os slots
     # 16/20/24/32. Os sufixados -16/-32 mantêm-se como fonte de resize.
+    # O emblema de estado é desenhado aqui, com formas geométricas próprias.
+    # Assim, a origem de todos os ícones de bandeja fica reproduzível a partir
+    # do master e deste script. As cores seguem a paleta de estado do produto.
     for size in TRAY_SIZES:
-        for stem in ('tray-icon-active', 'tray-icon-warning'):
-            out = GEN / f'{stem}-{size}.png'
-            tight_icon(tile, size, TRAY_SAFE_MARGIN).save(out, 'PNG', optimize=True)
+        for state in TRAY_STATES:
+            out = GEN / f'tray-icon-{state}-{size}.png'
+            tray_with_badge(tile, size, state).save(out, 'PNG', optimize=True)
             made.append(out)
-    for stem in ('tray-icon-active', 'tray-icon-warning'):
-        out = GEN / f'{stem}.png'
-        tight_icon(tile, 32, TRAY_SAFE_MARGIN).save(out, 'PNG', optimize=True)
+    for state in TRAY_STATES:
+        out = GEN / f'tray-icon-{state}.png'
+        tray_with_badge(tile, 32, state).save(out, 'PNG', optimize=True)
         made.append(out)
     print('gerados %d ficheiros em %s' % (len(made), GEN))
     for p in made:
@@ -139,9 +188,7 @@ def main():
         'favicon-tile-32.png', 'favicon-tile-48.png', 'apple-touch-icon-180.png'}
     # O shell so usa icones de SO: janela, bandeja e o logo do splash.
     desk_want = {f'icon-{s}.png' for s in (16, 24, 32, 48, 256)} | {'tile-128.png'} | {
-        'tray-icon-active-32.png', 'tray-icon-active-16.png',
-        'tray-icon-warning-32.png', 'tray-icon-warning-16.png',
-        'tray-icon-active.png', 'tray-icon-warning.png'}
+        *(f'tray-icon-{state}{suffix}.png' for state in TRAY_STATES for suffix in ('', '-16', '-32'))}
     for d, want in ((app_dir, app_want), (desk_dir, desk_want)):
         d.mkdir(parents=True, exist_ok=True)
         for stale in list(d.glob('*.png')) + list(d.glob('*.ico')):
