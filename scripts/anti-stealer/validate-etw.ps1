@@ -38,7 +38,7 @@ $lab = Join-Path $env:TEMP ("cybersafe-etw-lab-" + [guid]::NewGuid().ToString("N
 $cred = Join-Path $lab "synthetic-cred"
 New-Item -ItemType Directory -Force $cred | Out-Null
 1..20 | ForEach-Object { Set-Content -Path (Join-Path $cred "key_$_.txt") -Value "SYNTHETIC-NOT-A-SECRET-$_" }
-$fragment = "\" + (Split-Path $lab -Leaf) + "\synthetic-cred\"
+$fragment = "\" + (Split-Path $lab -Leaf) + "\synthetic-cred"  # sem barra final: \" seria lido como aspa escapada
 
 $log = Join-Path $OutDir "events.jsonl"
 $err = Join-Path $OutDir "stderr.txt"
@@ -77,6 +77,7 @@ $report = [ordered]@{
   withExe       = @($opens | Where-Object { $_.exe }).Count
   withStart     = @($opens | Where-Object { $_.start -ge 0 }).Count
   exeNames      = $opens | Where-Object { $_.exe } | ForEach-Object { Split-Path $_.exe -Leaf } | Group-Object | ForEach-Object { "$($_.Name)=$($_.Count)" }
+  seenByMonitor = $stats.seen
   lost          = $stats.lost
   buffersLost   = $stats.buffersLost
   unavailable   = @($lines | Where-Object type -eq "unavailable").reason
