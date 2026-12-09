@@ -11,7 +11,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 - SignPath: consulta enviada pelo mantenedor a 9 de dezembro. Aguarda resposta.
 - Recursos visuais: inventário no PR #22 (merged). O mantenedor confirmou que gerou o logótipo no ChatGPT. Os ícones da bandeja passaram a ser gerados pelo projeto.
-- Nigor Preview 4 (`0.2.6rc1-9`, fonte `2445603`): pacote compilado no laboratório, 124 testes `check()` passaram, SHA-256 `a7989d2d…ded938`. Ficheiros em `.cybersafe-integration/nigor-preview4-release`. Ainda não foi publicado. O canal de atualizações só aceita versões `X.Y.Z`, por isso esta release não tem manifesto assinado (decisão do mantenedor). Ver `docs/nigor-handoff/PREVIEW-4.md`.
+- Nigor Preview 4 (`0.2.6rc1-9`, fonte `2445603`): pacote compilado no laboratório, 124 testes `check()` passaram, SHA-256 `a7989d2d…ded938`. Publicada como pré-release experimental (instalação manual, hashes verificados após o download). O canal de atualizações só aceita versões `X.Y.Z`, por isso esta release não tem manifesto assinado (decisão do mantenedor). Ver `docs/nigor-handoff/PREVIEW-4.md`.
 - Edições e VirusTotal: proposta em `docs/commercial/ARQUITETURA-EDICOES-VIRUSTOTAL.md`. A API pública não pode ser usada em edições pagas. Ainda não há código.
 - Roadmaps de proteção e comercial, infraestrutura e requisitos legais: `docs/commercial/`. O repositório OpenNexus deu 404.
 - Website estático local em `website/`. Não foi publicado.

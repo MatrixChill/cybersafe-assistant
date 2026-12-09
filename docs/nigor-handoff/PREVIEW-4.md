@@ -1,6 +1,6 @@
 # CyberSafe Nigor OS · Preview 4 (0.2.6rc1-9), experimental
 
-Estado: preparada e por publicar. É uma versão experimental, não é estável. A publicação depende de aprovação do mantenedor.
+Estado: publicada a 9 de dezembro de 2026 como pré-release experimental para instalação manual: https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.6-rc.1-preview.4. Hashes verificados depois de descarregar os ficheiros publicados. Não é estável e não tem manifesto de atualização.
 
 - Fonte: `2445603` (main, 9 de dezembro de 2026), versão do produto `0.2.6-rc.1`.
 - Pacote: `cybersafe-assistant-nigor-0.2.6rc1-9-x86_64.pkg.tar.zst` (132 MB).
