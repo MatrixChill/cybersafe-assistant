@@ -3,29 +3,233 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Início · CyberSafe Assistant</title>
-<meta name="description" content="Assistente de segurança local e de código aberto para Windows e Linux.">
-<link rel="icon" href="assets/favicon-tile-32.png">
+<title>CyberSafe Assistant: segurança local e de código aberto</title>
+<meta name="description" content="Assistente de segurança local e de código aberto para Windows e Linux. Quatro motores de análise e explicações claras, em português.">
+<meta name="theme-color" content="#04080b">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CyberSafe Assistant">
+<meta property="og:locale" content="pt_PT">
+<meta property="og:title" content="CyberSafe Assistant">
+<meta property="og:description" content="Assistente de segurança local e de código aberto para Windows e Linux. Quatro motores de análise e explicações claras, em português.">
+<meta property="og:image" content="assets/og-cybersafe.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon-tile-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
 <link rel="stylesheet" href="style.css">
+<link rel="preload" as="image" href="assets/symbol-256.webp" type="image/webp">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CyberSafe Assistant","applicationCategory":"SecurityApplication","operatingSystem":"Windows, Arch Linux","license":"https://opensource.org/licenses/MIT","codeRepository":"https://github.com/MatrixChill/cybersafe-assistant","isAccessibleForFree":true}</script>
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
 <header class="top">
-  <a class="brand" href="index.html"><img src="assets/icon-256.png" alt="" width="32" height="32"> CyberSafe</a>
+  <a class="brand" href="index.html"><img src="assets/symbol-128.webp" alt="" width="30" height="30"> CyberSafe</a>
   <button class="menu" type="button" aria-expanded="false" aria-controls="menu-principal">Menu</button>
-  <nav id="menu-principal" aria-label="Principal"><a href="index.html" aria-current="page">Início</a><a href="funcionalidades.html">Funcionalidades</a><a href="downloads.html">Downloads</a><a href="edicoes.html">Edições</a><a href="documentacao.html">Documentação</a><a href="roadmap.html">Roadmap</a><a href="estado.html">Estado</a><a href="transparencia.html">Transparência</a><a href="apoiar.html">Apoiar</a><a href="suporte.html">Suporte</a><a href="faq.html">FAQ</a></nav>
+  <nav id="menu-principal" aria-label="Principal"><a href="funcionalidades.html">Funcionalidades</a><a href="edicoes.html">Edições</a><a href="documentacao.html">Documentação</a><a href="roadmap.html">Roadmap</a><a href="seguranca.html">Segurança</a><a href="suporte.html">Suporte</a><a class="nav-cta" href="downloads.html">Transferir</a></nav>
 </header>
-<main id="conteudo">
-<section class="hero"><h1>Segurança local, explicada em português</h1>
-<p>O CyberSafe analisa ficheiros, processos e dispositivos USB no próprio computador e explica o que encontrou. O núcleo de proteção é gratuito e de código aberto.</p>
-<p class="cta"><a class="button" href="downloads.html">Ver downloads</a> <a href="estado.html">Estado das versões</a></p></section>
-<section><h2>Áreas</h2><ul class="cards">
-<li><a href="funcionalidades.html">Funcionalidades</a></li><li><a href="edicoes.html">Comparação de edições</a></li>
-<li><a href="educacao.html">Área de educação</a></li><li><a href="empresas.html">Área de empresas</a></li>
-<li><a href="changelog.html">Changelog</a></li><li><a href="transparencia.html">Transparência</a></li></ul></section>
+<main id="conteudo" tabindex="-1">
+<section class="hero" aria-labelledby="hero-titulo">
+  <div class="hero-copy">
+    <h1 id="hero-titulo" style="--i:0">Quatro motores a analisar. Uma explicação clara.</h1>
+    <p class="lede" style="--i:1">O CyberSafe Assistant analisa ficheiros, processos e dispositivos USB no próprio computador. Diz o que encontrou, que motor o encontrou e quão seguro está do resultado.</p>
+    <div class="actions" style="--i:2"><a class="btn btn-primary" href="downloads.html">Transferir</a><a class="btn btn-ghost" href="#motores">Ver como funciona</a></div>
+    <ul class="platforms" style="--i:3" aria-label="Plataformas">
+      <li style="--pc:var(--warn)">Windows (teste)</li><li style="--pc:var(--warn)">Arch Linux (preview)</li><li style="--pc:var(--warn)">NigorOS (preview)</li><li>Linux Lite (planeado)</li>
+    </ul>
+  </div>
+  <div class="hero-stage"><div class="orbital" aria-hidden="true">
+  <div class="glow"></div><canvas data-particles></canvas>
+  <div class="scene">
+    <div class="ring ring-c"></div>
+    <div class="ring ring-a"><div class="spin"><i class="node n1"></i><i class="node n3"></i></div></div>
+    <div class="ring ring-b"><div class="spin"><i class="node n2"></i><i class="node n4"></i></div></div>
+    <div class="core"><img src="assets/symbol-256.webp" alt="" width="256" height="256" decoding="async"></div>
+  </div>
+</div></div>
+</section>
+
+<section class="section split" aria-labelledby="o-que-e" data-reveal>
+  <h2 id="o-que-e">Um assistente de segurança que mostra o raciocínio</h2>
+  <div>
+    <p class="lede">A maior parte dos antivírus dá um veredicto e esconde o resto. O CyberSafe mostra os motores que analisaram o ficheiro, o que cada um encontrou e o que ficou por verificar.</p>
+    <p>Quando uma análise não termina, o resultado aparece como inconclusivo, nunca como seguro. Os ficheiros não saem do computador. O código é aberto e o núcleo de proteção é gratuito.</p>
+    <p class="muted">É um projeto independente em desenvolvimento. As versões atuais são de teste e não substituem um antivírus certificado.</p>
+  </div>
+</section>
+
+<section class="section" id="motores" aria-labelledby="motores-titulo">
+  <h2 id="motores-titulo">Quatro motores, cada um com a sua função</h2>
+  <p class="section-intro lede">Nenhum motor apanha tudo. Por isso o CyberSafe junta quatro e indica quando vários concordam no mesmo ficheiro.</p>
+  <div class="engine-map">
+    <div class="mini" data-engine-map data-active="clamav"><div class="orbital" aria-hidden="true">
+  <div class="glow"></div>
+  <div class="scene">
+    <div class="ring ring-c"></div>
+    <div class="ring ring-a"><div class="spin"><i class="node n1"></i><i class="node n3"></i></div></div>
+    <div class="ring ring-b"><div class="spin"><i class="node n2"></i><i class="node n4"></i></div></div>
+    <div class="core"><img src="assets/symbol-256.webp" alt="" width="256" height="256" decoding="async"></div>
+  </div>
+</div></div>
+    <div><div class="tabs" role="tablist" aria-label="Motores de análise"><button type="button" role="tab" id="tab-clamav" aria-controls="panel-clamav" aria-selected="true" tabindex="0" data-engine="clamav" style="--nc:var(--ring-a)">ClamAV</button><button type="button" role="tab" id="tab-yara" aria-controls="panel-yara" aria-selected="false" tabindex="-1" data-engine="yara" style="--nc:var(--ok)">YARA</button><button type="button" role="tab" id="tab-hashdb" aria-controls="panel-hashdb" aria-selected="false" tabindex="-1" data-engine="hashdb" style="--nc:var(--ring-b)">HashDB</button><button type="button" role="tab" id="tab-nativo" aria-controls="panel-nativo" aria-selected="false" tabindex="-1" data-engine="nativo" style="--nc:#91dce9">Motor nativo</button></div>
+<div class="tab-panel" role="tabpanel" id="panel-clamav" aria-labelledby="tab-clamav" tabindex="0">
+<h3>ClamAV: assinaturas de malware conhecido.</h3><p>Motor antivírus de código aberto. Compara cada ficheiro com uma base de assinaturas que é atualizada com frequência.</p><dl><dt>Bom a apanhar</dt><dd>Ameaças já catalogadas.</dd><dt>Limitação</dt><dd>Malware novo, ainda sem assinatura.</dd></dl></div>
+<div class="tab-panel" role="tabpanel" id="panel-yara" aria-labelledby="tab-yara" hidden tabindex="0">
+<h3>YARA: regras que descrevem famílias e técnicas.</h3><p>Procura padrões de texto e de bytes descritos em regras. Uma regra pode apanhar variantes de uma família, mesmo que o ficheiro seja diferente.</p><dl><dt>Bom a apanhar</dt><dd>Variantes e técnicas conhecidas.</dd><dt>Limitação</dt><dd>Só deteta aquilo que as regras descrevem.</dd></dl></div>
+<div class="tab-panel" role="tabpanel" id="panel-hashdb" aria-labelledby="tab-hashdb" hidden tabindex="0">
+<h3>HashDB: base local de hashes.</h3><p>Calcula o SHA-256 do ficheiro e compara-o com uma base local. É rápido e não envia nada para a internet.</p><dl><dt>Bom a apanhar</dt><dd>Ficheiros idênticos a amostras conhecidas.</dd><dt>Limitação</dt><dd>Basta mudar um byte para o hash deixar de coincidir.</dd></dl></div>
+<div class="tab-panel" role="tabpanel" id="panel-nativo" aria-labelledby="tab-nativo" hidden tabindex="0">
+<h3>Motor nativo: análise estrutural em c++.</h3><p>Lê a estrutura de executáveis, scripts e arquivos sem os executar: secções, entropia, importações, dados anexados no fim do ficheiro.</p><dl><dt>Bom a apanhar</dt><dd>Sinais suspeitos em ficheiros desconhecidos.</dd><dt>Limitação</dt><dd>São sinais, não provas. Pesam pouco sozinhos.</dd></dl></div></div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="app-titulo">
+  <h2 id="app-titulo">A aplicação, como está hoje</h2>
+  <p class="section-intro">Capturas da versão 0.2 em Windows. A interface muda entre versões.</p>
+  <div class="gallery" data-reveal>
+    <figure class="shot"><picture><source media="(max-width: 700px)" srcset="assets/shots/diagnostico-640.webp"><img src="assets/shots/diagnostico-1280.webp" alt="Gestor de Tarefas do CyberSafe com o diagnóstico de memória aberto: processo com maior consumo, recomendações e limites da medição." width="1280" height="770" loading="lazy" decoding="async"></picture><figcaption>Gestor de Tarefas: o diagnóstico explica a medição e os seus limites.</figcaption></figure>
+    <figure class="shot"><picture><source media="(max-width: 700px)" srcset="assets/shots/simulador-640.webp"><img src="assets/shots/simulador-1280.webp" alt="Simulador de Phishing do CyberSafe: desafio com seis ligações para classificar como seguras ou perigosas." width="1280" height="770" loading="lazy" decoding="async"></picture><figcaption>Simulador de Phishing: treino com ligações de exemplo.</figcaption></figure>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="func-titulo">
+  <h2 id="func-titulo">O que já faz</h2>
+  <div class="bento" data-reveal>
+    <article class="tile w8"><span class="spot"></span><svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V8h5M27 8h5v5M32 27v5h-5M13 32H8v-5"/><path d="M12 20h16"/></svg><h3>Análise de ficheiros <span class="status s-exp">Experimental</span></h3><p>Analisa um ficheiro, uma pasta ou o computador inteiro com os quatro motores. Cada resultado indica quais motores correram e quais falharam.</p></article>
+    <article class="tile"><span class="spot"></span><svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 8 11v8c0 8 5.5 13 12 15 6.5-2 12-7 12-15v-8Z"/><path d="m15 20 3.5 3.5L26 16"/></svg><h3>Tempo real <span class="status s-exp">Experimental</span></h3><p>Vigia as pastas onde os ficheiros novos costumam chegar.</p></article>
+    <article class="tile"><span class="spot"></span><svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="12" width="24" height="20" rx="3"/><path d="M14 12V9a6 6 0 0 1 12 0v3"/><path d="M20 20v5"/></svg><h3>Quarentena <span class="status s-exp">Experimental</span></h3><p>Isola ficheiros suspeitos e permite restaurá-los.</p></article>
+    <article class="tile"><span class="spot"></span><svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6h12v10H14z"/><path d="M12 16h16v12a8 8 0 0 1-16 0Z"/><path d="M18 10h0M22 10h0"/></svg><h3>Controlo de USB <span class="status s-exp">Experimental</span></h3><p>Analisa dispositivos removíveis quando são ligados.</p></article>
+    <article class="tile"><span class="spot"></span><svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="20" r="4"/><circle cx="28" cy="12" r="4"/><circle cx="28" cy="28" r="4"/><path d="m15.5 18 9-4.5M15.5 22l9 4.5"/></svg><h3>Correlação <span class="status s-dev">Em desenvolvimento</span></h3><p>Junta sinais de vários motores sobre o mesmo ficheiro ou processo.</p></article>
+    <article class="tile w6"><span class="spot"></span><svg class="glyph" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10h24v16H18l-6 5v-5H8Z"/><path d="M14 16h12M14 20h8"/></svg><h3>MATRIX <span class="status s-exp">Experimental</span></h3><p>Assistente que explica resultados, processos e medições em linguagem simples. Só usa serviços externos se o utilizador o configurar.</p></article>
+    <article class="tile w6"><span class="spot"></span><h3>Gestor de Tarefas e diagnóstico <span class="status s-exp">Experimental</span></h3><p>Mostra processos, consumo de memória e CPU, e explica o que cada medição prova e o que não prova.</p></article>
+  </div>
+  <p><a href="funcionalidades.html">Ver todas as funcionalidades e o seu estado</a></p>
+</section>
+
+<section class="section split flip" aria-labelledby="demo-titulo">
+  <div class="demo" data-scan-demo>
+    <span class="demo-label">Demonstração com dados fictícios</span>
+    <h3>Como uma análise passa pelos motores</h3>
+    <p class="muted">Nenhum ficheiro do seu computador é lido. O ficheiro <code>fatura.pdf.exe</code> é inventado.</p>
+    <button type="button" class="btn btn-primary" data-run>Analisar o ficheiro de exemplo</button>
+    <ol class="pipeline">
+      <li data-step="0"><strong>HashDB</strong><span>Compara o SHA-256</span><span class="res">à espera</span></li>
+      <li data-step="1"><strong>ClamAV</strong><span>Procura assinaturas</span><span class="res">à espera</span></li>
+      <li data-step="2"><strong>YARA</strong><span>Aplica as regras</span><span class="res">à espera</span></li>
+      <li data-step="3"><strong>Motor nativo</strong><span>Lê a estrutura</span><span class="res">à espera</span></li>
+    </ol>
+    <p class="verdict" role="status" aria-live="polite"></p>
+  </div>
+  <div>
+    <h2 id="demo-titulo">Um resultado que se pode ler</h2>
+    <p>Cada motor devolve o que viu. A correlação junta esses sinais e explica a decisão: quais motores concordam, o que pesou mais e o que não foi possível verificar.</p>
+    <p class="muted">A demonstração corre só neste browser, com valores escritos à mão.</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="avancada-titulo">
+  <h2 id="avancada-titulo">Proteção avançada, passo a passo</h2>
+  <p class="section-intro">Estes módulos estão a ser construídos por esta ordem. O estado de cada um corresponde ao código publicado no repositório.</p>
+  <ul class="rows">
+    <li><strong>Archive Inspector</strong><span>Lê o conteúdo de ZIP sem extrair: executáveis escondidos, extensões duplas, caminhos com <code>..</code>, arquivos dentro de arquivos.</span><span class="status s-dev">Em desenvolvimento</span></li>
+    <li><strong>Script Analyzer</strong><span>Análise estática de PowerShell, JavaScript, VBScript, batch e shell. Descodifica comandos codificados antes de os avaliar.</span><span class="status s-dev">Em desenvolvimento</span></li>
+    <li><strong>Developer Shield</strong><span>Verifica os scripts de instalação de pacotes npm antes de correrem.</span><span class="status s-dev">Em desenvolvimento</span></li>
+    <li><strong>Anti-Stealer</strong><span>Deteta acessos a palavras-passe guardadas, cookies e carteiras.</span><span class="status s-plan">Planeado</span></li>
+    <li><strong>Network Shield</strong><span>Observa ligações de rede de forma passiva, sem intercetar tráfego.</span><span class="status s-plan">Planeado</span></li>
+    <li><strong>Proteção antes da execução</strong><span>Analisar um programa antes de ele arrancar.</span><span class="status s-plan">Planeado</span></li>
+  </ul>
+  <p><a href="roadmap.html">Ver o roadmap completo</a></p>
+</section>
+
+<section class="section split" aria-labelledby="desempenho-titulo">
+  <div>
+    <h2 id="desempenho-titulo">Ajusta-se ao computador</h2>
+    <p>A aplicação tem perfis de recursos. O perfil Automático escolhe o Ultra Lite em computadores com 4 GB de RAM ou menos, e passa para o Económico quando a memória livre ou o CPU estão no limite.</p>
+    <p>O modo de jogo liga-se sozinho quando há uma aplicação em ecrã inteiro e reduz o trabalho em segundo plano. Também pode ser ligado à mão por 1, 2 ou 4 horas.</p>
+    <p class="muted">Os perfis mudam a frequência da telemetria do ecrã. A proteção e a fila de análise continuam independentes.</p>
+  </div>
+  <div class="demo" data-profile-demo>
+    <span class="demo-label">Valores da aplicação, não medições deste computador</span>
+    <div class="seg" role="group" aria-label="Perfil de recursos">
+      <button type="button" aria-pressed="true" data-profile="balanced">Equilibrado</button>
+      <button type="button" aria-pressed="false" data-profile="economical">Económico</button>
+      <button type="button" aria-pressed="false" data-profile="ultra">Ultra Lite</button>
+    </div>
+    <div class="meter"><span>Leitura de hardware</span><span class="bar"><i data-bar="interval"></i></span><output data-out="interval">a cada 2 s</output></div>
+    <div class="meter"><span>Atualizações do ecrã</span><span class="bar"><i data-bar="calls"></i></span><output data-out="calls">30 por minuto</output></div>
+  </div>
+</section>
+
+<section class="section split flip" aria-labelledby="priv-titulo">
+  <ul class="rows">
+    <li><strong>Análise local</strong><span>Os ficheiros não saem do computador.</span></li>
+    <li><strong>Código aberto</strong><span>Licença MIT, com os avisos de terceiros em cada pacote.</span></li>
+    <li><strong>Serviços externos</strong><span>Desligados por omissão. A consulta de reputação envia só o hash.</span></li>
+    <li><strong>Atualizações</strong><span>No Linux, só versões estáveis assinadas são instaladas automaticamente.</span></li>
+    <li><strong>Limitações</strong><span>O instalador Windows ainda não está assinado.</span></li>
+  </ul>
+  <div>
+    <h2 id="priv-titulo">O que acontece aos seus dados</h2>
+    <p>Por omissão, nada sai do computador. Cada ligação externa é opcional, explicada antes de ser ativada e pode ser desligada.</p>
+    <p><a href="transparencia.html">Transparência</a> · <a href="privacidade.html">Privacidade</a> · <a href="seguranca.html">Segurança</a></p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="plat-titulo">
+  <h2 id="plat-titulo">Plataformas</h2>
+  <div class="platform-grid">
+<article class="platform"><h3>Windows</h3><span class="status s-exp">Experimental</span><p class="ver">Candidatos de teste</p><p>Windows de 64 bits. O instalador ainda não tem assinatura de código, por isso o Windows mostra um aviso. A versão estável está em espera até haver assinatura.</p></article>
+<article class="platform"><h3>Arch Linux</h3><span class="status s-exp">Experimental</span><p class="ver">Preview 4 · 0.2.6rc1-9</p><p>Pacote para instalação manual com <code>pacman -U</code>. As atualizações automáticas só aceitam versões estáveis assinadas, por isso esta preview não se atualiza sozinha.</p></article>
+<article class="platform"><h3>NigorOS</h3><span class="status s-exp">Experimental</span><p class="ver">Preview 4 · 0.2.6rc1-9</p><p>Usa o mesmo pacote do Arch Linux, testado no ambiente Nigor. Instalação manual.</p></article>
+<article class="platform"><h3>Linux Lite</h3><span class="status s-plan">Planeado</span><p class="ver">Sem pacote</p><p>Pensado para computadores com poucos recursos. Ainda não existe pacote nem data prevista.</p></article>
+</div>
+  <p style="margin-top:var(--s-5)"><a href="downloads.html">Instruções de instalação e verificação</a></p>
+</section>
+
+<section class="section split" aria-labelledby="ed-titulo">
+  <div><h2 id="ed-titulo">Gratuito no essencial</h2><p>O núcleo de proteção é gratuito e vai continuar assim. As edições e serviços pagos estão em estudo. Não há nada à venda.</p><p><a href="edicoes.html">Comparar edições</a></p></div>
+  <ul class="rows">
+    <li><strong>Community</strong><span>Todos os motores e a proteção em tempo real.</span><span class="status s-exp">Experimental</span></li>
+    <li><strong>Supporter</strong><span>Apoio voluntário ao projeto.</span><span class="status s-plan">Planeado</span></li>
+    <li><strong>Professional</strong><span>Suporte e funcionalidades para uso profissional.</span><span class="status s-plan">Planeado</span></li>
+    <li><strong>Business</strong><span>Gestão de vários computadores.</span><span class="status s-plan">Planeado</span></li>
+    <li><strong>Education</strong><span>Materiais e licenças para escolas.</span><span class="status s-plan">Planeado</span></li>
+  </ul>
+</section>
+
+<section class="section" aria-labelledby="com-titulo">
+  <h2 id="com-titulo">Construído em público</h2>
+  <p class="section-intro">O código, as decisões e os problemas conhecidos estão no GitHub. Relatórios de erros, testes e traduções ajudam diretamente.</p>
+  <div class="actions"><a class="btn btn-ghost" href="https://github.com/MatrixChill/cybersafe-assistant">Repositório no GitHub</a><a class="btn btn-ghost" href="https://github.com/MatrixChill/cybersafe-assistant/issues">Reportar um problema</a><a class="btn btn-ghost" href="apoiar.html">Apoiar o projeto</a></div>
+</section>
+<section class="finale" aria-labelledby="fim-titulo"><div class="orbit-wrap"><div class="orbital" aria-hidden="true">
+  <div class="glow"></div>
+  <div class="scene">
+    <div class="ring ring-c"></div>
+    <div class="ring ring-a"><div class="spin"><i class="node n1"></i><i class="node n3"></i></div></div>
+    <div class="ring ring-b"><div class="spin"><i class="node n2"></i><i class="node n4"></i></div></div>
+    <div class="core"><img src="assets/symbol-256.webp" alt="" width="256" height="256" decoding="async"></div>
+  </div>
+</div></div>
+<h2 id="fim-titulo">Experimente no seu computador</h2><p class="lede">As versões atuais são de teste. Leia as notas da versão antes de instalar.</p>
+<div class="actions"><a class="btn btn-primary" href="downloads.html">Transferir o CyberSafe</a><a class="btn btn-ghost" href="estado.html">Ver o estado das versões</a></div></section>
 </main>
 <footer>
-  <p>CyberSafe Assistant · Licença MIT · Projeto independente · <a href="changelog.html">Changelog</a> · <a href="educacao.html">Educação</a> · <a href="empresas.html">Empresas</a> · <a href="privacidade.html">Privacidade</a> · <a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></p>
+  <div class="foot">
+    <div class="about"><a class="brand" href="index.html"><img src="assets/symbol-128.webp" alt="" width="30" height="30" loading="lazy"> CyberSafe Assistant</a>
+      <p>Projeto independente e de código aberto, com licença MIT. Não substitui um antivírus certificado.</p></div>
+    <div><h2>Produto</h2><ul><li><a href="funcionalidades.html">Funcionalidades</a></li><li><a href="downloads.html">Downloads</a></li><li><a href="edicoes.html">Edições</a></li><li><a href="estado.html">Estado das versões</a></li><li><a href="changelog.html">Changelog</a></li><li><a href="roadmap.html">Roadmap</a></li></ul></div><div><h2>Confiança</h2><ul><li><a href="seguranca.html">Segurança</a></li><li><a href="transparencia.html">Transparência</a></li><li><a href="privacidade.html">Privacidade</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant/blob/main/SECURITY.md">Reportar vulnerabilidade</a></li></ul></div><div><h2>Comunidade</h2><ul><li><a href="documentacao.html">Documentação</a></li><li><a href="faq.html">Perguntas frequentes</a></li><li><a href="suporte.html">Suporte</a></li><li><a href="apoiar.html">Apoiar o projeto</a></li><li><a href="educacao.html">Educação</a></li><li><a href="empresas.html">Empresas</a></li><li><a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></li></ul></div>
+    <div class="fine">
+      <p>Este site não usa cookies nem ferramentas de análise.</p>
+      <div class="fx-picker" hidden><span id="fx-label">Efeitos visuais</span>
+        <div class="seg" role="group" aria-labelledby="fx-label">
+          <button type="button" data-fx="cinematic" aria-pressed="false">Completos</button>
+          <button type="button" data-fx="balanced" aria-pressed="false">Equilibrados</button>
+          <button type="button" data-fx="lite" aria-pressed="false">Leves</button>
+        </div>
+        <button type="button" class="btn btn-ghost btn-small" data-motion-toggle aria-pressed="false">Parar animações</button>
+      </div>
+    </div>
+  </div>
 </footer>
 <script src="site.js" defer></script>
 </body>
