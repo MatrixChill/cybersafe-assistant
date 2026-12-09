@@ -1,0 +1,54 @@
+# Anti-Stealer: fontes de eventos do sistema
+
+Avaliação feita a 9 de dezembro de 2026. Separa o que foi testado do que é só leitura de documentação.
+
+## Windows: ETW
+
+Componente: `packages/native-engine/src/access_monitor_windows.cpp` (`cybersafe-access-monitor.exe`).
+
+- Fornecedor `Microsoft-Windows-Kernel-File`, palavra-chave `CREATE` (0x80), evento 12. Recebe o nome do ficheiro e o PID. Não lê conteúdo.
+- Filtra no próprio processo por fragmentos de caminho (por exemplo `\.ssh\`, `\Login Data`), para o serviço só receber o que interessa.
+- Limite de memória da sessão: 32 buffers de 64 KB (cerca de 2 MB). Os eventos perdidos (`EventsLost`, `RealTimeBuffersLost`) saem numa linha `stats` a cada 5 s. O serviço deve passá-los a `assessStealerActivity(..., { lostEvents })`, que marca a cobertura como parcial.
+
+Testado:
+- Compila com MSVC 18 (`/W4 /MT`), sem avisos.
+- Sem privilégios de administrador, `StartTrace` funciona, mas `EnableTraceEx2` devolve 5 (acesso negado). O monitor termina com `{"type":"unavailable","reason":"access-denied"}` e o serviço deve mostrar a cobertura como indisponível, sem fingir que está ativa.
+
+Por testar:
+- A captura real de eventos. Exige uma sessão elevada ou o serviço a correr como LocalSystem, o que não está disponível nesta máquina sem pedir elevação.
+
+Limites conhecidos:
+- O ETW é observação depois de o sistema decidir o acesso. Não bloqueia nada e não é proteção antes da execução.
+- Não distingue leitura de escrita no evento Create. A leitura efetiva precisaria do evento Read (muito mais volume).
+- Um processo com privilégios de kernel ou que pare a sessão ETW consegue cegar o monitor. A paragem inesperada da sessão tem de aparecer como perda de cobertura.
+- O nome do executável vem de `QueryFullProcessImageNameW`. Se o processo já terminou, fica vazio.
+
+## Linux: fanotify
+
+Componente: `packages/native-engine/src/access_monitor_linux.cpp`.
+
+- `fanotify_init(FAN_CLASS_NOTIF)`: só notificação, sem eventos de permissão. Marca apenas os diretórios passados como argumento (`FAN_OPEN | FAN_EVENT_ON_CHILD`), não o sistema de ficheiros inteiro.
+- O descritor de cada evento serve só para obter o caminho por `/proc/self/fd` e é fechado logo a seguir. Não lê conteúdo.
+- `FAN_Q_OVERFLOW` conta como evento perdido e sai na linha `stats`.
+
+Testado no laboratório Arch (WSL, `CyberSafeArchLab`) com um `~/.ssh` falso e uma chave sintética:
+- `cat`, `cp` e `head` sobre os ficheiros sintéticos geraram 3 eventos com PID e caminho certos, e 0 perdidos.
+- Sem `CAP_SYS_ADMIN` (utilizador `nobody`) termina com `{"type":"unavailable","reason":"missing-cap-sys-admin"}`.
+
+Limites conhecidos:
+- Exige `CAP_SYS_ADMIN`. Num utilizador normal só sobra o inotify, que não dá o PID e por isso não serve para atribuir acessos a processos.
+- Para processos muito curtos, `/proc/<pid>/exe` pode já ter desaparecido (no teste, `cat` e `head` ficaram com `exe` vazio). O serviço deve tratar o executável vazio como identidade desconhecida e nunca como inofensivo.
+- `FAN_EVENT_ON_CHILD` não desce a subdiretórios. Os perfis de browser têm de ser marcados diretório a diretório.
+- Alternativas avaliadas no papel: o eBPF (LSM ou kprobes) dá mais contexto, mas exige kernel recente, BTF e privilégios; o auditd é invasivo e global; o inotify não tem PID.
+
+## Rede e processos
+
+- Ligações por processo: já existem por amostragem de 10 em 10 s (`snapshotConnections`). Isto apanha ligações longas, mas pode perder envios curtos. Fica registado como limite.
+- Arranque de processos: `EtwConsumer` em `packages/native-windows` é ainda um esqueleto sem sessão ETW real.
+
+## Regras aplicadas na avaliação
+
+- Assinatura digital válida não reduz a pontuação.
+- Sem exceções absolutas: o dono habitual de um armazenamento não pontua por o usar, mas pontua se o copiar para fora ou o enviar.
+- Estados distintos: `observed` (eventos), `inferred` (comportamento interpretado) e `confirmed` (outro motor com evidência forte sobre o mesmo executável).
+- Só fixtures sintéticas. Nenhum ficheiro real de credenciais foi lido.
