@@ -33,3 +33,4 @@ export * from "./correlation.js";
 export * from "./script-analyzer.js";
 export * from "./archive-inspector.js";
 export * from "./developer-shield.js";
+export * from "./anti-stealer.js";
