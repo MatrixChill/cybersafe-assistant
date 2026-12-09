@@ -1,4 +1,5 @@
 import { analyzeScript, scriptLanguageForExtension } from "./script-analyzer.js";
+import { inspectArchiveEntries } from "./archive-inspector.js";
 import fs from "node:fs/promises";
 import { statSync } from "node:fs";
 import path from "node:path";
@@ -32,7 +33,6 @@ const MAGIC_NUMBERS: Record<string, string> = {
 
 const RAR4_SIGNATURE = Buffer.from("526172211a0700", "hex");
 const RAR5_SIGNATURE = Buffer.from("526172211a070100", "hex");
-const ZIP_ENTRY_ENCRYPTED_FLAG = 1;
 
 const EXECUTABLE_EXTENSIONS = new Set([
   ".exe", ".bat", ".cmd", ".msi", ".scr", ".ps1", ".js", ".vbs", ".com",
@@ -227,10 +227,16 @@ export class MalwareAnalyzer {
     if (magic === "ZIP" || extension === ".zip") {
       try {
         const entries = new AdmZip(artifactPath).getEntries();
-        if (entries.some((entry) => !entry.isDirectory && EXECUTABLE_EXTENSIONS.has(path.extname(entry.entryName).toLowerCase()))) {
-          rules.add("archive_with_exe");
-        }
-        if (entries.some((entry) => !entry.isDirectory && (entry.header.flags & ZIP_ENTRY_ENCRYPTED_FLAG) !== 0)) {
+        const findings = new Set(inspectArchiveEntries(entries.map((entry) => ({
+          name: entry.entryName,
+          isDirectory: entry.isDirectory,
+          size: entry.header.size,
+          compressedSize: entry.header.compressedSize,
+          flags: entry.header.flags,
+        }))).map((finding) => finding.id));
+        if (findings.has("executable-entry")) rules.add("archive_with_exe");
+        if (findings.has("double-extension-entry")) rules.add("double_extension");
+        if (findings.has("encrypted-entry")) {
           zipCoverageGap = {
             id: "archive-entry-encrypted",
             label: "O arquivo ZIP contém ficheiros cifrados que não puderam ser inspecionados.",
