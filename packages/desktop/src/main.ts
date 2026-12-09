@@ -2031,6 +2031,7 @@ function registerIpc(
   serviceRequest("service:get-pcstate", () => client.request("pcstate.get", undefined));
   serviceRequest("service:get-antistealer", () => client.request("antistealer.getState", undefined));
   serviceRequest("service:export-antistealer", () => client.request("antistealer.export", undefined));
+  serviceRequest("service:get-networkshield", () => client.request("networkshield.getState", undefined));
   serviceRequest("service:restore-quarantine", (_event, id: string, trustAfterRestore = false) =>
     client.request("quarantine.restore", { id, trustAfterRestore }));
   serviceRequest("service:delete-quarantine", (_event, id: string) => client.request("quarantine.delete", { id }));

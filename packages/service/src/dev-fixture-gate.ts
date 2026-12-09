@@ -84,6 +84,7 @@ const LEITURAS = new Set<string>([
   "pcstate.get",
   "antistealer.getState",
   "antistealer.export",
+  "networkshield.getState",
   "hardware.snapshot",
   "windows.healthSnapshot",
   "usb.getState",

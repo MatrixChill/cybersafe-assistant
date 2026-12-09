@@ -331,8 +331,8 @@ describe("bootstrap: validação antes dos efeitos", () => {
 
 describe("allowlist cerrada", () => {
   it("as permitidas são um subconjunto do dispatch real, sem nomes inventados", () => {
-    // 47: + antistealer.getState e antistealer.export (leituras, 9 de dezembro).
-    assert.equal(METODOS_DO_SERVICO.size, 47, "o vocabulário do dispatch mudou");
+    // 47: + antistealer.getState e antistealer.export (leituras, 9 de dezembro). 48: + networkshield.getState (leitura).
+    assert.equal(METODOS_DO_SERVICO.size, 48, "o vocabulário do dispatch mudou");
     assert.equal(new Set(METODOS_DO_SERVICO).size, METODOS_DO_SERVICO.size);
     for (const m of LEITURAS_PERMITIDAS) assert.ok(METODOS_DO_SERVICO.has(m), `permitida fora do dispatch: ${m}`);
   });

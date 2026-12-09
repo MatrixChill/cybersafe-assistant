@@ -1175,6 +1175,7 @@ export interface ServiceCommandMap {
   "pcstate.get": undefined;
   "antistealer.getState": undefined;
   "antistealer.export": undefined;
+  "networkshield.getState": undefined;
   "exclusions.get": undefined;
   "exclusions.update": { rules: ExclusionRule[] };
   "scan.start": { type: ScanType; targetPath?: string; scheduled?: true };
@@ -1297,6 +1298,7 @@ export interface ServiceResponseMap {
   "pcstate.get": PcState;
   "antistealer.getState": AntiStealerState;
   "antistealer.export": AntiStealerExport;
+  "networkshield.getState": NetworkShieldState;
   "exclusions.get": ExclusionConfig;
   "exclusions.update": { success: boolean; error?: string };
   "resources.setLevel": { level: ResourceLevel; gameMode: boolean; scheduledBatch: number };
@@ -2988,6 +2990,26 @@ export interface AntiStealerFindingView {
   coverage: "complete" | "partial";
   reasons: string[];
 }
+/** Network Shield passivo: estado da rede lido sem alterar nada. */
+export interface NetworkShieldEvent {
+  at: number;
+  kind: "firewall-profile-off" | "firewall-profile-on" | "dns-changed" | "proxy-enabled" | "proxy-changed" | "proxy-disabled" | "flagged-process-connection";
+  severity: "info" | "watch" | "warning";
+  summary: string;
+  processIdentity?: string;
+}
+
+export interface NetworkShieldState {
+  coverage: { state: "complete" | "partial" | "unavailable"; missing: ("firewall" | "dns" | "proxy" | "connections" | "connections-per-process")[] };
+  lastCollectedAt: number | null;
+  firewall: { state: "ok" | "unavailable"; profiles: { name: string; enabled: boolean }[] };
+  dns: { state: "ok" | "unavailable"; servers: string[] };
+  proxy: { state: "ok" | "unavailable"; enabled: boolean; server?: string; autoConfigUrl?: string };
+  connections: { state: "ok" | "unavailable"; perProcess: boolean; count: number };
+  events: NetworkShieldEvent[];
+  cost: { collections: number; lastCollectMs: number; maxCollectMs: number };
+}
+
 export interface AntiStealerState {
   platform: string;
   monitor: {

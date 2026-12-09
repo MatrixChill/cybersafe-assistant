@@ -327,6 +327,7 @@ export const CANAIS_PERMITIDOS: ReadonlySet<string> = new Set([
   "service:get-pcstate",
   "service:get-antistealer",
   "service:export-antistealer",
+  "service:get-networkshield",
   "service:get-scan-history",
   "service:get-active-scan",
   "service:get-last-scan",
