@@ -75,3 +75,19 @@ test("histórico limitado em número e idade, sem repetir o mesmo evento na mesm
   h.load([{ at: 1, kind: "x", summary: "ok" }, { bad: true }, null]);
   assert.equal(h.list().length, 1);
 });
+
+import { parseWinHttpSettings, cleanDnsServers, parseResolvConf } from "../dist/network-shield.js";
+
+test("WinHttpSettings: acesso direto, proxy definido e formato inválido", () => {
+  assert.deepEqual(parseWinHttpSettings([24,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0]), { enabled: false });
+  assert.deepEqual(parseWinHttpSettings(null), { enabled: false });
+  const host = [..."10.0.0.5:3128"].map((c) => c.charCodeAt(0));
+  assert.deepEqual(parseWinHttpSettings([24,0,0,0,0,0,0,0,3,0,0,0,host.length,0,0,0,...host,0,0,0,0]), { enabled: true, server: "10.0.0.5:3128" });
+  assert.equal(parseWinHttpSettings([24,0,0,0]), null);
+  assert.equal(parseWinHttpSettings([24,0,0,0,0,0,0,0,3,0,0,0,200,0,0,0,65]), null);
+});
+
+test("DNS: ignora marcadores do Windows e repetições; resolv.conf", () => {
+  assert.deepEqual(cleanDnsServers(["fec0:0:0:ffff::1", "fec0:0:0:ffff::2", "192.168.1.1", "192.168.1.1", 5]), ["192.168.1.1"]);
+  assert.deepEqual(parseResolvConf("# x\nnameserver 10.255.255.254\nsearch lan\nnameserver 1.1.1.1\n"), ["1.1.1.1", "10.255.255.254"]);
+});

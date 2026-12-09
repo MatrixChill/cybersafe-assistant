@@ -150,3 +150,37 @@ export class NetworkEventHistory {
     ).slice(-this.max);
   }
 }
+
+/**
+ * Proxy WinHTTP da máquina, a partir do valor binário `WinHttpSettings`:
+ * [tamanho][contador][flags][len][proxy][len][bypass]. Flag 2 = proxy definido.
+ * Valor ausente ou vazio = acesso direto. Formato inesperado = null (indisponível).
+ */
+export function parseWinHttpSettings(bytes: readonly number[] | null | undefined): { enabled: boolean; server?: string } | null {
+  if (!bytes || bytes.length === 0) return { enabled: false };
+  if (bytes.length < 16 || bytes.some((b) => !Number.isInteger(b) || b < 0 || b > 255)) return null;
+  const u32 = (o: number) => (bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16) | (bytes[o + 3] << 24)) >>> 0;
+  const flags = u32(8);
+  const len = u32(12);
+  if (16 + len > bytes.length || len > 2048) return null;
+  const server = String.fromCharCode(...bytes.slice(16, 16 + len)).trim();
+  if ((flags & 2) === 0 || !server) return { enabled: false };
+  return { enabled: true, server };
+}
+
+/** Endereços que o Windows põe em adaptadores sem DNS (fec0:0:0:ffff::1-3). Não são configuração do utilizador. */
+const PLACEHOLDER_DNS = /^fec0:(0:0:)?ffff::[123](%\d+)?$/i;
+
+export function cleanDnsServers(xs: readonly unknown[]): string[] {
+  return norm(xs.filter((x): x is string => typeof x === "string" && x.length <= 64 && !PLACEHOLDER_DNS.test(x.trim())));
+}
+
+/** `nameserver` de /etc/resolv.conf (Linux). Só leitura do ficheiro; não se resolve nada. */
+export function parseResolvConf(text: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split(/\r?\n/).slice(0, 200)) {
+    const m = /^\s*nameserver\s+(\S+)/.exec(line);
+    if (m) out.push(m[1]);
+  }
+  return cleanDnsServers(out);
+}
