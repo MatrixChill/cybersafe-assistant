@@ -31,7 +31,7 @@ function layout(page) {
 ${page.body.trim()}
 </main>
 <footer>
-  <p>CyberSafe Assistant · Licença MIT · Projeto independente · <a href="privacidade.html">Privacidade</a> · <a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></p>
+  <p>CyberSafe Assistant · Licença MIT · Projeto independente · <a href="changelog.html">Changelog</a> · <a href="educacao.html">Educação</a> · <a href="empresas.html">Empresas</a> · <a href="privacidade.html">Privacidade</a> · <a href="https://github.com/MatrixChill/cybersafe-assistant">GitHub</a></p>
 </footer>
 <script src="site.js" defer></script>
 </body>

@@ -86,4 +86,12 @@ export const PAGES = [
 <h1>Área de empresas</h1><p>Planeado: gestão de dispositivos e organizações, relatórios e suporte profissional. Ainda não há serviço comercial ativo.</p>`),
   page('educacao.html', 'Educação', 'Área para escolas e formação.', `
 <h1>Área de educação</h1><p>Planeado: materiais de sensibilização em português e uso em sala de aula. O projeto nasceu num contexto escolar (PAP).</p>`),
+  page('privacidade.html', 'Privacidade', 'Rascunho da política de privacidade.', `
+<h1>Política de privacidade</h1>
+<p class="warn" role="note">Rascunho para revisão jurídica. Não está em vigor.</p>
+<h2>A aplicação</h2><p>O CyberSafe Assistant funciona localmente. Não envia ficheiros nem telemetria. A consulta opcional por hash a serviços externos só acontece com consentimento explícito e envia apenas o hash.</p>
+<h2>Este site</h2><p>Não usa cookies de rastreio nem ferramentas de análise.</p>
+<h2>Serviços pagos futuros</h2><p>Se existirem contas, serão tratados apenas os dados necessários ao serviço, de acordo com o RGPD, com direitos de acesso, retificação, portabilidade e eliminação.</p>
+<h2>Contacto</h2><p>Através das issues do repositório até haver um contacto dedicado.</p>
+`),
 ];
