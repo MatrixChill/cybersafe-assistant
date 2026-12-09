@@ -7,6 +7,16 @@ Estados: Pendente · Em investigação · Em implementação · Implementado · 
 Validado em execução · Bloqueado · Não aplicável · Concluído.
 «Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
 
+## Produto e expansão · 9 de dezembro
+
+- SignPath: consulta enviada pelo mantenedor a 9 de dezembro. Aguarda resposta.
+- Recursos visuais: inventário no PR #22 (merged). O mantenedor confirmou que gerou o logótipo no ChatGPT. Os ícones da bandeja passaram a ser gerados pelo projeto.
+- Nigor Preview 4 (`0.2.6rc1-9`, fonte `2445603`): pacote compilado no laboratório, 124 testes `check()` passaram, SHA-256 `a7989d2d…ded938`. Publicada como pré-release experimental (instalação manual, hashes verificados após o download). O canal de atualizações só aceita versões `X.Y.Z`, por isso esta release não tem manifesto assinado (decisão do mantenedor). Ver `docs/nigor-handoff/PREVIEW-4.md`.
+- Edições e VirusTotal: proposta em `docs/commercial/ARQUITETURA-EDICOES-VIRUSTOTAL.md`. A API pública não pode ser usada em edições pagas. Ainda não há código.
+- Roadmaps de proteção e comercial, infraestrutura e requisitos legais: `docs/commercial/`. O repositório OpenNexus deu 404.
+- Website estático local em `website/`. Não foi publicado.
+- Stable: NO-GO mantido.
+
 ## Distribuição estável · 7 de dezembro
 
 - **CI da main reparada.** A integração do PR #19 (`02e5d3e`) falhou na CI Linux num único teste. O `rmSync` da limpeza de `s4-pipe-auth` deu `ENOTEMPTY`, porque o cliente desligava depois de apagada a pasta. Era uma corrida na limpeza, e não uma regressão, já que a árvore é a mesma que passou no PR. O [PR #20](https://github.com/MatrixChill/cybersafe-assistant/pull/20) foi integrado em `295e903`. A CI da main passou ([run 47857589491](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/47857589491)).

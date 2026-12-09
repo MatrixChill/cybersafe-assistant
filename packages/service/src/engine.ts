@@ -26,6 +26,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import {
+  correlateEvidence,
+  evidenceFromFactors,
   disabledHashReputation,
   type HashReputationProvider,
   SafeProcessTermination,
@@ -3585,6 +3587,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         !nativeCompleted ? nativeFailure === "unavailable" ? "engine-unavailable"
           : nativeFailure === "cancelled" ? "inconclusive" : "failed"
         : upstreamIncomplete ? "inconclusive" : "completed";
+      analysis.correlation = correlateEvidence(evidenceFromFactors(analysis.factors), { incomplete: analysisState !== "completed" });
       // A causa e' um codigo desta invocacao. `coverageDetail` e' apenas texto.
       const inconclusiveReason: import("@cybersafe/shared-types").InconclusiveReason | undefined =
         !nativeCompleted

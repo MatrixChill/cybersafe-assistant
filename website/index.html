@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyberSafe Assistant · Segurança local e transparente</title>
+<meta name="description" content="Análise de ficheiros, quarentena e diagnóstico do PC, open source e local. Windows, Arch Linux e Nigor OS.">
+<link rel="icon" href="assets/favicon-tile-32.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+<header class="top">
+  <a class="brand" href="#"><img src="assets/icon-256.png" alt="" width="32" height="32"> CyberSafe</a>
+  <nav aria-label="Principal">
+    <a href="#funcionalidades">Funcionalidades</a><a href="#downloads">Downloads</a><a href="#edicoes">Edições</a><a href="#roadmap">Roadmap</a><a href="#seguranca">Transparência</a><a href="#comunidade">Comunidade</a>
+  </nav>
+</header>
+<main id="conteudo">
+<section class="hero">
+  <div>
+    <p class="eyebrow">Open source · MIT · local</p>
+    <h1>Proteção que mostra o que faz.</h1>
+    <p class="lead">O CyberSafe Assistant analisa ficheiros com ClamAV, YARA, base de hashes e um motor nativo em C++, põe ameaças em quarentena e explica cada decisão em português.</p>
+    <p class="cta"><a class="btn" href="#downloads">Transferir</a><a class="btn ghost" href="https://github.com/MatrixChill/cybersafe-assistant">Código no GitHub</a></p>
+    <p class="note">Versões atuais: pré-lançamento. A versão Stable ainda não foi publicada.</p>
+  </div>
+  <img class="hero-img" src="assets/icon-256.png" alt="Símbolo do CyberSafe" width="220" height="220">
+</section>
+
+<section id="funcionalidades">
+  <h2>Funcionalidades</h2>
+  <div class="grid">
+    <article><h3>Análise multimotor</h3><p>ClamAV, YARA, hashes e motor C++ combinados num só resultado com os fatores visíveis.</p></article>
+    <article><h3>Arquivos honestos</h3><p>Arquivos cifrados, truncados ou não totalmente analisados aparecem como inconclusivos e nunca como limpos.</p></article>
+    <article><h3>Quarentena e recuperação</h3><p>Isola, restaura e regista cada ação.</p></article>
+    <article><h3>Proteção USB e tempo real</h3><p>Analisa dispositivos em modo só de leitura e ficheiros novos à medida que aparecem.</p></article>
+    <article><h3>Otimização com prova</h3><p>Recomendações com benefício e risco medidos, desfazer e modo de jogo.</p></article>
+    <article><h3>MATRIX</h3><p>Assistente local que explica resultados e dá dicas de segurança.</p></article>
+  </div>
+</section>
+
+<section id="downloads">
+  <h2>Downloads</h2>
+  <div class="grid three">
+    <article><h3>Windows</h3><p>Instalador NSIS, pré-lançamento.</p><a href="https://github.com/MatrixChill/cybersafe-assistant/releases">Ver releases</a></article>
+    <article><h3>Arch Linux</h3><p>Pacote <code>pacman</code> experimental com SHA-256.</p><a href="https://github.com/MatrixChill/cybersafe-assistant/releases">Ver releases</a></article>
+    <article><h3>Nigor OS</h3><p>Edição dedicada com conta local opcional, experimental.</p><a href="https://github.com/MatrixChill/cybersafe-assistant/releases">Ver releases</a></article>
+  </div>
+  <p class="note">Verifica sempre a soma SHA-256 publicada com cada release.</p>
+</section>
+
+<section id="edicoes">
+  <h2>Edições</h2>
+  <p>O núcleo continua gratuito e aberto. As edições pagas acrescentam serviços. Preços indicativos, ainda não disponíveis.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Edição</th><th scope="col">Para quem</th><th scope="col">Inclui</th><th scope="col">Preço indicativo</th></tr></thead>
+    <tbody>
+      <tr><td>Community</td><td>Todos</td><td>Proteção completa local</td><td>Grátis</td></tr>
+      <tr><td>Supporter</td><td>Quem quer apoiar</td><td>Community, previews antecipadas e voto no roadmap</td><td>3–5 €/mês</td></tr>
+      <tr><td>Professional</td><td>Técnicos</td><td>Relatórios profissionais, perfis de cliente, suporte</td><td>30–60 €/ano</td></tr>
+      <tr><td>Business</td><td>PME</td><td>Consola, dispositivos, políticas</td><td>2–4 €/dispositivo/mês</td></tr>
+      <tr><td>Education</td><td>Escolas</td><td>Business e simulador de formação</td><td>Sob consulta</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="roadmap">
+  <h2>Roadmap</h2>
+  <ol class="steps">
+    <li><strong>Agora:</strong> assinatura de código e Stable para Windows.</li>
+    <li><strong>A seguir:</strong> Archive Inspector, Script Analyzer, Anti-Stealer, Developer Shield.</li>
+    <li><strong>Depois:</strong> correlação multimotor, centro de investigação, perfil para PCs fracos.</li>
+    <li><strong>Mais tarde:</strong> consola Business e Education.</li>
+  </ol>
+  <p><a href="https://github.com/MatrixChill/cybersafe-assistant/blob/main/CHANGELOG.md">Changelog completo</a></p>
+</section>
+
+<section id="seguranca">
+  <h2>Segurança e transparência</h2>
+  <ul>
+    <li>Todo o código é público e cada release publica SHA-256 e a origem.</li>
+    <li>Nenhum ficheiro sai do teu computador. Consultas externas por hash só com o teu consentimento.</li>
+    <li>Os avisos de licença de terceiros vêm com cada pacote.</li>
+    <li>Vulnerabilidades: segue o <a href="https://github.com/MatrixChill/cybersafe-assistant/security/policy">SECURITY.md</a>.</li>
+  </ul>
+  <p><a href="privacidade.html">Política de privacidade</a></p>
+</section>
+
+<section id="comunidade">
+  <h2>Suporte, comunidade e patrocínios</h2>
+  <div class="grid three">
+    <article><h3>Suporte</h3><p>Dúvidas e problemas nas <a href="https://github.com/MatrixChill/cybersafe-assistant/issues">issues do GitHub</a>.</p></article>
+    <article><h3>Comunidade</h3><p>Contribuições, traduções e testes são bem-vindos. Consulta o CONTRIBUTING.</p></article>
+    <article><h3>Patrocinadores</h3><p>O apoio mantém o núcleo gratuito. Página de patrocínios em preparação.</p></article>
+  </div>
+</section>
+</main>
+<footer><p>CyberSafe Assistant · Licença MIT · Projeto independente</p></footer>
+</body>
+</html>
