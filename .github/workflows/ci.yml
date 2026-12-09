@@ -41,6 +41,7 @@ jobs:
         run: |
           cmake -S packages/native-engine -B packages/native-engine/build -DCMAKE_BUILD_TYPE=Release
           cmake --build packages/native-engine/build --parallel 2
+          node --test packages/native-engine/test/pe-overlay.test.js
       - name: Linux packaging contracts and authenticated Nigor client
         run: |
           node --test scripts/test/linux-lite-package*.test.mjs scripts/test/linux-lite-arch-*.test.mjs
