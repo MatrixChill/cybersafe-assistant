@@ -79,7 +79,7 @@ type Message = ConversationMessage & {
 // histórico teve rota própria, isto caiu com TS2322 em App.tsx:917. A igualdade
 // é fixada por test/r7-l3-history-ui.test.ts — mexer num sem o outro parte o
 // typecheck da raiz em qualquer um dos sentidos.
-type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "antistealer" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business"
+type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "antistealer" | "networkshield" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business"
 
 interface AIAssistantProps {
   currentPage?: Page
@@ -124,6 +124,7 @@ const PAGE_LABELS: Record<Page, string> = {
   scanner: "Análise de Segurança",
   monitor: "Monitor",
   antistealer: "Anti-Stealer",
+  networkshield: "Network Shield",
   simulator: "Simulador de Phishing",
   reports: "Relatórios",
   taskmanager: "Task Manager",
@@ -174,6 +175,11 @@ const SUGGESTIONS: Record<Page, { label: string }[]> = {
     { label: "O que é um infostealer?" },
     { label: "Qual a diferença entre evento observado e deteção confirmada?" },
     { label: "Porque é que o monitor de acessos aparece como indisponível?" },
+  ],
+  networkshield: [
+    { label: "O que é um servidor DNS?" },
+    { label: "Porque é que um proxy que não instalei é um risco?" },
+    { label: "O Network Shield vê o que envio pela Internet?" },
   ],
   simulator: [
     { label: "O que é phishing?" },

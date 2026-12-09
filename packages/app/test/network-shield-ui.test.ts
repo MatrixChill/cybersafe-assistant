@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { NetworkShieldState } from "@cybersafe/shared-types";
+import { coverageText, firewallSummary, proxySummary, eventAdvice } from "../src/lib/networkShieldPresentation";
+import NetworkShieldPage from "../src/pages/NetworkShieldPage";
+
+const base: NetworkShieldState = {
+  coverage: { state: "complete", missing: [] },
+  lastCollectedAt: 1_800_000_000_000,
+  firewall: { state: "ok", profiles: [{ name: "Domain", enabled: true }, { name: "Public", enabled: true }] },
+  dns: { state: "ok", servers: ["192.168.1.1"] },
+  proxy: { state: "ok", enabled: false },
+  connections: { state: "ok", perProcess: true, count: 12 },
+  events: [],
+  cost: { collections: 3, lastCollectMs: 40, maxCollectMs: 90 },
+};
+
+test("cobertura: sem serviço, sem leitura, completa, parcial e indisponível", () => {
+  assert.equal(coverageText(null, false).title, "Sem ligação ao serviço");
+  assert.equal(coverageText({ ...base, lastCollectedAt: null }, true).title, "Ainda sem leitura");
+  assert.equal(coverageText(base, true).tone, "ok");
+  const p = coverageText({ ...base, coverage: { state: "partial", missing: ["firewall", "connections-per-process"] } }, true);
+  assert.equal(p.title, "Cobertura parcial");
+  assert.match(p.detail, /estado do firewall, a que programa pertence cada ligação/);
+  assert.equal(coverageText({ ...base, coverage: { state: "unavailable", missing: ["firewall", "dns", "proxy", "connections"] } }, true).title, "Sem dados de rede");
+});
+
+test("firewall e proxy em linguagem simples", () => {
+  assert.deepEqual(firewallSummary(base), { text: "Ligado em todos os perfis", tone: "ok" });
+  assert.equal(firewallSummary({ ...base, firewall: { state: "ok", profiles: [{ name: "Public", enabled: false }] } }).text, "Desligado em: Public");
+  assert.equal(firewallSummary({ ...base, firewall: { state: "unavailable", profiles: [] } }).text, "Indisponível");
+  assert.equal(proxySummary(base).text, "Ligação direta, sem proxy");
+  assert.equal(proxySummary({ ...base, proxy: { state: "ok", enabled: true, server: "10.0.0.5:3128" } }).text, "Proxy em 10.0.0.5:3128");
+  assert.match(eventAdvice({ at: 1, kind: "flagged-process-connection", severity: "warning", summary: "" }), /Análise de Segurança/);
+});
+
+test("página renderiza sem serviço, sem inventar estado", () => {
+  const html = renderToStaticMarkup(createElement(NetworkShieldPage, { serviceConnected: false }));
+  assert.match(html, /Network Shield/);
+  assert.match(html, /Sem ligação ao serviço/);
+  assert.match(html, /Nada a registar/);
+  assert.match(html, /Não vê o conteúdo do que envia ou recebe/);
+  assert.doesNotMatch(html, /Cobertura completa/);
+});
