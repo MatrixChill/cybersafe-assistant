@@ -30,6 +30,7 @@ test("cobertura: sem serviço, sem leitura, completa, parcial e indisponível", 
 test("firewall e proxy em linguagem simples", () => {
   assert.deepEqual(firewallSummary(base), { text: "Ligado em todos os perfis", tone: "ok" });
   assert.equal(firewallSummary({ ...base, firewall: { state: "ok", profiles: [{ name: "Public", enabled: false }] } }).text, "Desligado em: Public");
+  assert.deepEqual(firewallSummary({ ...base, firewall: { state: "ok", basis: "service", profiles: [{ name: "ufw", enabled: true }] } }), { text: "Serviço ativo (ufw); regras não verificadas sem privilégios", tone: "info" });
   assert.equal(firewallSummary({ ...base, firewall: { state: "unavailable", profiles: [] } }).text, "Indisponível");
   assert.equal(proxySummary(base).text, "Ligação direta, sem proxy");
   assert.equal(proxySummary({ ...base, proxy: { state: "ok", enabled: true, server: "10.0.0.5:3128" } }).text, "Proxy em 10.0.0.5:3128");

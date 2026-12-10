@@ -3002,7 +3002,7 @@ export interface NetworkShieldEvent {
 export interface NetworkShieldState {
   coverage: { state: "complete" | "partial" | "unavailable"; missing: ("firewall" | "dns" | "proxy" | "connections" | "connections-per-process")[] };
   lastCollectedAt: number | null;
-  firewall: { state: "ok" | "unavailable"; profiles: { name: string; enabled: boolean }[] };
+  firewall: { state: "ok" | "unavailable"; profiles: { name: string; enabled: boolean }[]; basis?: "profiles" | "service" };
   dns: { state: "ok" | "unavailable"; servers: string[] };
   proxy: { state: "ok" | "unavailable"; enabled: boolean; server?: string; autoConfigUrl?: string };
   /** Proxy da conta (WinINET). Lido pela app na sessão do utilizador, não pelo serviço. */

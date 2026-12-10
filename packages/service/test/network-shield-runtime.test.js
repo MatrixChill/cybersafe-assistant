@@ -89,3 +89,17 @@ test("Linux: resolv.conf e proxy do ambiente; firewall fica indisponível", asyn
   assert.equal(s.proxy.enabled, true);
   assert.equal(s.firewall.state, "unavailable");
 });
+
+test("Linux: serviço de firewall ativo é lido, marcado como base 'service' e desligar o serviço é alteração", async () => {
+  let fw = [{ name: "ufw", enabled: true }];
+  const rt = new NetworkShieldRuntime({ baseDir: dir(), platform: "linux", flagged: () => [], sources: { firewall: async () => fw, resolvConf: async () => "nameserver 10.0.0.1\n", proxyEnv: () => ({}) } });
+  await rt.collectNow();
+  let s = rt.getState();
+  assert.equal(s.firewall.state, "ok");
+  assert.equal(s.firewall.basis, "service");
+  assert.deepEqual(s.firewall.profiles, [{ name: "ufw", enabled: true }]);
+  fw = null; // nenhum serviço ativo: indisponível, nunca "desligado"
+  await rt.collectNow();
+  s = rt.getState();
+  assert.equal(s.firewall.state, "unavailable");
+});

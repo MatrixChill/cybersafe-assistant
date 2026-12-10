@@ -21,6 +21,11 @@ export function coverageText(s: NetworkShieldState | null, serviceConnected: boo
 
 export function firewallSummary(s: NetworkShieldState): { text: string; tone: Tone } {
   if (s.firewall.state !== "ok") return { text: "Indisponível", tone: "muted" };
+  if (s.firewall.basis === "service") {
+    // Linux sem root: só se sabe que o serviço está ativo, não que regras estão carregadas.
+    const names = s.firewall.profiles.map((p) => p.name).join(", ");
+    return { text: `Serviço ativo (${names}); regras não verificadas sem privilégios`, tone: "info" };
+  }
   const off = s.firewall.profiles.filter((p) => !p.enabled).map((p) => p.name);
   if (off.length === 0) return { text: "Ligado em todos os perfis", tone: "ok" };
   return { text: `Desligado em: ${off.join(", ")}`, tone: "warning" };

@@ -8,7 +8,8 @@ export type NetSourceState = "ok" | "unavailable";
 
 export interface NetworkPostureSnapshot {
   at: number;
-  firewall: { state: NetSourceState; profiles: { name: string; enabled: boolean }[] };
+  /** basis: "profiles" = perfis efetivos do Windows; "service" = só o serviço systemd ativo (regras não verificadas sem root). */
+  firewall: { state: NetSourceState; profiles: { name: string; enabled: boolean }[]; basis?: "profiles" | "service" };
   dns: { state: NetSourceState; servers: string[] };
   proxy: { state: NetSourceState; enabled: boolean; server?: string; autoConfigUrl?: string };
   connections: { state: NetSourceState; perProcess: boolean; items: readonly ConnectionSnapshot[] };

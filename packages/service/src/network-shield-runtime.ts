@@ -12,7 +12,7 @@ import type { ConnectionSnapshot } from "@cybersafe/shared-types";
 
 /** Fontes injetáveis: em produção vêm do executor PowerShell (lista fechada) ou de ficheiros do sistema. */
 export interface NetworkSources {
-  /** Windows: perfis do firewall (`firewallProfiles`). null = indisponível. */
+  /** Windows: perfis do firewall. Linux: serviços systemd ativos. null = indisponível. */
   firewall?: () => Promise<{ name: string; enabled: boolean }[] | null>;
   /** Windows: `networkPosture` em bruto. null = indisponível. */
   posture?: () => Promise<{ dnsOk?: boolean; dns?: unknown[]; winhttp?: number[] | null } | null>;
@@ -117,7 +117,7 @@ export class NetworkShieldRuntime {
 
     if (this.opts.platform === "win32") {
       const fw = await safe(src.firewall);
-      if (fw && fw.length) snap.firewall = { state: "ok", profiles: fw };
+      if (fw && fw.length) snap.firewall = { state: "ok", profiles: fw, basis: "profiles" };
       const p = await safe(src.posture);
       if (p) {
         if (p.dnsOk) snap.dns = { state: "ok", servers: cleanDnsServers(p.dns ?? []) };
@@ -130,7 +130,9 @@ export class NetworkShieldRuntime {
       const env = src.proxyEnv?.() ?? {};
       const server = env.https_proxy || env.HTTPS_PROXY || env.http_proxy || env.HTTP_PROXY;
       snap.proxy = { state: "ok", enabled: !!server, server: server || undefined };
-      // Firewall no Linux exige root e depende da distribuição: fica indisponível em vez de adivinhado.
+      // Firewall: só o estado dos serviços systemd (sem root não se leem as regras). Nenhum ativo = indisponível.
+      const fw = await safe(src.firewall);
+      if (fw && fw.length) snap.firewall = { state: "ok", profiles: fw, basis: "service" };
     }
     // Ligações só contam se a amostragem do serviço for recente (dois intervalos).
     if (this.connectionsAt && at - this.connectionsAt <= 2 * collectIntervalMs(this.profile)) {
