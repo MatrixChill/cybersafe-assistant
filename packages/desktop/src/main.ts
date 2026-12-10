@@ -480,7 +480,7 @@ function createWindow() {
 
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createRendererRecovery } from "./renderer-recovery.js";
-import { createUserProxyWatcher, readUserProxy } from "./user-proxy.js";
+import { createUserProxyWatcher, readUserProxy, toPublicUserProxy } from "./user-proxy.js";
 const userProxyWatcher = createUserProxyWatcher();
 
 const rendererRecovery = createRendererRecovery();
@@ -2037,7 +2037,7 @@ function registerIpc(
     const [state, userProxy] = await Promise.all([client.request("networkshield.getState", undefined), readUserProxy()]);
     if (!state) return state;
     const proxyEvents = userProxyWatcher.observe(userProxy);
-    return { ...state, userProxy, events: [...state.events, ...proxyEvents].sort((x, y) => x.at - y.at) };
+    return { ...state, userProxy: toPublicUserProxy(userProxy), events: [...state.events, ...proxyEvents].sort((x, y) => x.at - y.at) };
   });
   serviceRequest("service:restore-quarantine", (_event, id: string, trustAfterRestore = false) =>
     client.request("quarantine.restore", { id, trustAfterRestore }));

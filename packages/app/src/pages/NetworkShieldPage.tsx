@@ -128,7 +128,7 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
         <h2 className="mb-1 flex items-center gap-1.5 font-semibold text-foreground"><Info className="h-4 w-4" aria-hidden />Limites</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>Lê a cada minuto (Equilibrado), 3 minutos (Económico) ou 5 minutos (Ultra Lite). Uma alteração que dure menos do que isso pode não ser vista.</li>
-          <li>No Windows, o proxy do sistema (WinHTTP) é lido pelo serviço e o da sua conta pela app. Uma alteração ao proxy da conta aparece no estado, mas ainda não gera alerta.</li>
+          <li>No Windows, o serviço lê o proxy do sistema (WinHTTP). A aplicação verifica alterações ao proxy da sua conta enquanto consulta o estado.</li>
           <li>No Linux, o firewall é visto pelos gestores ativos no systemd (firewalld, ufw, nftables, iptables). Regras carregadas à mão, sem serviço, não são vistas.</li>
           <li>As notificações só aparecem com a app aberta.</li>
           <li>Uma ligação só é associada a um programa sinalizado quando o número do processo, o nome do executável e a hora coincidem.</li>

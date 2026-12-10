@@ -47,6 +47,33 @@ export function readUserProxy(platform: NodeJS.Platform = process.platform, exec
   });
 }
 
+function proxyUrl(value: string, defaultHttp = false): URL | undefined {
+  try {
+    const url = new URL(defaultHttp && !value.includes("://") ? `http://${value}` : value);
+    if (!url.host || !/^(https?|socks[45]?[ah]?):$/.test(url.protocol)) return undefined;
+    return url;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Project only network endpoints into the renderer and event summaries. */
+export function toPublicUserProxy({ state, enabled, server, autoConfigUrl }: UserProxy): UserProxy {
+  if (!enabled || state !== "ok") return { state, enabled };
+  const endpoints = (server ?? "").split(";").flatMap((raw) => {
+    const entry = raw.trim();
+    const mapping = /^(https?|ftp|socks)\s*=\s*(.+)$/i.exec(entry);
+    const host = proxyUrl(mapping?.[2] ?? entry, true)?.host;
+    return host ? [mapping ? `${mapping[1].toLowerCase()}=${host}` : host] : [];
+  });
+  const pac = autoConfigUrl ? proxyUrl(autoConfigUrl) : undefined;
+  return {
+    state, enabled,
+    ...(endpoints.length ? { server: endpoints.join(";") } : {}),
+    ...(pac && pac.origin !== "null" ? { autoConfigUrl: pac.origin } : {}),
+  };
+}
+
 export interface UserProxyEvent {
   at: number;
   kind: "proxy-enabled" | "proxy-changed" | "proxy-disabled";
@@ -54,7 +81,7 @@ export interface UserProxyEvent {
   summary: string;
 }
 
-const target = (p: UserProxy) => p.server ?? p.autoConfigUrl ?? "";
+const sameConfig = (a: UserProxy, b: UserProxy) => a.server === b.server && a.autoConfigUrl === b.autoConfigUrl;
 
 /**
  * Compara leituras sucessivas do proxy da conta e produz eventos de mudança.
@@ -71,13 +98,18 @@ export function createUserProxyWatcher(limit = 50) {
       const prev = last;
       last = p;
       if (!prev) return events.slice();
+      const visible = toPublicUserProxy(p);
       let e: UserProxyEvent | null = null;
       if (!prev.enabled && p.enabled) {
-        e = { at, kind: "proxy-enabled", severity: "warning", summary: `Foi ativado um proxy na sua conta${p.server ? ` (${p.server})` : ""}${p.autoConfigUrl ? " com configuração automática" : ""}. Se não foi você, verifique.` };
+        e = { at, kind: "proxy-enabled", severity: "warning", summary: `Foi ativado um proxy na sua conta${visible.server ? ` (${visible.server})` : ""}${p.autoConfigUrl ? " com configuração automática" : ""}. Confirme se reconhece esta alteração.` };
       } else if (prev.enabled && !p.enabled) {
         e = { at, kind: "proxy-disabled", severity: "info", summary: "O proxy da sua conta foi desativado." };
-      } else if (p.enabled && target(prev) !== target(p)) {
-        e = { at, kind: "proxy-changed", severity: "warning", summary: `O proxy da sua conta mudou para ${target(p) || "outro destino"}.` };
+      } else if (p.enabled && !sameConfig(prev, p)) {
+        const destination = visible.server ?? visible.autoConfigUrl;
+        const summary = destination && !sameConfig(toPublicUserProxy(prev), visible)
+          ? `O proxy da sua conta mudou para ${destination}.`
+          : "A configuração do proxy da sua conta mudou.";
+        e = { at, kind: "proxy-changed", severity: "warning", summary };
       }
       if (e) { events.push(e); if (events.length > limit) events.shift(); }
       return events.slice();
