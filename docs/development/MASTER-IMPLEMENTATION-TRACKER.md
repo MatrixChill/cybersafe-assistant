@@ -331,3 +331,7 @@ Nenhum OOM. Os alertas publicados apareceram entre 3,02 e 17,21 s depois de escr
 ## Missão comercial permanente (2026-12-10)
 
 Além do produto, cada sessão revê patrocínios, financiamento, parcerias e clientes-piloto. Os dados comerciais ficam **fora deste repositório público** (pasta privada `business/` do mantenedor). Regras: a proteção essencial continua gratuita e open source; não se vendem dados; contactos, publicações, contas, candidaturas e pagamentos reais só com autorização explícita; propostas não contam como receita. Centro de Investigação: página integrada (3f5f6cc, dc167c1); falta reconfirmar na interface o PUT de estados.
+
+### Revisão da estratégia comercial (2026-12-10)
+
+Prioridade: financiar o desenvolvimento (patrocínios, fundos, créditos, desenvolvimento patrocinado). Venda direta, pilotos em clientes e programa de lojas ficam **adiados** até haver validação do produto. Patrocinadores nunca influenciam veredictos.
