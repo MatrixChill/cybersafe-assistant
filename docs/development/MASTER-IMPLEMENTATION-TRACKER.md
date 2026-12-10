@@ -9,7 +9,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Seguimento · 10 de dezembro
 
-- A CI do PR #34 ficou verde em `8e9006f`. Continua a exigir a revisão humana registada e o ensaio ETW no Windows real.
+- A CI do PR #34 ficou verde em `8e9006f`. A alteração posterior `c0ab33b` retira credenciais e parâmetros do proxy da conta Windows da vista e dos alertas. Passaram 19 testes dirigidos e o typecheck desktop. Continua a exigir CI do novo commit, revisão humana e ensaio ETW no Windows real.
 - O PR #36 em `25688fe` explica localmente cada motor com evidência, mantém visíveis as lacunas na presença de uma deteção e distingue isolamento confirmado de registos a recuperar ou ainda por confirmar. A app passou 3121 testes. API e núcleo de investigação passaram 13. A ponte IPC passou 16. Os modos Simples e Avançado foram exercitados com teclado a 390, 768 e 1440 px no renderer de desenvolvimento, com dados sintéticos e sem pedidos externos.
 - Benchmark repetido três vezes por versão, com ordem intercalada e 48 cenários por versão. Ultra Lite com 200 eventos distintos/s teve mediana do p95 de 60,0 para 43,7 ms, com intervalos de 40,1–60,6 e 43,4–67,4 ms. A mediana do CPU do processo Node desceu de 3703 para 2579 ms por dez minutos simulados. Zero perdas e descartes nas duas versões. As faixas sobrepostas limitam a conclusão. Falta medir a aplicação completa com limites reais de memória.
 - [PR #37](https://github.com/MatrixChill/cybersafe-assistant/pull/37) revalida o SHA-256 e a identidade da cópia inspecionada em Linux. A regressão passou no laboratório Arch como utilizador sem privilégios. A inspeção ainda devolve `launchAuthorised: false`. Mantêm-se por validar a prevenção Windows/Linux e o percurso de carregamento do Wine em hardware real.
