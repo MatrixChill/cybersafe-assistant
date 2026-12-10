@@ -188,6 +188,7 @@ export type TitlebarPageLabel =
   | "Monitor em Tempo Real"
   | "Anti-Stealer"
   | "Network Shield"
+  | "Centro de Investigação"
   | "Gestor de Tarefas"
   | "Otimizar"
   | "Simulador"

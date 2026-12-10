@@ -3034,3 +3034,4 @@ export interface AntiStealerExport {
   monitorState: AntiStealerMonitorState;
   findings: Omit<AntiStealerFindingView, never>[];
 }
+export * from "./investigation.js";

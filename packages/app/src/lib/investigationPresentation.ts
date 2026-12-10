@@ -1,0 +1,115 @@
+// Apresentação do Centro de Investigação: junta as fontes que a app já lê,
+// constrói os incidentes com o modelo partilhado e prepara os textos.
+// Nada aqui decide veredictos: só organiza e explica o que os motores disseram.
+import {
+  buildIncidents, fromAntiStealer, fromNetworkEvent, fromQuarantine, fromScanHistory, fromThreat,
+  type InvIncident, type InvSeverity, type InvSignal, type InvSource, type InvStatus,
+  type AntiStealerState, type EngineHealth, type NetworkShieldState, type QuarantineEntry, type ScanHistoryEntry, type ThreatEvent,
+} from "@cybersafe/shared-types";
+
+export interface InvestigationInputs {
+  threats?: ThreatEvent[] | null;
+  quarantine?: QuarantineEntry[] | null;
+  scans?: ScanHistoryEntry[] | null;
+  antiStealer?: AntiStealerState | null;
+  network?: NetworkShieldState | null;
+}
+
+export function collectSignals(i: InvestigationInputs): InvSignal[] {
+  const out: InvSignal[] = [];
+  (i.threats ?? []).forEach((t, n) => out.push(fromThreat(t, n)));
+  (i.quarantine ?? []).forEach((q) => out.push(fromQuarantine(q)));
+  for (const s of i.scans ?? []) { const sig = fromScanHistory(s); if (sig) out.push(sig); }
+  (i.antiStealer?.findings ?? []).forEach((f, n) => out.push(fromAntiStealer(f, n)));
+  (i.network?.events ?? []).forEach((e, n) => out.push(fromNetworkEvent(e, n)));
+  return out;
+}
+
+export function incidentsFrom(i: InvestigationInputs): InvIncident[] {
+  return buildIncidents(collectSignals(i));
+}
+
+export const SOURCE_LABEL: Record<InvSource, string> = {
+  realtime: "Tempo real", scan: "Análises", quarantine: "Quarentena", "anti-stealer": "Anti-Stealer", "network-shield": "Network Shield", usb: "USB",
+};
+export const SEVERITY_LABEL: Record<InvSeverity, string> = { info: "Informação", low: "Baixa", medium: "Média", high: "Alta", critical: "Crítica" };
+export const STATUS_LABEL: Record<InvStatus, string> = { new: "Por rever", investigating: "Em investigação", resolved: "Resolvido", "false-positive": "Falso positivo" };
+export const KIND_LABEL: Record<string, string> = {
+  detection: "Deteção", heuristic: "Indício", trust: "Confiança", inconclusive: "Inconclusivo", "state-change": "Alteração", action: "Ação",
+};
+
+export type CoverageState = "active" | "limited" | "off" | "unknown";
+export interface CoverageItem { name: string; state: CoverageState; detail: string }
+
+/** Que fontes estavam a funcionar. Sem dados = "desconhecido", nunca "ativo". */
+export function coverageItems(engine: EngineHealth | null | undefined, antiStealer: AntiStealerState | null | undefined, network: NetworkShieldState | null | undefined, serviceConnected: boolean | null): CoverageItem[] {
+  const sub = (name: string, h?: { status: string; coverage?: string }) =>
+    !engine || !h ? { name, state: "unknown" as const, detail: "Sem informação do serviço" }
+      : h.status === "active" ? (h.coverage === "limited" ? { name, state: "limited" as const, detail: "Ativo com cobertura limitada" } : { name, state: "active" as const, detail: "Ativo" })
+      : h.status === "degraded" ? { name, state: "limited" as const, detail: "A funcionar com limitações" }
+      : { name, state: "off" as const, detail: "Indisponível" };
+  const items: CoverageItem[] = [
+    serviceConnected === false ? { name: "Serviço de proteção", state: "off", detail: "Desligado: os dados abaixo podem estar desatualizados" }
+      : serviceConnected === null ? { name: "Serviço de proteção", state: "unknown", detail: "A confirmar a ligação" }
+      : { name: "Serviço de proteção", state: "active", detail: "Ligado" },
+    sub("ClamAV", engine?.clamav), sub("YARA", engine?.yara), sub("HashDB", engine?.hashDb), sub("Motor nativo C++", engine?.nativeEngine),
+    !engine ? { name: "Monitor em Tempo Real", state: "unknown", detail: "Sem informação do serviço" }
+      : engine.osLayerHealthy ? { name: "Monitor em Tempo Real", state: (engine.realtimeDroppedEvents ?? 0) > 0 ? "limited" : "active", detail: (engine.realtimeDroppedEvents ?? 0) > 0 ? `${engine.realtimeDroppedEvents} evento(s) perdidos` : "Ativo" }
+      : { name: "Monitor em Tempo Real", state: "off", detail: "Camada do sistema indisponível" },
+    !antiStealer ? { name: "Anti-Stealer", state: "unknown", detail: "Sem informação" }
+      : antiStealer.monitor.state === "active" ? { name: "Anti-Stealer", state: antiStealer.monitor.lostEvents > 0 ? "limited" : "active", detail: antiStealer.monitor.lostEvents > 0 ? `${antiStealer.monitor.lostEvents} evento(s) perdidos` : "Ativo" }
+      : { name: "Anti-Stealer", state: antiStealer.monitor.state === "partial" ? "limited" : "off", detail: antiStealer.monitor.detail || "Inativo" },
+    !network ? { name: "Network Shield", state: "unknown", detail: "Sem informação" }
+      : network.coverage.state === "complete" ? { name: "Network Shield", state: "active", detail: "Cobertura completa" }
+      : network.coverage.state === "partial" ? { name: "Network Shield", state: "limited", detail: "Cobertura parcial" }
+      : { name: "Network Shield", state: "off", detail: "Indisponível" },
+  ];
+  return items;
+}
+
+/** Explicação para o modo simples: o que aconteceu, o que foi encontrado e quão certo é. */
+export function simpleExplanation(i: InvIncident): { what: string; found: string; certainty: string } {
+  const where = i.sources.map((s) => SOURCE_LABEL[s].toLowerCase()).join(", ");
+  const what = i.sources.includes("anti-stealer") ? `Um programa (${i.title}) tentou ler dados sensíveis deste computador.`
+    : i.sources.includes("network-shield") && i.sha256s.length === 0 ? `Mudou uma definição de rede: ${i.signals[i.signals.length - 1].summary}`
+    : i.sources.every((s) => s === "scan") && i.inconclusive ? "Uma análise terminou sem conseguir verificar todos os ficheiros."
+    : `O ficheiro ${i.title} foi sinalizado.`;
+  const found = i.detectingEngines.length
+    ? `${i.detectingEngines.join(" e ")} ${i.detectingEngines.length > 1 ? "reconheceram" : "reconheceu"} o problema. Visto em: ${where}.`
+    : i.evidence.some((e) => e.kind === "heuristic") ? `Há indícios (${uniq(i.evidence.filter((e) => e.kind === "heuristic").map((e) => e.engine)).join(", ")}), mas nenhum motor de assinaturas o reconheceu. Visto em: ${where}.`
+    : `Visto em: ${where}.`;
+  const certainty = i.confirmed ? "Confirmado por um motor de assinaturas ou por dois motores independentes."
+    : i.inconclusive ? "Inconclusivo: a verificação não ficou completa."
+    : "Por confirmar: não é, por si só, uma deteção confirmada.";
+  return { what, found, certainty };
+}
+
+// ── Estados na API local (por conta) ──
+
+function apiBase(): string {
+  const w = typeof window !== "undefined" ? (window as unknown as { __CYBERSAFE_API_BASE__?: string }) : undefined;
+  const v = typeof w?.__CYBERSAFE_API_BASE__ === "string" ? w.__CYBERSAFE_API_BASE__.trim() : "";
+  return (v || "http://127.0.0.1:4000").replace(/\/+$/, "");
+}
+
+export async function fetchStatuses(token: string | null): Promise<Map<string, { status: InvStatus; note: string }> | null> {
+  if (!token) return null;
+  try {
+    const r = await fetch(`${apiBase()}/api/investigation/status`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { statuses: { key: string; status: InvStatus; note: string }[] };
+    return new Map(j.statuses.map((s) => [s.key, { status: s.status, note: s.note }]));
+  } catch { return null; }
+}
+
+export async function saveStatus(token: string | null, key: string, status: InvStatus, note = ""): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const r = await fetch(`${apiBase()}/api/investigation/status`, {
+      method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ key, status, note }),
+    });
+    return r.ok;
+  } catch { return false; }
+}
+
+function uniq<T>(xs: T[]): T[] { return [...new Set(xs)]; }

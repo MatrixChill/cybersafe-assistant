@@ -189,11 +189,11 @@ export function fromAntiStealer(f: AntiStealerFindingLike, index: number): InvSi
   const target = f.processIdentity ? `proc:${f.processIdentity}` : `as:${basename(f.processPath).toLowerCase()}:${f.at}`;
   const evidence: InvEvidence[] = f.reasons.map((r) => ({ engine: "Anti-Stealer", kind: "heuristic" as const, detail: r, at: f.at, target }));
   if (f.coverage === "partial") evidence.push({ engine: "Anti-Stealer", kind: "inconclusive", detail: "cobertura parcial do monitor", at: f.at, target });
-  const high = f.verdict === "high" || f.verdict === "block" || f.score >= 80;
+  const high = f.verdict === "likely-stealer" || f.stage === "confirmed" || f.score >= 80;
   return {
     ...base, at: f.at, source: "anti-stealer", severity: high ? "high" : f.score >= 50 ? "medium" : "low",
     summary: `${basename(f.processPath)} acedeu a dados sensíveis (${f.categories.join(", ") || "categoria desconhecida"})`,
-    processName: basename(f.processPath), filePath: f.processPath, verdict: high ? "suspicious" : "suspicious", evidence,
+    processName: basename(f.processPath), filePath: f.processPath, verdict: "suspicious", evidence,
   };
 }
 

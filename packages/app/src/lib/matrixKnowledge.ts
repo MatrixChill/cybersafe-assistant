@@ -21,6 +21,7 @@ export type MatrixIntent =
   | "usb"
   | "anti-stealer"
   | "network-shield"
+  | "investigacao"
   | "arranque"
   | "versao"
   | "saudacao"
@@ -72,6 +73,8 @@ const algum = (texto: string, termos: readonly string[]) => termos.some((t) => c
  * ClamAV?» é uma pergunta sobre o ClamAV, não um cumprimento.
  */
 const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
+  // Centro de Investigação (10/12): perguntas sobre incidentes, antes das regras de motores.
+  ["investigacao", (t) => algum(t, ["centro de investigação", "incidente", "incidentes", "o que aconteceu", "foi confirmada", "foi confirmado", "o que devo fazer agora"])],
   ["network-shield", (t) => algum(t, ["network shield", "servidor dns", "dns", "proxy", "firewall"])],
   // Anti-Stealer (9/12): antes das regras genéricas de malware e de tempo real.
   ["anti-stealer", (t) => algum(t, ["anti-stealer", "antistealer", "infostealer", "info-stealer", "stealer", "roubo de credenciais", "evento observado", "monitor de acessos"])],
@@ -136,6 +139,12 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
   "cobertura-recuperacao":
     "**Cobertura em recuperação** quer dizer que, numa altura de muitos ficheiros novos (por exemplo, uma instalação), alguns não entraram logo na fila de análise. O CyberSafe está a voltar a tentá-los e a rever as pastas afetadas.\n\n" +
     "Os quatro motores continuam operacionais; o aviso só desaparece quando a versão atual de cada ficheiro tiver sido analisada. Ficheiros que entretanto foram apagados contam à parte, porque já não há nada para analisar.",
+  investigacao:
+    "O **Centro de Investigação** junta num só incidente o que vários motores e monitores registaram sobre o mesmo ficheiro (pelo SHA-256) ou o mesmo processo. A mesma evidência conta uma vez, mesmo que chegue pelo tempo real, por uma análise e pela quarentena.\n\n" +
+    "- **Confirmado**: um motor de assinaturas (HashDB, ClamAV ou YARA) reconheceu o ficheiro, ou dois motores independentes concordaram.\n" +
+    "- **Por confirmar**: só há indícios (heurísticas, comportamento). Não é, por si só, uma deteção.\n" +
+    "- **Inconclusivo**: a verificação não ficou completa, por exemplo porque um motor estava indisponível.\n\n" +
+    "No modo simples vê o que aconteceu e o que pode fazer. No modo avançado vê as evidências de cada motor, os hashes, os processos e a cronologia. O Centro não cria deteções nem altera veredictos.",
   "network-shield":
     "O **Network Shield** acompanha o estado da rede deste computador: se o firewall está ligado, que **servidores DNS** estão configurados (são eles que traduzem nomes como exemplo.pt em endereços) e se há um **proxy** a encaminhar a navegação.\n\n" +
     "Um proxy ou um DNS que não instalou pode desviar o que visita para outro sítio, por isso o Network Shield avisa quando estas definições mudam.\n\n" +
@@ -269,7 +278,7 @@ export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixInt
   "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "nativo", "eicar",
   "quarentena-motivo", "quarentena-restauro", "quarentena", "inconclusivo", "degradado",
   "tempo-real", "scanner", "atualizacoes", "otimizar",
-  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao", "anti-stealer", "network-shield",
+  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao", "anti-stealer", "network-shield", "investigacao",
 ]);
 
 export function respostaLocal(intencao: MatrixIntent): string {

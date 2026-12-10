@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildIncidents, fromThreat, fromQuarantine, fromScanHistory, fromAntiStealer, fromNetworkEvent,
   filterIncidents, exportIncidents, recommendations, anonymizeText,
-} from "../dist/investigation.js";
+} from "@cybersafe/shared-types";
 
 const SHA = "a".repeat(64);
 const t0 = Date.parse("2026-12-10T10:00:00Z");
@@ -23,8 +23,8 @@ test("o mesmo ficheiro visto em tempo real, numa análise e na quarentena é um 
 });
 
 test("PID reutilizado não junta processos diferentes; pid@início igual junta", () => {
-  const a = fromAntiStealer({ at: t0, processPath: "/usr/bin/a", verdict: "high", stage: "s", score: 90, categories: ["browser"], coverage: "complete", reasons: ["leu cookies"], processIdentity: "100@111" }, 0);
-  const b = fromAntiStealer({ at: t0 + 5, processPath: "/usr/bin/b", verdict: "high", stage: "s", score: 90, categories: ["browser"], coverage: "complete", reasons: ["leu cookies"], processIdentity: "100@222" }, 1);
+  const a = fromAntiStealer({ at: t0, processPath: "/usr/bin/a", verdict: "likely-stealer", stage: "inferred", score: 90, categories: ["browser"], coverage: "complete", reasons: ["leu cookies"], processIdentity: "100@111" }, 0);
+  const b = fromAntiStealer({ at: t0 + 5, processPath: "/usr/bin/b", verdict: "likely-stealer", stage: "inferred", score: 90, categories: ["browser"], coverage: "complete", reasons: ["leu cookies"], processIdentity: "100@222" }, 1);
   const n = fromNetworkEvent({ at: t0 + 10, kind: "flagged-process-connection", severity: "warning", summary: "ligação", processIdentity: "100@111" }, 0);
   const inc = buildIncidents([a, b, n]);
   assert.equal(inc.length, 2);

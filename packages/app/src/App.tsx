@@ -41,6 +41,7 @@ import FileScannerPage from "./pages/FileScannerPage";
 import MonitorPage from "./pages/MonitorPage";
 import AntiStealerPage from "./pages/AntiStealerPage";
 import NetworkShieldPage from "./pages/NetworkShieldPage";
+import InvestigationPage from "./pages/InvestigationPage";
 import SimulatorPage from "./pages/SimulatorPage";
 import TaskManagerPage from "./pages/TaskManagerPage";
 import PCCenterPage from "./pages/PCCenterPage";
@@ -582,7 +583,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   // vez de deixar o utilizador numa página que não corresponde ao que pediu.
   useEffect(() => {
     if (!window.electronAPI) return;
-    const VALID: Page[] = ["dashboard", "pccenter", "threats", "quarantine", "scanner", "monitor", "antistealer", "networkshield",
+    const VALID: Page[] = ["dashboard", "pccenter", "threats", "quarantine", "scanner", "monitor", "antistealer", "networkshield", "investigation",
       "simulator", "reports", "taskmanager", "otimizar", "settings", "business"];
     return window.electronAPI.onNavigateRequest((requested) => {
       if (isAppShuttingDown()) return;
@@ -893,6 +894,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         return <AntiStealerPage serviceConnected={serviceConnected} />;
       case "networkshield":
         return <NetworkShieldPage serviceConnected={serviceConnected} />;
+      case "investigation":
+        return <InvestigationPage serviceConnected={serviceConnected} engine={protection?.engine ?? null} />;
       case "quarantine":
         // Rota antiga preservada: o tray (`app:navigate` → "quarantine") e
         // marcadores anteriores aterram na aba Quarentena de Ameaças — mesmo
@@ -1003,6 +1006,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                 ? "Anti-Stealer"
               : page === "networkshield"
                 ? "Network Shield"
+              : page === "investigation"
+                ? "Centro de Investigação"
               : page === "taskmanager"
                 ? "Gestor de Tarefas"
                 : page === "otimizar"
