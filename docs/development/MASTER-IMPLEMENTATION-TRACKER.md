@@ -9,7 +9,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Produto e expansão · 9 de dezembro
 
-- SignPath: consulta enviada pelo mantenedor a 9 de dezembro. Aguarda resposta.
+- SignPath: envio de 9 de dezembro NÃO confirmado (sem ecrã de confirmação nem número de pedido). Follow-up preparado, por enviar.
 - Recursos visuais: inventário no PR #22 (merged). O mantenedor confirmou que gerou o logótipo no ChatGPT. Os ícones da bandeja passaram a ser gerados pelo projeto.
 - Nigor Preview 4 (`0.2.6rc1-9`, fonte `2445603`): pacote compilado no laboratório, 124 testes `check()` passaram, SHA-256 `a7989d2d…ded938`. Publicada como pré-release experimental (instalação manual, hashes verificados após o download). O canal de atualizações só aceita versões `X.Y.Z`, por isso esta release não tem manifesto assinado (decisão do mantenedor). Ver `docs/nigor-handoff/PREVIEW-4.md`.
 - Edições e VirusTotal: [PR #24](https://github.com/MatrixChill/cybersafe-assistant/pull/24) (merged). `CYBERSAFE_EDITION` escolhe community, research ou professional no build. A Professional não leva o adaptador, o endpoint, a configuração da chave nem os canais IPC de reputação. O job de CI `edition-split` compila community e professional e verifica os artefactos. O cliente do serviço, que não tinha chave e estava sempre desativado, foi substituído por um fornecedor desativado. A edição Research só é distribuída depois de confirmada a elegibilidade.
