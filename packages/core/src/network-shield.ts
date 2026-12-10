@@ -184,3 +184,20 @@ export function parseResolvConf(text: string): string[] {
   }
   return cleanDnsServers(out);
 }
+
+/** Gestores de firewall do Linux consultados com `systemctl is-active` (sem root). */
+export const LINUX_FIREWALL_UNITS = ["firewalld", "ufw", "nftables", "iptables"] as const;
+
+/**
+ * Converte a saída de `systemctl is-active <unidades>` (uma linha por unidade, pela
+ * mesma ordem) em perfis. Só reporta o que o systemd sabe: regras carregadas à mão
+ * sem serviço não são vistas. Sem nenhum gestor ativo devolve null (indisponível),
+ * em vez de afirmar que o firewall está desligado.
+ */
+export function linuxFirewallFromSystemctl(stdout: string): { name: string; enabled: boolean }[] | null {
+  const lines = stdout.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (lines.length !== LINUX_FIREWALL_UNITS.length) return null;
+  const active = LINUX_FIREWALL_UNITS.filter((_, i) => lines[i] === "active");
+  if (active.length === 0) return null;
+  return active.map((name) => ({ name, enabled: true }));
+}

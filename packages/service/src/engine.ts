@@ -2,7 +2,7 @@ import { WatcherReconciler, reconcileRecentWatcherRoot } from "./watcher-reconci
 import { readLinuxClamavProfile } from "./linux-clamav-profile.js";
 import { readLinuxMonitoringProfile } from "./linux-monitoring-profile.js";
 import { inconclusiveInspection, inspectLinuxExecutable } from "./linux-executable-inspection.js";
-import { platformFileKey } from "@cybersafe/core";
+import { platformFileKey, linuxFirewallFromSystemctl, LINUX_FIREWALL_UNITS } from "@cybersafe/core";
 import { RpcRequestQueue, INDEPENDENT_READ_METHODS } from './rpc-request-queue.js';
 import { createDefinitionsUpdateResult } from "./definition-update-result.js";
 import {
@@ -640,6 +640,13 @@ export class ProtectionEngineService {
       flagged: () => this.antiStealer.flaggedProcesses(),
       sources: {
         firewall: async () => {
+          if (process.platform === "linux") {
+            // is-active devolve código ≠ 0 quando alguma unidade está inativa; a saída continua válida.
+            const out = await execFileAsync("systemctl", ["is-active", ...LINUX_FIREWALL_UNITS], { timeout: 5000 })
+              .then((r) => r.stdout, (e: { stdout?: string }) => e?.stdout ?? "");
+            return linuxFirewallFromSystemctl(String(out));
+          }
+          if (process.platform !== "win32") return null;
           const r = await this.windowsHealth.executor.run<unknown>("firewallProfiles");
           if (!r.ok || !r.data) return null;
           const rows = (Array.isArray(r.data) ? r.data : [r.data]) as { Name?: unknown; Enabled?: unknown }[];

@@ -91,3 +91,11 @@ test("DNS: ignora marcadores do Windows e repetições; resolv.conf", () => {
   assert.deepEqual(cleanDnsServers(["fec0:0:0:ffff::1", "fec0:0:0:ffff::2", "192.168.1.1", "192.168.1.1", 5]), ["192.168.1.1"]);
   assert.deepEqual(parseResolvConf("# x\nnameserver 10.255.255.254\nsearch lan\nnameserver 1.1.1.1\n"), ["1.1.1.1", "10.255.255.254"]);
 });
+
+test("firewall Linux: só gestores ativos; nenhum ativo é indisponível", async () => {
+  const { linuxFirewallFromSystemctl } = await import("../dist/index.js");
+  assert.deepEqual(linuxFirewallFromSystemctl("inactive\nactive\ninactive\ninactive\n"), [{ name: "ufw", enabled: true }]);
+  assert.deepEqual(linuxFirewallFromSystemctl("active\ninactive\nactive\ninactive\n"), [{ name: "firewalld", enabled: true }, { name: "nftables", enabled: true }]);
+  assert.equal(linuxFirewallFromSystemctl("inactive\ninactive\ninactive\ninactive\n"), null);
+  assert.equal(linuxFirewallFromSystemctl("inactive\n"), null, "saída incompleta não é interpretada");
+});
