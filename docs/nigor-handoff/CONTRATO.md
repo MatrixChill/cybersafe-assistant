@@ -29,6 +29,10 @@ Um resultado conclusivo inclui `sha256` e `size` da cópia analisada. Todos
 devolvem `launchAuthorised: false`. A inspeção aceita EXE e MSI regulares
 até 64 MiB. Não executa o ficheiro, não o envia a fornecedores externos e
 não altera o original. O contrato serve para mostrar a evidência ao utilizador.
+A inspeção verifica novamente a identidade e o SHA-256 da cópia antes de
+devolver uma conclusão. Uma alteração da cópia produz o estado
+`inconclusive` com o motivo `snapshot-unverified`. Uma alteração do original
+produz `source-changed`. O pedido continua limitado a evidência sobre ficheiros.
 
 O comando agendado respeita o GameMode da sessão Linux quando este já estiver
 ativo. Aguarda até duas horas e volta a consultar o estado a cada 30 segundos.
