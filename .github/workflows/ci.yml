@@ -63,6 +63,8 @@ jobs:
           packages/service/test/definitions-update-truth.test.js
           packages/service/test/p1-1-clam-db-gate.test.js
           packages/service/test/p1-1-error-live-child.test.js
+          packages/service/test/network-shield-runtime.test.js
+          packages/core/test/network-shield.test.js
       - name: Complete desktop suite on Linux
         run: npm test -w @cybersafe/desktop
       - name: Linux persistent ClamAV and cross-volume safety contracts
@@ -156,6 +158,9 @@ jobs:
       - name: Anti-Stealer — captura ETW real com dados sintéticos
         run: |
           ./scripts/anti-stealer/validate-etw.ps1 -Readers 200 -SoakSeconds 20 -CiRunner -MinRatio 0.95
+
+      - name: Network Shield — privacidade e ciclo de vida
+        run: node --test packages/service/test/network-shield-runtime.test.js packages/core/test/network-shield.test.js
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Assinatura de release (unitário + segurança do workflow)

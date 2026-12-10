@@ -90,6 +90,70 @@ test("Linux: resolv.conf e proxy do ambiente; firewall fica indisponível", asyn
   assert.equal(s.firewall.state, "unavailable");
 });
 
+test("Linux: o estado e o histórico só mostram o destino do proxy", async (t) => {
+  const baseDir = dir();
+  t.after(() => fs.rmSync(baseDir, { recursive: true, force: true }));
+  const env = {};
+  const rt = new NetworkShieldRuntime({
+    baseDir, platform: "linux", flagged: () => [], sources: { proxyEnv: () => env },
+  });
+  await rt.collectNow();
+  env.https_proxy = "http://fixture-user:fixture-password@proxy.example:8080/private?token=fixture#fragment";
+  const events = await rt.collectNow();
+  assert.deepEqual(rt.getState().proxy, { state: "ok", enabled: true, server: "proxy.example:8080" });
+  assert.equal(events[0].kind, "proxy-enabled");
+  assert.match(events[0].summary, /proxy\.example:8080/);
+  assert.doesNotMatch(fs.readFileSync(path.join(baseDir, "network-shield-history.json"), "utf8"), /fixture|private|fragment/);
+
+  env.https_proxy = "socks5h://fixture-user:fixture-password@[2001:db8::1]:1080";
+  await rt.collectNow();
+  assert.equal(rt.getState().proxy.server, "[2001:db8::1]:1080");
+
+  env.https_proxy = "http://";
+  await rt.collectNow();
+  assert.deepEqual(rt.getState().proxy, { state: "ok", enabled: true });
+});
+
+test("arrancar duas vezes só arma um temporizador", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const baseDir = dir();
+  t.after(() => fs.rmSync(baseDir, { recursive: true, force: true }));
+  let reads = 0;
+  const rt = new NetworkShieldRuntime({
+    baseDir, platform: "win32", flagged: () => [],
+    sources: { firewall: async () => { reads++; return null; } },
+  });
+  rt.start();
+  rt.start();
+  t.mock.timers.tick(1);
+  rt.stop();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(reads, 1);
+});
+
+test("parar durante uma recolha impede a publicação e novas recolhas", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const baseDir = dir();
+  t.after(() => fs.rmSync(baseDir, { recursive: true, force: true }));
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  let reads = 0;
+  const rt = new NetworkShieldRuntime({
+    baseDir, platform: "win32", flagged: () => [],
+    sources: { firewall: () => { reads++; return pending; } },
+  });
+
+  rt.start();
+  t.mock.timers.tick(1);
+  assert.equal(reads, 1);
+  rt.stop();
+  release(null);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(rt.getState().cost.collections, 0);
+  t.mock.timers.tick(120_000);
+  assert.equal(reads, 1);
+});
+
 test("Linux: serviço de firewall ativo é lido, marcado como base 'service' e desligar o serviço é alteração", async () => {
   let fw = [{ name: "ufw", enabled: true }];
   const rt = new NetworkShieldRuntime({ baseDir: dir(), platform: "linux", flagged: () => [], sources: { firewall: async () => fw, resolvConf: async () => "nameserver 10.0.0.1\n", proxyEnv: () => ({}) } });
