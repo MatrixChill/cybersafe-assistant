@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-10T08:18:08.3646204+00:00",
+  "runs": 6,
+  "separate": {
+    "cpuMsMedian": 4031,
+    "peakWorkingSetMB": 0.0,
+    "serialWallMsMedian": 2618
+  },
+  "combined": {
+    "cpuMsMedian": 2328,
+    "peakWorkingSetMB": 0.0,
+    "wallMsMedian": 1689
+  },
+  "samples": [
+    {
+      "separateCpuMs": 4016,
+      "separatePeakMB": 0.0,
+      "separateSerialMs": 2838,
+      "combinedCpuMs": 2609,
+      "combinedPeakMB": 0.0,
+      "combinedMs": 1716
+    },
+    {
+      "separateCpuMs": 4281,
+      "separatePeakMB": 0.0,
+      "separateSerialMs": 2619,
+      "combinedCpuMs": 2219,
+      "combinedPeakMB": 0.0,
+      "combinedMs": 1683
+    },
+    {
+      "separateCpuMs": 4344,
+      "separatePeakMB": 0.0,
+      "separateSerialMs": 2588,
+      "combinedCpuMs": 2328,
+      "combinedPeakMB": 0.0,
+      "combinedMs": 1689
+    },
+    {
+      "separateCpuMs": 4015,
+      "separatePeakMB": 0.0,
+      "separateSerialMs": 2618,
+      "combinedCpuMs": 2266,
+      "combinedPeakMB": 0.0,
+      "combinedMs": 1685
+    },
+    {
+      "separateCpuMs": 3938,
+      "separatePeakMB": 0.0,
+      "separateSerialMs": 2585,
+      "combinedCpuMs": 2672,
+      "combinedPeakMB": 0.0,
+      "combinedMs": 1763
+    },
+    {
+      "separateCpuMs": 4031,
+      "separatePeakMB": 0.0,
+      "separateSerialMs": 2541,
+      "combinedCpuMs": 2188,
+      "combinedPeakMB": 0.0,
+      "combinedMs": 1632
+    }
+  ]
+}

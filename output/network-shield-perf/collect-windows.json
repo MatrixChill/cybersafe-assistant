@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-10T07:38:12.896Z",
+  "machine": "PC de desenvolvimento (Windows 11)",
+  "runs": [
+    {
+      "wallMs": 2810,
+      "nodeCpuMs": 16,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1549,
+      "nodeCpuMs": 15,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1536,
+      "nodeCpuMs": 16,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1554,
+      "nodeCpuMs": 0,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1547,
+      "nodeCpuMs": 77,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1540,
+      "nodeCpuMs": 0,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1539,
+      "nodeCpuMs": 0,
+      "fwOk": true,
+      "postureOk": true
+    },
+    {
+      "wallMs": 1550,
+      "nodeCpuMs": 16,
+      "fwOk": true,
+      "postureOk": true
+    }
+  ],
+  "wallMs": {
+    "min": 1536,
+    "median": 1549,
+    "max": 2810
+  },
+  "per10minCollections": {
+    "balanced": 10,
+    "economy": 3.3333333333333335,
+    "ultraLite": 2
+  }
+}

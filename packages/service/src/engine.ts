@@ -634,6 +634,13 @@ export class ProtectionEngineService {
     this.definitionsDir = path.join(this.baseDir, "definitions");
     this.antiStealer = new AntiStealerRuntime({ baseDir: this.baseDir });
     // Network Shield: só consultas fixas de leitura (lista fechada do executor) e /etc/resolv.conf.
+    // Uma só chamada ao PowerShell por recolha: firewall e postura partilham o mesmo resultado.
+    type NsSnap = { fw?: unknown; dnsOk?: boolean; dns?: unknown[]; winhttp?: number[] | null };
+    let nsSnap: { at: number; p: Promise<{ ok: boolean; data: NsSnap | null }> } | null = null;
+    const nsSnapshot = () => {
+      if (!nsSnap || Date.now() - nsSnap.at > 5000) nsSnap = { at: Date.now(), p: this.windowsHealth.executor.run<NsSnap>("networkShieldSnapshot") };
+      return nsSnap.p;
+    };
     this.networkShield = new NetworkShieldRuntime({
       baseDir: this.baseDir,
       platform: process.platform,
@@ -647,14 +654,15 @@ export class ProtectionEngineService {
             return linuxFirewallFromSystemctl(String(out));
           }
           if (process.platform !== "win32") return null;
-          const r = await this.windowsHealth.executor.run<unknown>("firewallProfiles");
-          if (!r.ok || !r.data) return null;
-          const rows = (Array.isArray(r.data) ? r.data : [r.data]) as { Name?: unknown; Enabled?: unknown }[];
+          const r = await nsSnapshot();
+          if (!r.ok || !r.data || r.data.fw == null || (Array.isArray(r.data.fw) && r.data.fw.length === 0)) return null;
+          const rows = (Array.isArray(r.data.fw) ? r.data.fw : [r.data.fw]) as { Name?: unknown; Enabled?: unknown }[];
           return rows.filter((x) => typeof x?.Name === "string" && typeof x?.Enabled === "boolean").map((x) => ({ name: x.Name as string, enabled: x.Enabled as boolean }));
         },
         posture: async () => {
-          const r = await this.windowsHealth.executor.run<{ dnsOk?: boolean; dns?: unknown[]; winhttp?: number[] | null }>("networkPosture");
-          return r.ok ? r.data : null;
+          if (process.platform !== "win32") return null;
+          const r = await nsSnapshot();
+          return r.ok && r.data ? { dnsOk: r.data.dnsOk, dns: r.data.dns, winhttp: r.data.winhttp } : null;
         },
         resolvConf: async () => fs.readFile("/etc/resolv.conf", "utf-8").then((t) => t.slice(0, 65536)).catch(() => null),
         proxyEnv: () => ({ https_proxy: process.env.https_proxy, HTTPS_PROXY: process.env.HTTPS_PROXY, http_proxy: process.env.http_proxy, HTTP_PROXY: process.env.HTTP_PROXY }),
