@@ -63,6 +63,7 @@ jobs:
           packages/service/test/definitions-update-truth.test.js
           packages/service/test/p1-1-clam-db-gate.test.js
           packages/service/test/p1-1-error-live-child.test.js
+          packages/service/test/linux-executable-inspection.test.js
           packages/service/test/anti-stealer-runtime.test.js
           packages/service/test/network-shield-runtime.test.js
           packages/core/test/network-shield.test.js
