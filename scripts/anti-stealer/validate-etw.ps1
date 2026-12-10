@@ -52,6 +52,7 @@ foreach ($j in $jobs) { [void]$j.WaitForExit(10000) }  # Wait-Process falha no p
 # Um leitor mais longo, para provar a identificação com o processo vivo.
 Get-Content (Join-Path $cred "key_2.txt") | Out-Null
 $burstMs = $sw.ElapsedMilliseconds
+$readerPids = @{}; foreach ($j in $jobs) { $readerPids[[int]$j.Id] = $true }
 
 # Estabilidade: leituras espaçadas durante o período de soak.
 $end = (Get-Date).AddSeconds($SoakSeconds)
@@ -68,6 +69,12 @@ $proc.WaitForExit(5000) | Out-Null
 $lines = Get-Content $log | Where-Object { $_ } | ForEach-Object { try { $_ | ConvertFrom-Json } catch { $null } } | Where-Object { $_ }
 $opens = @($lines | Where-Object type -eq "open")
 $stats = @($lines | Where-Object type -eq "stats") | Select-Object -Last 1
+# Correspondência com o que o ensaio fez, não só a contagem total:
+# cada leitor cmd.exe pelo PID, cada ficheiro sintético pelo nome, e o leitor vivo (este PowerShell).
+$matchedReaders = @($opens | Where-Object { $readerPids.ContainsKey([int]$_.pid) } | ForEach-Object { [int]$_.pid } | Sort-Object -Unique).Count
+$filesSeen = @($opens | ForEach-Object { if ($_.path -match "key_(\d+)\.txt$") { [int]$Matches[1] } } | Sort-Object -Unique).Count
+$liveSelf = @($opens | Where-Object { [int]$_.pid -eq $PID -and $_.exe -match "(pwsh|powershell)\.exe$" }).Count
+$readerExeOk = @($opens | Where-Object { $readerPids.ContainsKey([int]$_.pid) -and $_.exe } | Where-Object { $_.exe -notmatch "cmd\.exe$" }).Count
 $report = [ordered]@{
   generatedAt   = (Get-Date).ToString("o")
   readers       = $Readers
@@ -78,6 +85,11 @@ $report = [ordered]@{
   withStart     = @($opens | Where-Object { $_.start -ge 0 }).Count
   exeNames      = $opens | Where-Object { $_.exe } | ForEach-Object { Split-Path $_.exe -Leaf } | Group-Object | ForEach-Object { "$($_.Name)=$($_.Count)" }
   seenByMonitor = $stats.seen
+  readersMatched = $matchedReaders
+  syntheticFiles = 20
+  syntheticFilesSeen = $filesSeen
+  liveReaderEvents = $liveSelf
+  wrongExeForReader = $readerExeOk
   lost          = $stats.lost
   buffersLost   = $stats.buffersLost
   unavailable   = @($lines | Where-Object type -eq "unavailable").reason
@@ -92,7 +104,7 @@ $report | ConvertTo-Json -Depth 4
 Remove-Item -Recurse -Force $lab
 Remove-Item $log -ErrorAction SilentlyContinue
 if ($MinRatio -gt 0) {
-  if ($report.opens -lt [math]::Floor($report.expectedMin * $MinRatio) -or $report.withExe -eq 0) {
-    if (Test-Path $err) { Write-Host "stderr do monitor:"; Get-Content $err -TotalCount 20 }; Write-Host "ETW: captura insuficiente ($($report.opens) de $($report.expectedMin) esperados)."; exit 1
+  if ($report.opens -lt [math]::Floor($report.expectedMin * $MinRatio) -or $report.withExe -eq 0 -or $report.readersMatched -lt [math]::Floor($Readers * $MinRatio) -or $report.syntheticFilesSeen -lt 20 -or $report.liveReaderEvents -eq 0 -or $report.wrongExeForReader -gt 0) {
+    if (Test-Path $err) { Write-Host "stderr do monitor:"; Get-Content $err -TotalCount 20 }; Write-Host "ETW: captura insuficiente ($($report.opens) de $($report.expectedMin) esperados; leitores $($report.readersMatched)/$Readers; ficheiros $($report.syntheticFilesSeen)/20; leitor vivo $($report.liveReaderEvents); executável errado $($report.wrongExeForReader))."; exit 1
   }
 }  # contém caminhos da pasta sintética apenas, mas não é preciso guardá-lo
