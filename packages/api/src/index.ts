@@ -18,7 +18,8 @@ type Severity = "low" | "medium" | "high" | "critical";
 import AdmZip from "adm-zip";
 import { createBoundedUpload } from "./upload-limits.js";
 import { readBoundedArchiveEntry, ArchiveEntryError, ARCHIVE_MAX_ENTRIES, ARCHIVE_MAX_TOTAL_BYTES } from "@cybersafe/core/dist/archive-limits.js";
-import { prisma, isAuthTokenRevoked, revokeAuthToken } from "./db.js";
+import { prisma, isAuthTokenRevoked, revokeAuthToken } from "./db.js";
+import { listStatuses, setStatus, clearStatuses, validateStatusBody, RETENTION_DAYS as INVESTIGATION_RETENTION_DAYS } from "./investigation-store.js";
 import type { User, Company } from "./db.js";
 import { DATABASE_FILE_PATH } from "./db.js";
 import { createLifecycleRecorder, installProcessDiagnostics, resolveLifecycleLogPath } from "./lifecycle.js";
@@ -889,6 +890,26 @@ app.post("/api/ai/process-consent/one-shot", requireAuth, (req, res) => {
 });
 
 // ── Status da IA (sem expor chaves) — permite à app mostrar ONLINE/LOCAL ──
+// ── Centro de Investigação: estado que a pessoa atribuiu a cada incidente (por conta) ──
+app.get("/api/investigation/status", requireAuth, (req, res) => {
+  const userId = (req as AuthenticatedRequest).principal?.userId;
+  if (!userId) { res.status(401).json({ message: "A sessão deixou de estar disponível.", code: "unauthenticated" }); return; }
+  res.json({ statuses: listStatuses(userId), retentionDays: INVESTIGATION_RETENTION_DAYS });
+});
+app.put("/api/investigation/status", requireAuth, (req, res) => {
+  const userId = (req as AuthenticatedRequest).principal?.userId;
+  if (!userId) { res.status(401).json({ message: "A sessão deixou de estar disponível.", code: "unauthenticated" }); return; }
+  const v = validateStatusBody(req.body);
+  if (v.ok === false) { res.status(400).json({ message: v.message, code: "invalid_request" }); return; }
+  setStatus(userId, v);
+  res.json({ ok: true });
+});
+app.delete("/api/investigation/status", requireAuth, (req, res) => {
+  const userId = (req as AuthenticatedRequest).principal?.userId;
+  if (!userId) { res.status(401).json({ message: "A sessão deixou de estar disponível.", code: "unauthenticated" }); return; }
+  res.json({ removed: clearStatuses(userId) });
+});
+
 app.get("/api/ai/status", requireAuth, async (_req, res) => {
   const reachable = await checkAiAvailability();
   res.json({
