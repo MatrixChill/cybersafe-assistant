@@ -186,6 +186,8 @@ export type TitlebarPageLabel =
   | "Quarentena"
   | "Análise de Segurança"
   | "Monitor em Tempo Real"
+  | "Anti-Stealer"
+  | "Network Shield"
   | "Gestor de Tarefas"
   | "Otimizar"
   | "Simulador"
