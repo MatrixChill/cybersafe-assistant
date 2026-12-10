@@ -46,3 +46,12 @@ cp "$script_dir/wsl-paths.sh" "$test_dir/detached/wsl-paths.sh"
   [[ "$(CYBERSAFE_WSL_REPO="$configured" cybersafe_wsl_repo)" == "$configured" ]]
 )
 printf '%s\n' 'ok 6 - detached helper requires an explicit checkout'
+
+cp "$script_dir/wsl-bootstrap.sh" "$test_dir/detached/wsl-bootstrap.sh"
+empty_home="$test_dir/Conta Teste"
+invalid_repo="$test_dir/checkout em falta"
+if HOME="$empty_home" CYBERSAFE_WSL_REPO="$invalid_repo" bash "$test_dir/detached/wsl-bootstrap.sh" >/dev/null 2>&1 ||
+  [[ -e "$empty_home" ]]; then
+  exit 1
+fi
+printf '%s\n' 'ok 7 - bootstrap rejects an invalid checkout before creating the Node home'

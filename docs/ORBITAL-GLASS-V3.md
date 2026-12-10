@@ -4,7 +4,8 @@
 **Projeto:** CyberSafe Assistant  
 **Branch:** `feat/orbital-glass-v3`  
 **Base / RC12:** `2bbca4a1a7f8378410457a9033b268a822331620`  
-**Worktree usado:** `%USERPROFILE%\.cybersafe-integration\main-merge-20261103\repo`  
+**Worktree usado:** `%USERPROFILE%\.cybersafe-integration\main-merge-20261103\repo`
+
 **Commits de implementação:** `914be23`, `c0c4c6a`, `05790c0`  
 **Release/feed:** não alterados; não foi feito push nem publicação.
 

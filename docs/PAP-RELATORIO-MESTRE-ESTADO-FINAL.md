@@ -1,7 +1,8 @@
 # CyberSafe Assistant — Relatório Mestre de Estado e Continuidade
 
 **Data da auditoria:** 2026-11-01  
-**Worktree:** `%USERPROFILE%\.cybersafe-integration\freebuff-r7-continuacao-20261101\repo`  
+**Worktree:** `%USERPROFILE%\.cybersafe-integration\freebuff-r7-continuacao-20261101\repo`
+
 **Branch:** `freebuff/r7-final-integration-20261101`  
 **HEAD:** `4073a7a11c4123fca45eed8cdd9f0bf3c6d80a2d`  
 **Upstream da branch:** `origin/freebuff/r7-final-integration-20261101` @ `eff47f5` (4 commits locais não publicados)  
