@@ -9,7 +9,7 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Seguimento · 10 de dezembro
 
-- Documentação e links públicos integrados pelo PR #35 em `997deaa`. O PR #34 teve CI verde antes da correção adicional do Network Shield em `ca0ee7a`, com 21 testes dirigidos aprovados. Aguarda revisão humana. A explicação local do MATRIX no Centro de Investigação está no PR #36, que depende do #34. Passaram 3117 testes da aplicação e cinco testes de isolamento por conta na API.
+- Documentação e links públicos integrados pelo PR #35 em `997deaa`. O PR #34 teve CI verde antes das correções adicionais do Network Shield (`ca0ee7a`) e da identidade no Anti-Stealer (`8e9006f`), com 54 testes dirigidos aprovados. Aguarda revisão humana. A explicação local do MATRIX no Centro de Investigação está no PR #36, que depende do #34. Passaram 3117 testes da aplicação e cinco testes de isolamento por conta na API.
 - Website bilingue medido de novo no Lighthouse. Desempenho 99–100, acessibilidade e boas práticas 100 e SEO 92. Faltam o domínio e os URLs absolutos para corrigir o `hreflang`.
 - Consultar o [handoff de 10 de dezembro](HANDOFF-CODEX.md) para os resultados, as limitações e os bloqueios de distribuição.
 
