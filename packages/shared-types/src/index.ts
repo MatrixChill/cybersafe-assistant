@@ -3005,6 +3005,8 @@ export interface NetworkShieldState {
   firewall: { state: "ok" | "unavailable"; profiles: { name: string; enabled: boolean }[] };
   dns: { state: "ok" | "unavailable"; servers: string[] };
   proxy: { state: "ok" | "unavailable"; enabled: boolean; server?: string; autoConfigUrl?: string };
+  /** Proxy da conta (WinINET). Lido pela app na sessão do utilizador, não pelo serviço. */
+  userProxy?: { state: "ok" | "unavailable" | "not-applicable"; enabled: boolean; server?: string; autoConfigUrl?: string };
   connections: { state: "ok" | "unavailable"; perProcess: boolean; count: number };
   events: NetworkShieldEvent[];
   cost: { collections: number; lastCollectMs: number; maxCollectMs: number };

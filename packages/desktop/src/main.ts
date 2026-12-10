@@ -480,6 +480,7 @@ function createWindow() {
 
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createRendererRecovery } from "./renderer-recovery.js";
+import { readUserProxy } from "./user-proxy.js";
 
 const rendererRecovery = createRendererRecovery();
 
@@ -2031,7 +2032,10 @@ function registerIpc(
   serviceRequest("service:get-pcstate", () => client.request("pcstate.get", undefined));
   serviceRequest("service:get-antistealer", () => client.request("antistealer.getState", undefined));
   serviceRequest("service:export-antistealer", () => client.request("antistealer.export", undefined));
-  serviceRequest("service:get-networkshield", () => client.request("networkshield.getState", undefined));
+  serviceRequest("service:get-networkshield", async () => {
+    const [state, userProxy] = await Promise.all([client.request("networkshield.getState", undefined), readUserProxy()]);
+    return state ? { ...state, userProxy } : state;
+  });
   serviceRequest("service:restore-quarantine", (_event, id: string, trustAfterRestore = false) =>
     client.request("quarantine.restore", { id, trustAfterRestore }));
   serviceRequest("service:delete-quarantine", (_event, id: string) => client.request("quarantine.delete", { id }));

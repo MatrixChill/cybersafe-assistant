@@ -32,6 +32,16 @@ export function proxySummary(s: NetworkShieldState): { text: string; tone: Tone 
   return { text: `Proxy em ${s.proxy.server ?? s.proxy.autoConfigUrl ?? "destino desconhecido"}`, tone: "info" };
 }
 
+/** Proxy da conta (Windows). null quando não se aplica e a linha não deve aparecer. */
+export function userProxySummary(s: NetworkShieldState): { text: string; tone: Tone } | null {
+  const u = s.userProxy;
+  if (!u || u.state === "not-applicable") return null;
+  if (u.state !== "ok") return { text: "Indisponível", tone: "muted" };
+  if (!u.enabled) return { text: "Sem proxy", tone: "ok" };
+  if (u.autoConfigUrl) return { text: `Configuração automática em ${u.autoConfigUrl}`, tone: "info" };
+  return { text: `Proxy em ${u.server ?? "destino desconhecido"}`, tone: "info" };
+}
+
 export const SEVERITY_META: Record<NetworkShieldEvent["severity"], { label: string; tone: Tone }> = {
   info: { label: "Informação", tone: "info" },
   watch: { label: "A acompanhar", tone: "warning" },

@@ -44,3 +44,13 @@ test("página renderiza sem serviço, sem inventar estado", () => {
   assert.match(html, /Não vê o conteúdo do que envia ou recebe/);
   assert.doesNotMatch(html, /Cobertura completa/);
 });
+
+test("proxy da conta: só aparece quando se aplica", async () => {
+  const { userProxySummary } = await import("../src/lib/networkShieldPresentation");
+  assert.equal(userProxySummary(base), null);
+  assert.equal(userProxySummary({ ...base, userProxy: { state: "not-applicable", enabled: false } }), null);
+  assert.deepEqual(userProxySummary({ ...base, userProxy: { state: "ok", enabled: false } }), { text: "Sem proxy", tone: "ok" });
+  assert.equal(userProxySummary({ ...base, userProxy: { state: "ok", enabled: true, server: "127.0.0.1:8888" } })?.text, "Proxy em 127.0.0.1:8888");
+  assert.match(userProxySummary({ ...base, userProxy: { state: "ok", enabled: true, autoConfigUrl: "http://wpad/proxy.pac" } })?.text ?? "", /Configuração automática/);
+  assert.equal(userProxySummary({ ...base, userProxy: { state: "unavailable", enabled: false } })?.text, "Indisponível");
+});

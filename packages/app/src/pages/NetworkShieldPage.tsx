@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Network, Info } from "lucide-react";
 import type { NetworkShieldState } from "@cybersafe/shared-types";
 import { cn } from "@/lib/utils";
-import { SEVERITY_META, coverageText, eventAdvice, firewallSummary, proxySummary, type Tone } from "@/lib/networkShieldPresentation";
+import { SEVERITY_META, coverageText, eventAdvice, firewallSummary, proxySummary, userProxySummary, type Tone } from "@/lib/networkShieldPresentation";
 
 const TONE_TEXT: Record<Tone, string> = {
   ok: "text-cyber-green", info: "text-cyber-cyan", warning: "text-cyber-yellow", danger: "text-cyber-red", muted: "text-muted-foreground",
@@ -39,6 +39,7 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
   const cov = coverageText(state, serviceConnected);
   const fw = state ? firewallSummary(state) : null;
   const px = state ? proxySummary(state) : null;
+  const upx = state ? userProxySummary(state) : null;
 
   return (
     <div className="p-4 sm:p-8 space-y-6 animate-in fade-in duration-500">
@@ -64,7 +65,8 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
           <dl>
             <Row label="Firewall" value={fw.text} tone={fw.tone} />
             <Row label="Servidores DNS" value={state.dns.state === "ok" ? (state.dns.servers.join(", ") || "Nenhum configurado") : "Indisponível"} tone={state.dns.state === "ok" ? "info" : "muted"} />
-            <Row label="Proxy" value={px.text} tone={px.tone} />
+            <Row label={upx ? "Proxy do sistema" : "Proxy"} value={px.text} tone={px.tone} />
+            {upx && <Row label="Proxy da sua conta" value={upx.text} tone={upx.tone} />}
             <Row
               label="Ligações ativas"
               value={state.connections.state === "ok" ? `${state.connections.count}${state.connections.perProcess ? " (com o programa de cada uma)" : " (sem saber o programa)"}` : "Indisponível"}
@@ -104,7 +106,7 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
         <h2 className="mb-1 flex items-center gap-1.5 font-semibold text-foreground"><Info className="h-4 w-4" aria-hidden />Limites</h2>
         <ul className="list-disc space-y-1 pl-5">
           <li>Lê a cada minuto (Equilibrado), 3 minutos (Económico) ou 5 minutos (Ultra Lite). Uma alteração que dure menos do que isso pode não ser vista.</li>
-          <li>No Windows, o proxy lido é o da máquina (WinHTTP). O proxy configurado só para a sua conta ainda não é lido.</li>
+          <li>No Windows, o proxy do sistema (WinHTTP) é lido pelo serviço e o da sua conta pela app. Uma alteração ao proxy da conta aparece no estado, mas ainda não gera alerta.</li>
           <li>No Linux, o estado do firewall não é lido.</li>
           <li>Uma ligação só é associada a um programa sinalizado quando o número do processo, o nome do executável e a hora coincidem.</li>
         </ul>
