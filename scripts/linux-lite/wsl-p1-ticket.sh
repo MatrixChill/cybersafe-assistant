@@ -8,7 +8,8 @@
 set -u
 export PATH="$HOME/.local/node/bin:$PATH"
 REPO="${REPO:-$HOME/cybersafe-linux-lite}"
-SRCDIR="/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo"
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+SRCDIR="$(cybersafe_wsl_repo)" || exit 1
 SOCK="$HOME/.cybersafe-linux-lite/engine.sock"
 LOG=/tmp/cs-ticket-service.log
 

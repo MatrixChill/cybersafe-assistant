@@ -49,7 +49,7 @@ test('real preload exposes only fixed channels, strips extra input and never con
  // fica no sinal menos destrutivo, em vez de um sinal interpretado à jusante.
  calls.length=0;await bridge.prepareProcessTermination({...p,mode:'SIGKILL'});
  assert.deepEqual(JSON.parse(JSON.stringify(calls[0])),['service:prepare-process-termination',p]);
- await bridge.prepareProcessTermination({...p,mode:'sigkill',path:'/home/caioc/segredo'});
+ await bridge.prepareProcessTermination({...p,mode:'sigkill',path:'/home/alexdemo/segredo'});
  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])),['service:prepare-process-termination',{...p,mode:'sigkill'}]);
 });
 

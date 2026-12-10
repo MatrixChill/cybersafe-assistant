@@ -598,7 +598,7 @@ describe("fronteira processes.list", () => {
     // e foi retirada deste candidato.
     const candidatos = [
       new URL("../../native-windows/src/index.ts", import.meta.url),
-      "C:/Users/caioc/.cybersafe-integration/realdev-qoder-20261019/repo/packages/native-windows/src/index.ts",
+      path.join(os.homedir(), ".cybersafe-integration", "realdev-qoder-20261019", "repo", "packages", "native-windows", "src", "index.ts"),
     ];
     let codigo = null;
     for (const origem of candidatos) {

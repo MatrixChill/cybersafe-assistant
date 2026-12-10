@@ -15,7 +15,8 @@
 # Não analisa ficheiros, não monta nada, escreve apenas em /tmp.
 set -u
 
-REPO=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+REPO="$(cybersafe_wsl_repo)" || exit 1
 # O Node de Linux vive em $HOME/.local/node (instalação manual, não no PATH de
 # uma shell não interativa). Sem aqui, a sonda pararia — é o arranque das outras
 # sondas deste directório, não uma invenção.

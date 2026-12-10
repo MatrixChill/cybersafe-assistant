@@ -1,6 +1,7 @@
 set -eu
 export PATH="$HOME/.local/node/bin:$PATH"
-S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+S="$(cybersafe_wsl_repo)" || exit 1
 D="$HOME/cybersafe-linux-lite"
 
 echo "node_bin=$(command -v node)"

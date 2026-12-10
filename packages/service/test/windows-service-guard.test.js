@@ -83,7 +83,7 @@ test("R7: wrapper exacto permite reinstalar; wrapper alheio é conflito", () => 
   const foreign = decideInstall({
     platform: "win32",
     scriptPath: script,
-    query: { state: "present", commandLine: `"C:\\Users\\caioc\\Downloads\\cybersafe-assistant\\packages\\service\\src\\daemon\\cybersafeengine.exe"` },
+    query: { state: "present", commandLine: `"C:\\Users\\alexdemo\\Downloads\\cybersafe-assistant\\packages\\service\\src\\daemon\\cybersafeengine.exe"` },
   });
   assert.equal(foreign.ok, false);
   assert.match(foreign.reason, /outro wrapper/);

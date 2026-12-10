@@ -214,9 +214,9 @@ describe("security-notifications — privacidade: nada de caminho pessoal no toa
 
   it("threat com artifactPath spacado: basename completo, zero prefixo privado", () => {
     const { shown, mgr } = makeHarness();
-    mgr.handleEvent(evt({ data: { artifactPath: "C:\\Users\\caioc\\Meus Documentos\\nota.exe" } }));
+    mgr.handleEvent(evt({ data: { artifactPath: "C:\\Users\\alexdemo\\Meus Documentos\\nota.exe" } }));
     assert.match(shown[0].body, /nota\.exe/);
-    assert.doesNotMatch(shown[0].body, /caioc|Meus Documentos|Users/i);
+    assert.doesNotMatch(shown[0].body, /alexdemo|Meus Documentos|Users/i);
   });
 
   it("quarantine.added com fileName que e caminho: corpo usa basename", () => {
@@ -228,25 +228,25 @@ describe("security-notifications — privacidade: nada de caminho pessoal no toa
 
   it("engine.health com name que e caminho: name sanitizado", () => {
     const { shown, mgr } = makeHarness();
-    mgr.handleEvent(evt({ type: "engine.health", severity: "high", summary: "x", data: { essentialUnavailable: true, name: "C:\\tools\\caioc\\clamscan.exe" } }));
+    mgr.handleEvent(evt({ type: "engine.health", severity: "high", summary: "x", data: { essentialUnavailable: true, name: "C:\\tools\\alexdemo\\clamscan.exe" } }));
     assert.match(shown[0].body, /clamscan\.exe/);
-    assert.doesNotMatch(shown[0].body, /tools|caioc|C:/i);
+    assert.doesNotMatch(shown[0].body, /tools|alexdemo|C:/i);
   });
 
   it("UNC e POSIX nos dados estruturados: basename sem sufixo privado", () => {
     const { shown, mgr } = makeHarness();
     mgr.handleEvent(evt({ data: { filePath: "\\\\srv\\share\\dir\\x.dll" } }));
-    mgr.handleEvent(evt({ data: { artifactPath: "/home/caioc/secret/y.bin" }, severity: "high" }));
+    mgr.handleEvent(evt({ data: { artifactPath: "/home/alexdemo/secret/y.bin" }, severity: "high" }));
     assert.equal(shown.length, 2);
     assert.match(shown[0].body, /x\.dll/);
     assert.doesNotMatch(shown[0].body, /srv|share|dir/);
     assert.match(shown[1].body, /y\.bin/);
-    assert.doesNotMatch(shown[1].body, /home|caioc|secret/);
+    assert.doesNotMatch(shown[1].body, /home|alexdemo|secret/);
   });
 
   it("redaction NAO estraga texto sem caminhos nem muda o dedup por path real", () => {
     const { shown, mgr, advance } = makeHarness();
-    const dados = { fileName: "ransomware.exe", verdict: "malicious", artifactPath: "C:\\Users\\caioc\\a.exe" };
+    const dados = { fileName: "ransomware.exe", verdict: "malicious", artifactPath: "C:\\Users\\alexdemo\\a.exe" };
     mgr.handleEvent(evt({ summary: "Ameaça detetada em ransomware.exe", data: dados }));
     assert.equal(shown[0].body, "Ameaça detetada em ransomware.exe");
     advance(5_000);

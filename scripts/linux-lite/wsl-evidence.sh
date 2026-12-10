@@ -1,4 +1,6 @@
 set -u
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+ARTIFACTS_DIR="$(cybersafe_wsl_artifacts_dir)" || exit 1
 export PATH="$HOME/.local/node/bin:$PATH"
 export DISPLAY=:0
 
@@ -59,7 +61,8 @@ SENHA="$CS_DEV_SENHA" REG=$(curl -s -X POST "http://127.0.0.1:$CS_API_PORT/auth/
   -d "{\"name\":\"Dev Linux\",\"email\":\"$CS_DEV_EMAIL\",\"password\":\"$SENHA\",\"type\":\"personal\"}")
 echo "registo: $(printf '%s' "$REG" | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);console.log(j.user?('ok id='+j.user.id+' role='+j.user.role):(j.error||j.message||'sem user no corpo'))}catch{console.log((d||'sem resposta').slice(0,140))}})")"
 
-CS_DEV_EMAIL="$CS_DEV_EMAIL" CS_DEV_SENHA="$CS_DEV_SENHA" node --input-type=module - <<'EOF'
+mkdir -p -- "$ARTIFACTS_DIR" || exit 1
+CS_DEV_EMAIL="$CS_DEV_EMAIL" CS_DEV_SENHA="$CS_DEV_SENHA" CS_ARTIFACTS_DIR="$ARTIFACTS_DIR" node --input-type=module - <<'EOF'
 const email = process.env.CS_DEV_EMAIL, senha = process.env.CS_DEV_SENHA;
 const alvo = (await (await fetch("http://127.0.0.1:9229/json/list")).json())
   .find((t) => t.type === "page" && /localhost:5173/.test(t.url));
@@ -113,7 +116,7 @@ const shot = await call("Page.captureScreenshot", { format: "png" });
 if (shot?.data) {
   const fs = await import("node:fs");
   const buf = Buffer.from(shot.data, "base64");
-  fs.writeFileSync("/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-linux-dashboard.png", buf);
+  fs.writeFileSync(`${process.env.CS_ARTIFACTS_DIR}/cybersafe-linux-dashboard.png`, buf);
   console.log("SCREENSHOT_OK bytes=" + buf.length);
 } else console.log("sem screenshot");
 ws.close();

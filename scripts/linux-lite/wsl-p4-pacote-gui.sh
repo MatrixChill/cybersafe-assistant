@@ -13,6 +13,8 @@
 #
 # Uso: wsl-p4-pacote-gui.sh [--limpar-perfil|--matar]
 set -u
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+ARTIFACTS_DIR="$(cybersafe_wsl_artifacts_dir)" || exit 1
 export PATH="$HOME/.local/node/bin:$PATH"
 D="$HOME/cybersafe-linux-lite"
 B="$D/packages/desktop/release-linux/linux-unpacked/cybersafe-assistant-linux-lite"
@@ -106,8 +108,8 @@ echo "--- o que o renderer do pacote mostra ---"
 # próprio Electron o que ele desenhou.
 timeout 25 node scripts/linux-lite/cdp-shot.mjs "$PORT" /tmp/cybersafe-pacote.png 2>&1 | head -3
 if [ -s /tmp/cybersafe-pacote.png ]; then
-  mkdir -p /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts
-  cp /tmp/cybersafe-pacote.png /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-pacote.png \
+  mkdir -p -- "$ARTIFACTS_DIR" || exit 1
+  cp /tmp/cybersafe-pacote.png "$ARTIFACTS_DIR/cybersafe-pacote.png" \
     && echo "COPIADO bytes=$(stat -c %s /tmp/cybersafe-pacote.png)"
 fi
 

@@ -10,7 +10,7 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'cs-classic-four-engine-proof-'));
 const hash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const digest = async (file) => hash(await fs.readFile(file));
-const dbSource = 'C:/Users/caioc/.cybersafe-integration/pap-integration-p0-codex-20261027/freshclam-validation/database';
+const dbSource = (process.env.CYBERSAFE_CLAMAV_DB_SOURCE || path.join(process.env.USERPROFILE || process.env.HOME || '.', '.cybersafe-integration', 'pap-integration-p0-codex-20261027', 'freshclam-validation', 'database'));
 process.env.NODE_ENV = 'development';
 process.env.CYBERSAFE_USB_PROTECTION = '0';
 process.env.CYBERSAFE_STARTUP_RESUME = '0';

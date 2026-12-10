@@ -4,7 +4,8 @@
 # do Windows é lido e copiado, nunca lançado, e os ficheiros criados são apagados
 # pela própria medição.
 set -uo pipefail
-SRC=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+SRC="$(cybersafe_wsl_repo)" || exit 1
 DST="$HOME/cybersafe-linux-lite"
 
 # Runtime Linux nativo: um `node` no PATH ou o interpretador instalado pelo

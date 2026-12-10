@@ -97,8 +97,8 @@ a decisão por plataforma; seis cobrem o portão completo `quarantinePathRefusal
 — ordem das três verificações, preguiça (caminho protegido não abre a tabela),
 motivo certo por caso, e a tabela consultada exatamente uma vez num caminho limpo.
 
-O caso que vale o corte é o prefixo: `/media/caioc/pen/malware.exe` com
-`/media/caioc/pen` na tabela **tem de poder ser isolado**; e
+O caso que vale o corte é o prefixo: `/media/<utilizador>/pen/malware.exe` com
+`/media/<utilizador>/pen` na tabela **tem de poder ser isolado**; e
 `/home/.../ficheiro.txt` com `/` na tabela idem.
 
 ## O motor, instalado e a perguntar-lhe por um isolamento

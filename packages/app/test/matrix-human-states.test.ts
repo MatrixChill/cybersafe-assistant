@@ -179,9 +179,9 @@ test("o trace só leva as chaves do pedido, e corta o resto", () => {
   for (const chave of ["requestId", "conversationId", "targetId", "consentState", "providerState", "origin"]) {
     assert.ok(linha.includes(chave), `falta a chave permitida ${chave}: ${linha}`);
   }
-  const texto = "Porque é que o WmiPrvSE consome RAM? C:\\Users\\caioc\\secret.txt key=sk-live-abc123";
+  const texto = "Porque é que o WmiPrvSE consome RAM? C:\\Users\\alexdemo\\secret.txt key=sk-live-abc123";
   const sujo = traceDePedido({ requestId: texto, conversationId: texto, targetId: texto } as any);
-  assert.doesNotMatch(sujo, /WmiPrvSE|caioc|secret|sk-live|Ram|RAM/i, sujo);
+  assert.doesNotMatch(sujo, /WmiPrvSE|alexdemo|secret|sk-live|Ram|RAM/i, sujo);
   assert.match(sujo, /\[omitido\]/, "valor fora do formato é omitido, não truncado a meio");
   const extra = traceDePedido({ requestId: "r1", qualquerCoisa: "segredo" } as any);
   assert.doesNotMatch(extra, /qualquerCoisa|segredo/, `campo fora da allowlist entrou: ${extra}`);

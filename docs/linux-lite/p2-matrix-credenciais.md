@@ -127,7 +127,7 @@ cd packages/desktop && node --import tsx --test test/p2-matrix-credenciais-linux
 
 ```bash
 # sonda real ao safeStorage do Electron 33.4.11 (WSL2; precisa do zip em ~/.cache/electron)
-wsl -e bash -lc 'S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
+wsl -e bash -lc 'S=/mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
   tr -d "\015" < $S/wsl-p2-matrix-sonda.sh > /tmp/sonda.sh && bash /tmp/sonda.sh "$S"'
 ```
 

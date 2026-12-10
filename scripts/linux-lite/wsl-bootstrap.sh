@@ -1,4 +1,6 @@
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+SRC="$(cybersafe_wsl_repo)" || exit 1
 export PATH="$HOME/.local/node/bin:$PATH"
 
 if [ ! -x "$HOME/.local/node/bin/node" ]; then
@@ -14,16 +16,15 @@ fi
 echo "node=$(node -v)"
 echo "npm=$(npm -v)"
 
-SRC="/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo"
 DST="$HOME/cybersafe-linux-lite"
-git config --global --add safe.directory "$SRC" >/dev/null 2>&1 || true
-git config --global --add safe.directory "$DST" >/dev/null 2>&1 || true
-if [ ! -d "$DST" ]; then
-  git clone -b experimental/linux-lite-qoder "$SRC" "$DST"
+if [ ! -e "$DST" ]; then
+  git -c safe.directory="$SRC" clone -- "$SRC" "$DST"
 else
-  git -C "$DST" fetch origin experimental/linux-lite-qoder:experimental/linux-lite-qoder 2>/dev/null || true
-  git -C "$DST" checkout experimental/linux-lite-qoder 2>/dev/null || true
-  git -C "$DST" pull --ff-only || true
+  cybersafe_wsl_repo "$DST" >/dev/null || exit 1
+  if [ ! -d "$DST/.git" ] && [ ! -f "$DST/.git" ]; then
+    printf '%s\n' 'A pasta local do Linux Lite já existe e não é um checkout Git.' >&2
+    exit 1
+  fi
 fi
 echo "branch=$(git -C "$DST" rev-parse --abbrev-ref HEAD)"
 echo "head=$(git -C "$DST" log --oneline -1)"

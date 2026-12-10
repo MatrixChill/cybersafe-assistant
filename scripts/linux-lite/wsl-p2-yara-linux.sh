@@ -1,6 +1,7 @@
 set -u
 export PATH="$HOME/.local/node/bin:$PATH"
-MNT="/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo"
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+MNT="$(cybersafe_wsl_repo)" || exit 1
 LITE="$HOME/cybersafe-linux-lite"
 
 # Só os ficheiros desta alteração. O resto da cópia Linux fica como está.

@@ -16,7 +16,7 @@ Ambos os gates de produção continuam desativados: confiança e instalação as
 ## Evidência
 
 - Laboratório nativo: 5 testes aprovados, incluindo processos reais, saídas 0/7, sobrevivência ao pai, bloqueio de escrita/renomeação, hash divergente, publisher recusado, consentimento retirado e falha de shutdown.
-- Evidência temporária: `C:\Users\caioc\AppData\Local\Temp\cs-handoff-e2e-yENF6w` e `C:\Users\caioc\AppData\Local\Temp\cs-handoff-e2e-Yf6WRa`.
+- Evidência temporária: `%USERPROFILE%\AppData\Local\Temp\cs-handoff-e2e-yENF6w` e `%USERPROFILE%\AppData\Local\Temp\cs-handoff-e2e-Yf6WRa`.
 - Simulador C++ inerte: não instala, não altera registo/serviços e não usa rede. O seam de publisher do laboratório não é utilizado na produção.
 - 61 testes de packaging/inventário aprovados. Alterar o binário auxiliar invalida o inventário futuro. Nenhum manifesto de freeze foi emitido.
 - 6 testes do gate de confiança aprovados. Dois testes SQLite, incluindo base real em memória e verificação de ausência de alterações, aprovados.

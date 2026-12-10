@@ -94,7 +94,7 @@ describe("estado das definições por fonte", () => {
   });
 
   it("a causa é catalogada e o texto do transporte nunca é ecoado", () => {
-    const sujo = "MalwareBazaar HTTP 500 https://mb-api.abuse.ch/api/v1/ chave=abc123 C:\\Users\\caioc";
+    const sujo = "MalwareBazaar HTTP 500 https://mb-api.abuse.ch/api/v1/ chave=abc123 C:\\Users\\alexdemo";
     const linha = linhaDasDefinicoes(
       fonte({ estado: "degradado", ultimoErro: sujo, tentativasConsecutivas: 2 }),
       AGORA,

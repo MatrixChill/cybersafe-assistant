@@ -1,6 +1,6 @@
 # Release readiness — marco recursos/trust/CI (31/10/2026)
 
-Lane: `C:/Users/caioc/.cybersafe-integration/pap-freebuff-final-release-20261031/repo`
+Lane: `%USERPROFILE%/.cybersafe-integration/pap-freebuff-final-release-20261031/repo`
 Branch: `pap/freebuff-final-release-20261031`
 Base: `c99543a296db8bf67eefecd6ea27f72d4653c547`
 

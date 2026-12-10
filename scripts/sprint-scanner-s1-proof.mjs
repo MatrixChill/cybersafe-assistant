@@ -59,7 +59,7 @@ const SHIM = path.resolve('scripts/dev-quarantine-fixture-service.mjs');
 const TARGET_NAME = 'qoder-fault-target.txt';
 const BENIGN_NAME = 'qoder-fault-control.txt';
 const MANIFEST_SCHEMA = 'cybersafe-quarantine-fixture-v1';
-const DEFAULT_CLAMAV_DB = 'C:/Users/caioc/.cybersafe-integration/pap-integration-p0-codex-20261027/freshclam-validation/database';
+const DEFAULT_CLAMAV_DB = (process.env.CYBERSAFE_CLAMAV_DB_SOURCE || path.join(process.env.USERPROFILE || process.env.HOME || '.', '.cybersafe-integration', 'pap-integration-p0-codex-20261027', 'freshclam-validation', 'database'));
 // Deve bater com `QUARENTENA_ATUALIZAR_ARIA` de QuarantinePage.tsx (testado lá).
 const ATUALIZAR_ARIA = 'Atualizar a lista de quarentena a partir do serviço';
 const AVISO_SERVICO =

@@ -80,7 +80,7 @@ describe("TaskManagerPage — render da pagina com processos reais", () => {
 });
 
 describe("KillConfirmModal — identifica o processo (render do JSX real)", () => {
-  const target = proc({ pid: 4321, name: "Notepad.exe", user: "PC\\caioc", memoryMb: 27.4 });
+  const target = proc({ pid: 4321, name: "Notepad.exe", user: "PC\\alexdemo", memoryMb: 27.4 });
   const render = (props?: Partial<Parameters<typeof KillConfirmModal>[0]>) =>
     renderToStaticMarkup(
       createElement(KillConfirmModal, {
@@ -102,7 +102,7 @@ describe("KillConfirmModal — identifica o processo (render do JSX real)", () =
 
   test("mostra utilizador e memória (contexto para distinguir homónimos)", () => {
     const html = render();
-    assert.match(html, /PC\\caioc/, "o user aparece na linha do alvo");
+    assert.match(html, /PC\\alexdemo/, "o user aparece na linha do alvo");
     assert.match(html, /27 MB/);
   });
 
@@ -272,12 +272,12 @@ describe("sortProcesses — ordem estável sob refresh (linhas que não saltam)"
  * enviado. Estes testes atravessam o reducer + a sequência que a página usa.
  */
 describe("alvo congelado — o kill não depende da lista continuar a ter o PID", () => {
-  const stub = proc({ pid: 31696, name: "notepad.exe", user: "PC\\caioc", memoryMb: 31 });
+  const stub = proc({ pid: 31696, name: "notepad.exe", user: "PC\\alexdemo", memoryMb: 31 });
   const other = proc({ pid: 500, name: "chrome.exe", cpu: 9, memoryMb: 400 });
 
   test("selecionar congela identidade e incrementa a ação", () => {
     const s = killReducer(initialKillState, { type: "select", target: freezeKillTarget(stub), source: "unfiltered" });
-    assert.deepEqual(s.target, { pid: 31696, name: "notepad.exe", user: "PC\\caioc", memoryMb: 31 });
+    assert.deepEqual(s.target, { pid: 31696, name: "notepad.exe", user: "PC\\alexdemo", memoryMb: 31 });
     assert.equal(s.actionId, initialKillState.actionId + 1);
     assert.equal(s.source, "unfiltered");
   });
@@ -469,7 +469,7 @@ describe("payload hostil — o card monta sempre", () => {
   });
 
   test("REGRESSAO: o caminho do clique com row hostil monta o card com nome e PID", () => {
-    const row = { ...proc({ pid: 31696, name: "notepad.exe", user: "PC\\caioc" }), memoryMb: undefined } as unknown as ProcessSnapshot;
+    const row = { ...proc({ pid: 31696, name: "notepad.exe", user: "PC\\alexdemo" }), memoryMb: undefined } as unknown as ProcessSnapshot;
     // os dois passos exactos do onClick da row
     const state = killReducer(initialKillState, {
       type: "select",

@@ -37,14 +37,14 @@ async function fixture(t) {
 test("watcher falha: ok:false + failures com motivo sanitizado", async (t) => {
   const { e } = await fixture(t);
   e.watcher.start = async () => {
-    throw new Error("spawn falhou em C:\\Users\\caioc\\AppData\\x: acesso negado");
+    throw new Error("spawn falhou em C:\\Users\\alexdemo\\AppData\\x: acesso negado");
   };
   const res = await e.startProtection();
   assert.equal(res.ok, false);
   assert.equal(res.protectionEnabled, false);
   assert.ok(Array.isArray(res.failures) && res.failures.length === 1, JSON.stringify(res.failures));
   assert.equal(res.failures[0].label, "watcher");
-  assert.ok(!res.failures[0].reason.includes("caioc"), "o caminho pessoal nao pode vazar para a UI");
+  assert.ok(!res.failures[0].reason.includes("alexdemo"), "o caminho pessoal nao pode vazar para a UI");
   assert.ok(res.failures[0].reason.includes("C:\\Users\\<utilizador>"), res.failures[0].reason);
 });
 

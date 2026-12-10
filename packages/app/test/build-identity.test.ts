@@ -44,6 +44,6 @@ describe("buildIdentity — chip e Sobre (PT-PT, sem valores fingidos)", () => {
     const t = technicalInfoText(real, "32.1.2");
     assert.match(t, /CyberSafe Assistant v0\.1\.1/);
     assert.match(t, /Electron: 32\.1\.2/);
-    assert.equal(/C:\\|Users|caioc/.test(t), false);
+    assert.equal(/C:\\|Users|alexdemo/.test(t), false);
   });
 });

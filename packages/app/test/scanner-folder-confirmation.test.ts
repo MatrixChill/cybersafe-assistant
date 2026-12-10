@@ -242,7 +242,7 @@ function scannerHarness(transformSource: (source: string) => string = (source) =
 /* Verificação partilhada pelo teste do produto e pelo teste mutante. */
 async function verifyDialogOnly(app: ReturnType<typeof scannerHarness>) {
   await app.boot();
-  app.answer("C:\\Users\\caioc\\Downloads");
+  app.answer("C:\\Users\\alexdemo\\Downloads");
   await app.click("Analisar uma Pasta");
   await app.flush();
 
@@ -251,7 +251,7 @@ async function verifyDialogOnly(app: ReturnType<typeof scannerHarness>) {
   assert.deepEqual(app.starts, [], "abrir o diálogo nunca inicia uma análise");
   const mostrado = app.panel();
   assert.ok(mostrado, "o painel de confirmação tem de estar montado");
-  assert.equal(mostrado.props.selection.path, "C:\\Users\\caioc\\Downloads");
+  assert.equal(mostrado.props.selection.path, "C:\\Users\\alexdemo\\Downloads");
   assert.equal(mostrado.props.selection.name, "Downloads");
   assert.equal(typeof mostrado.props.onConfirm, "function");
   assert.equal(typeof mostrado.props.onCancel, "function");
@@ -266,7 +266,7 @@ describe("TP-A2 · handlers reais: diálogo não inicia, confirmação inicia um
       app.panel().props.onConfirm();
       await app.flush();
 
-      assert.deepEqual(app.starts, [{ type: "custom", path: "C:\\Users\\caioc\\Downloads" }]);
+      assert.deepEqual(app.starts, [{ type: "custom", path: "C:\\Users\\alexdemo\\Downloads" }]);
       assert.equal(app.panel(), undefined, "o painel desaparece após confirmar");
     } finally {
       app.dispose();
@@ -391,7 +391,7 @@ describe("TP-A2 · handlers reais: diálogo não inicia, confirmação inicia um
 describe("TP-A2 · pendingScan vindo do Dashboard não contorna a confirmação", () => {
   function pendingFolderScan(consumidos: () => number) {
     return {
-      pendingScan: { type: "custom", targetPath: "C:\\Users\\caioc\\Desktop\\Projecto" },
+      pendingScan: { type: "custom", targetPath: "C:\\Users\\alexdemo\\Desktop\\Projecto" },
       onScanConsumed: () => consumidos(),
     };
   }
@@ -405,7 +405,7 @@ describe("TP-A2 · pendingScan vindo do Dashboard não contorna a confirmação"
       assert.deepEqual(app.starts, [], "o alvo do Dashboard não pode arrancar sozinho");
       const mostrado = app.panel();
       assert.ok(mostrado, "tem de aparecer o painel de confirmação");
-      assert.equal(mostrado.props.selection.path, "C:\\Users\\caioc\\Desktop\\Projecto");
+      assert.equal(mostrado.props.selection.path, "C:\\Users\\alexdemo\\Desktop\\Projecto");
       assert.equal(mostrado.props.selection.name, "Projecto");
       assert.equal(consumidos, 1, "a prop é consumida uma vez");
     } finally {
@@ -423,7 +423,7 @@ describe("TP-A2 · pendingScan vindo do Dashboard não contorna a confirmação"
       app.panel().props.onConfirm();
       await app.flush();
 
-      assert.deepEqual(app.starts, [{ type: "custom", path: "C:\\Users\\caioc\\Desktop\\Projecto" }]);
+      assert.deepEqual(app.starts, [{ type: "custom", path: "C:\\Users\\alexdemo\\Desktop\\Projecto" }]);
       assert.equal(consumidos, 1);
     } finally {
       app.dispose();
@@ -558,14 +558,14 @@ describe("TP-A2 · painel de confirmação mostra a pasta exata", () => {
   test("mostra caminho, nome e os dois botões explícitos", () => {
     const html = renderToStaticMarkup(
       createElement(FolderConfirmationPanel, {
-        selection: { path: "C:\\Users\\caioc\\Downloads", name: "Downloads", generation: 1 },
+        selection: { path: "C:\\Users\\alexdemo\\Downloads", name: "Downloads", generation: 1 },
         onConfirm: () => {},
         onCancel: () => {},
       }),
     );
 
     assert.match(html, /Confirmar análise da pasta/);
-    assert.match(html, /C:\\Users\\caioc\\Downloads/);
+    assert.match(html, /C:\\Users\\alexdemo\\Downloads/);
     assert.match(html, /Analisar esta pasta/);
     assert.match(html, /Cancelar/);
     assert.match(html, /Nada é analisado antes de confirmar/i);

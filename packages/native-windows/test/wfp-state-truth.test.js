@@ -48,7 +48,7 @@ describe("WfpFilter.estado() — origem do estado, não código de saída", () =
   });
 
   test("falha conserva a causa e nunca revela caminhos pessoais", async () => {
-    const exe = executorFalso({ falharCom: "Acesso negado ao abrir C:\\Users\\caioc\\ficheiro.txt" });
+    const exe = executorFalso({ falharCom: "Acesso negado ao abrir C:\\Users\\alexdemo\\ficheiro.txt" });
     const f = new WfpFilter({ executar: exe.executar });
     await f.start();
     const estado = f.estado();

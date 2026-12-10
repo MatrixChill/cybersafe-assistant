@@ -60,7 +60,7 @@ describe("EMAIL-16-10 — formato de email no registo real", () => {
   ];
 
   const INVALIDOS = [
-    ["caioc@gmail.c", "caso reportado: TLD de 1 letra"],
+    ["test@example.invalid".replace(/invalid$/, "i"), "caso reportado: TLD de 1 letra"],
     ["gmail.c", "sem @ nem TLD"],
     ["a@gmail", "sem TLD"],
     ["a@.com", "etiqueta vazia"],

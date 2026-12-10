@@ -45,10 +45,10 @@ dirigido; **não substitui** a validação como aplicação desktop instalada nu
 ```bash
 # Windows → WSL (os scripts vivem no repositório; correm no clone Linux)
 wsl.exe -d Ubuntu -- bash -c \
-  "tr -d '\\015' < /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite/wsl-stack.sh > /tmp/stack.sh && bash /tmp/stack.sh"
+  "tr -d '\\015' < /mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite/wsl-stack.sh > /tmp/stack.sh && bash /tmp/stack.sh"
 # noutro terminal: prova de login + screenshots
 wsl.exe -d Ubuntu -- bash -c \
-  "tr -d '\\015' < /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/wsl-login-probe.sh > /tmp/lp.sh && bash /tmp/lp.sh"
+  "tr -d '\\015' < /mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/wsl-login-probe.sh > /tmp/lp.sh && bash /tmp/lp.sh"
 ```
 
 O stack precisa de `DATABASE_URL`, `JWT_SECRET` e `CYBERSAFE_API_PORT`; o runner gera o

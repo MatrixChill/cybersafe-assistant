@@ -9,7 +9,7 @@
 
 Edição experimental do CyberSafe Assistant para Linux, na branch
 `experimental/linux-lite-qoder` do repositório isolado em
-`C:\Users\caioc\.cybersafe-integration\qoder-linux-lite\repo`. Não é um produto
+`%USERPROFILE%\.cybersafe-integration\qoder-linux-lite\repo`. Não é um produto
 novo: reutiliza o Electron, o React, o `packages/app`, o motor do
 `packages/service` e os tipos partilhados do Windows, com providers de Linux
 onde o código era especificamente Windows.
@@ -45,6 +45,15 @@ NSIS, `scripts/package-windows.mjs`) não é tocado por este caminho.
 
 Tudo corre em Linux. O `wsl-bootstrap.sh` instala Node 22 em `~/.local/node`;
 os restantes assumem-no no `PATH`.
+
+Os scripts WSL descobrem o checkout a partir da própria localização. Para uma
+cópia de um script e do helper `wsl-paths.sh` fora da árvore, define
+`CYBERSAFE_WSL_REPO` com um caminho absoluto Linux/WSL para o checkout.
+As capturas ficam em `output/linux-lite/` ou no diretório absoluto indicado por
+`CYBERSAFE_WSL_ARTIFACTS_DIR`. Usa aspas nos caminhos com espaços.
+Um checkout novo no Windows conserva LF nestes scripts.
+O bootstrap cria a cópia Linux a partir do checkout configurado. Preserva a
+branch e as alterações locais numa cópia Linux existente.
 
 ```bash
 bash scripts/linux-lite/wsl-bootstrap.sh          # Node em Linux (uma vez)

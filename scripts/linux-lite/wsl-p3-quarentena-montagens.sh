@@ -23,7 +23,8 @@
 # que `lerMontagensReais` já faz para o PC Center.
 set -u
 
-REPO=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+REPO="$(cybersafe_wsl_repo)" || exit 1
 NODE="${NODE:-$HOME/.local/node/bin/node}"
 [ -x "$NODE" ] || NODE="$(command -v node || true)"
 if [ -z "$NODE" ]; then echo "SEM NODE — definir NODE=/caminho/para/node"; exit 1; fi

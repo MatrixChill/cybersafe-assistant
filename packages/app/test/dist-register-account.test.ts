@@ -125,12 +125,12 @@ describe("DIST-REGISTER — clareza das falhas da API, sem eco", () => {
   });
 
   test("500 NUNCA ecoa o corpo extra: a API leva `error: String(error)`", () => {
-    const segredo = "ERR stack C:\\Users\\caioc\\projetos token=eyJhbGciOi JWT_SECRET=abc123";
+    const segredo = "ERR stack C:\\Users\\alexdemo\\projetos token=eyJhbGciOi JWT_SECRET=abc123";
     const falha = mensagemDeFalhaDeAutenticacao(500, {
       message: "Erro interno ao criar conta.",
       error: segredo,
     });
-    for (const parte of ["Users", "caioc", "token", "JWT_SECRET", "eyJ"]) {
+    for (const parte of ["Users", "alexdemo", "token", "JWT_SECRET", "eyJ"]) {
       assert.equal(falha.error.includes(parte), false, `eco do servidor no ecrã: ${parte}`);
     }
     assert.match(falha.error, /estado 500/, "não diz o estado, e por isso não é verificável");

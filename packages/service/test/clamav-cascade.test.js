@@ -27,7 +27,14 @@ import { ProtectionEngineService } from "../dist/engine.js";
  * PID como pai. A identidade não se falsifica; um nome, sim.
  */
 
-const ENGINE_DIR = "C:\\ProgramData\\chocolatey\\lib\\clamav\\tools\\clamav-1.5.2.win.x64\\clamscan.exe";
+const isWindows = process.platform === "win32";
+const ENGINE_DIR = isWindows
+  ? "C:\\ProgramData\\chocolatey\\lib\\clamav\\tools\\clamav-1.5.2.win.x64\\clamscan.exe"
+  : "/usr/local/clamav/bin/clamscan";
+const CUSTOM_ENGINE = isWindows
+  ? "D:\\Ferramentas\\ClamAV-custom\\bin\\clamd.exe"
+  : "/opt/clamav-fixture/bin/clamd";
+const ENGINE_NAME = path.basename(ENGINE_DIR);
 
 /**
  * Identidades de criação, como o Windows as reportaria.
@@ -177,7 +184,7 @@ describe("anti-cascata — identidade (a defesa principal)", () => {
     // A segunda defesa. Vale quando o PID não é nosso (ex.: o serviço
     // reiniciou e perdeu o registo) mas o binário está onde só vive um motor.
     assert.equal(
-      engine.shouldScanStartedProcess({ pid: 31338, name: "clamscan.exe", path: ENGINE_DIR, ppid: 2000 }),
+      engine.shouldScanStartedProcess({ pid: 31338, name: ENGINE_NAME, path: ENGINE_DIR, ppid: 2000 }),
       false,
     );
   });
@@ -208,7 +215,7 @@ describe("anti-cascata — identidade (a defesa principal)", () => {
     );
     // Um clamscan de motor, por caminho, sem PID nosso (servico reiniciado).
     assert.equal(
-      engine.shouldScanStartedProcess({ pid: 8003, name: "clamd.exe", path: ENGINE_DIR, ppid: 4 }),
+      engine.shouldScanStartedProcess({ pid: 8003, name: ENGINE_NAME, path: ENGINE_DIR, ppid: 4 }),
       false,
     );
     // E o que nao e nosso, nao passa.
@@ -294,20 +301,20 @@ describe("anti-cascata — exclusão por caminho", () => {
   });
 
   it("o caminho REAL do binário é aprendido, não só o layout conhecido", () => {
-    engine.noteClamavBinary("D:\\Ferramentas\\ClamAV-custom\\bin\\clamd.exe");
-    assert.equal(engine.shouldScanProcessPath("D:\\Ferramentas\\ClamAV-custom\\bin\\clamd.exe"), false);
+    engine.noteClamavBinary(CUSTOM_ENGINE);
+    assert.equal(engine.shouldScanProcessPath(CUSTOM_ENGINE), false);
   });
 
   it("um path typo não broad-brusha a exclusão", () => {
-    engine.noteClamavBinary("C:\\Users\\caioc\\Downloads\\clamd.exe");
+    engine.noteClamavBinary("C:\\Users\\alexdemo\\Downloads\\clamd.exe");
     assert.equal(
-      engine.shouldScanProcessPath("C:\\Users\\caioc\\Documents\\programa.exe"),
+      engine.shouldScanProcessPath("C:\\Users\\alexdemo\\Documents\\programa.exe"),
       true,
       "só se exclui o que foi realmente visto",
     );
   });
 
-  it("a comparação de caminho é case-insensitive (Windows não distingue)", () => {
+  it("a comparação de caminho é case-insensitive no Windows", { skip: !isWindows }, () => {
     assert.equal(engine.shouldScanProcessPath(ENGINE_DIR.toUpperCase()), false);
   });
 

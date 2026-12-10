@@ -15,7 +15,7 @@ export interface EngineStateRaw {
 }
 
 /**
- * Higieniza caminhos pessoais e de utilizador (ex.: C:\Users\caioc\... -> C:\Users\<utilizador>\...).
+ * Higieniza caminhos pessoais e de utilizador (ex.: C:\Users\alexdemo\... -> C:\Users\<utilizador>\...).
  */
 export function sanitizeUserPaths(text: string): string {
   if (!text) return text;

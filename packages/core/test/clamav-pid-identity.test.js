@@ -103,7 +103,7 @@ function strangerRow(pid = 4242) {
     name: "notepad.exe",
     exe: "C:\\Windows\\System32\\notepad.exe",
     created: new Date(Date.now() - 120_000).toISOString(),
-    cmd: '"C:\\Windows\\System32\\notepad.exe" C:\\Users\\caioc\\Documentos\\notas.txt',
+    cmd: '"C:\\Windows\\System32\\notepad.exe" C:\\Users\\alexdemo\\Documentos\\notas.txt',
   };
 }
 

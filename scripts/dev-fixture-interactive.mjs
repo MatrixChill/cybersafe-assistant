@@ -30,7 +30,7 @@ deps.spawn = (cmd, args, options) => {
     const hashes = path.join(env.CYBERSAFE_DEV_SERVICE_DIR, 'definitions/hashes/default.json');
     fs.mkdirSync(path.dirname(hashes), { recursive:true });
     fs.writeFileSync(hashes, JSON.stringify([...BUILTIN_HASH_SIGNATURES, {sha256:createHash('sha256').update(DEV_TEST_YARA_MARCA).digest('hex'), family:'PAP synthetic fixture', severity:'low', source:'synthetic-validation-only'}]));
-    const dbSource = 'C:/Users/caioc/.cybersafe-integration/pap-integration-p0-codex-20261027/freshclam-validation/database';
+    const dbSource = (process.env.CYBERSAFE_CLAMAV_DB_SOURCE || path.join(process.env.USERPROFILE || process.env.HOME || '.', '.cybersafe-integration', 'pap-integration-p0-codex-20261027', 'freshclam-validation', 'database'));
     const dbDest = path.join(env.CYBERSAFE_DEV_SERVICE_DIR, 'definitions/clamav');
     fs.mkdirSync(dbDest, { recursive: true });
     for (const name of ['main.cvd', 'daily.cvd', 'bytecode.cvd']) {
