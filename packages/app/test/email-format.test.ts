@@ -24,6 +24,7 @@ import * as React from "react";
 
 const { validarRegisto } = await import("../src/pages/RegisterPage");
 const { isValidEmailFormat } = await import("@cybersafe/shared-types");
+const emailComTldCurto = "test@example.invalid".replace(/invalid$/, "i");
 
 const dados = {
   name: "Ana Sousa",
@@ -43,7 +44,7 @@ describe("EMAIL-16-10 — formato de email no registo (app)", () => {
   ];
 
   const INVALIDOS = [
-    "teste@exemplo.c",
+    emailComTldCurto,
     "gmail.c",
     "a@gmail",
     "a@.com",
@@ -77,7 +78,7 @@ describe("EMAIL-16-10 — formato de email no registo (app)", () => {
   }
 
   test("a mensagem fala de formato, nunca de confirmação", () => {
-    const msg = validarRegisto({ ...dados, email: "teste@exemplo.c" }).email ?? "";
+    const msg = validarRegisto({ ...dados, email: emailComTldCurto }).email ?? "";
     assert.doesNotMatch(msg, /verificad|confirmad/i);
   });
 });

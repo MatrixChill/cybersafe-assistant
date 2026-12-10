@@ -8,6 +8,8 @@
 # isso exporta o par de isolamento para TODA a árvore `npm run dev` — nenhum
 # ficheiro partilhado é alterado para o Linux ligar.
 set -u
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+ARTIFACTS_DIR="$(cybersafe_wsl_artifacts_dir)" || exit 1
 export PATH="$HOME/.local/node/bin:$PATH"
 export DISPLAY=:0
 
@@ -55,9 +57,9 @@ echo "=== processos ==="
 pgrep -a electron 2>/dev/null | head -4
 pgrep -fa "tsx watch src/index.ts" 2>/dev/null | head -2
 sleep 20
-mkdir -p /mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/artifacts
+mkdir -p -- "$ARTIFACTS_DIR" || exit 1
 maim /tmp/cybersafe-linux-p0.png && echo SHOT_OK
-cp /tmp/cybersafe-linux-p0.png /mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-linux-p0.png 2>/dev/null && echo COPIED
+cp /tmp/cybersafe-linux-p0.png "$ARTIFACTS_DIR/cybersafe-linux-p0.png" 2>/dev/null && echo COPIED
 echo "=== log: marcos de arranque ==="
 grep -E "\[Service\]|\[Electron\]|\[ServiceClient\]|isolamento|erro" /tmp/cs-dev.log | tail -n 30
 echo "=== log: cauda ==="

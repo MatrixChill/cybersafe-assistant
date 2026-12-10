@@ -6,13 +6,12 @@
 # `/dev/disk/by-id`, em vez de imprimir apenas «0 dispositivos». Zero sem esses
 # factos não distinguiria «não há pen» de «não sei ler o sysfs».
 #
-# Reproduzir (do Windows):
-#   wsl -e bash -lc 'S=/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
-#     tr -d "\015" < $S/wsl-p3-usb.sh > /tmp/usb.sh && bash /tmp/usb.sh'
+# Executar com Bash a partir do checkout.
 set -euo pipefail
 
 NODE="${NODE:-$HOME/.local/node/bin/node}"
-REPO="${REPO:-/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo}"
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+REPO="$(cybersafe_wsl_repo "${REPO:-}")" || exit 1
 BASE="$(mktemp -d)"
 trap 'rm -rf "$BASE"' EXIT
 

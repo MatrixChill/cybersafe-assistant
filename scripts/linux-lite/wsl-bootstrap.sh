@@ -14,7 +14,8 @@ fi
 echo "node=$(node -v)"
 echo "npm=$(npm -v)"
 
-SRC="/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo"
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+SRC="$(cybersafe_wsl_repo)" || exit 1
 DST="$HOME/cybersafe-linux-lite"
 git config --global --add safe.directory "$SRC" >/dev/null 2>&1 || true
 git config --global --add safe.directory "$DST" >/dev/null 2>&1 || true

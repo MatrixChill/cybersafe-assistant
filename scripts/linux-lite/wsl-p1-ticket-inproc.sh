@@ -1,7 +1,8 @@
 set -u
 export PATH="$HOME/.local/node/bin:$PATH"
 REPO="${REPO:-$HOME/cybersafe-linux-lite}"
-SRCDIR="/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo"
+source "$(dirname -- "${BASH_SOURCE[0]}")/wsl-paths.sh" || exit 1
+SRCDIR="$(cybersafe_wsl_repo)" || exit 1
 
 sleep 900 & A=$!
 sleep 901 & B=$!

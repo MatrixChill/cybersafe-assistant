@@ -13,5 +13,8 @@ definitions/hashes/default.json -text
 packages/service/definitions/hashes/default.json -text
 scripts/linux-lite/arch/* text eol=lf
 
+# O Git em Windows escreve LF para os scripts executados em WSL.
+scripts/linux-lite/*.sh text eol=lf
+
 # Textos de licença do fornecedor. Conservar os bytes da release upstream.
 assets/licenses/nsis/*-*.txt -text -whitespace

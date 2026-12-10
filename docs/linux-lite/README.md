@@ -46,6 +46,13 @@ NSIS, `scripts/package-windows.mjs`) não é tocado por este caminho.
 Tudo corre em Linux. O `wsl-bootstrap.sh` instala Node 22 em `~/.local/node`;
 os restantes assumem-no no `PATH`.
 
+Os scripts WSL descobrem o checkout a partir da própria localização. Para uma
+cópia de um script e do helper `wsl-paths.sh` fora da árvore, define
+`CYBERSAFE_WSL_REPO` com um caminho absoluto Linux/WSL para o checkout.
+As capturas ficam em `output/linux-lite/` ou no diretório absoluto indicado por
+`CYBERSAFE_WSL_ARTIFACTS_DIR`. Usa aspas nos caminhos com espaços.
+Um checkout novo no Windows conserva LF nestes scripts.
+
 ```bash
 bash scripts/linux-lite/wsl-bootstrap.sh          # Node em Linux (uma vez)
 bash scripts/linux-lite/wsl-sync-build.sh         # clone → branch, build core/service, provas P1
