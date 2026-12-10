@@ -55,3 +55,29 @@ if HOME="$empty_home" CYBERSAFE_WSL_REPO="$invalid_repo" bash "$test_dir/detache
   exit 1
 fi
 printf '%s\n' 'ok 7 - bootstrap rejects an invalid checkout before creating the Node home'
+
+origin="$test_dir/Fonte CyberSafe"
+mkdir -p "$origin/packages/service" "$empty_home/.local/node/bin"
+cp "$configured/package.json" "$origin/package.json"
+touch "$origin/packages/service/.test-fixture"
+git init -q -b fixture-source "$origin"
+git -C "$origin" add package.json packages/service/.test-fixture
+git -C "$origin" -c user.name=Tester -c user.email=test@example.com commit -qm fixture
+for command in node npm; do
+  printf '#!/usr/bin/env bash\nprintf "fixture\\n"\n' > "$empty_home/.local/node/bin/$command"
+  chmod +x "$empty_home/.local/node/bin/$command"
+done
+(
+  cd "$test_dir/detached"
+  export HOME="$empty_home" CYBERSAFE_WSL_REPO="$origin"
+  bash ./wsl-bootstrap.sh >/dev/null
+  local_clone="$HOME/cybersafe-linux-lite"
+  [[ "$(git -C "$local_clone" branch --show-current)" == fixture-source ]]
+  [[ "$(git -C "$local_clone" rev-parse HEAD)" == "$(git -C "$origin" rev-parse HEAD)" ]]
+  printf '%s\n' 'ok 8 - bootstrap clones the configured checkout without a historical branch'
+  git -C "$local_clone" switch --quiet -c retained-fixture
+  bash ./wsl-bootstrap.sh >/dev/null
+  [[ "$(git -C "$local_clone" branch --show-current)" == retained-fixture ]]
+  [[ ! -e "$HOME/.gitconfig" ]]
+  printf '%s\n' 'ok 9 - existing checkout and global Git configuration are preserved'
+)

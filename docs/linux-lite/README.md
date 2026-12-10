@@ -52,6 +52,8 @@ cópia de um script e do helper `wsl-paths.sh` fora da árvore, define
 As capturas ficam em `output/linux-lite/` ou no diretório absoluto indicado por
 `CYBERSAFE_WSL_ARTIFACTS_DIR`. Usa aspas nos caminhos com espaços.
 Um checkout novo no Windows conserva LF nestes scripts.
+O bootstrap cria a cópia Linux a partir do checkout configurado. Preserva a
+branch e as alterações locais numa cópia Linux existente.
 
 ```bash
 bash scripts/linux-lite/wsl-bootstrap.sh          # Node em Linux (uma vez)
