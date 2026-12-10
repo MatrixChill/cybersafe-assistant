@@ -21,6 +21,9 @@ export type MatrixIntent =
   | "usb"
   | "anti-stealer"
   | "network-shield"
+  | "archive-inspector"
+  | "script-analyzer"
+  | "developer-shield"
   | "investigacao"
   | "arranque"
   | "versao"
@@ -73,6 +76,9 @@ const algum = (texto: string, termos: readonly string[]) => termos.some((t) => c
  * ClamAV?» é uma pergunta sobre o ClamAV, não um cumprimento.
  */
 const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
+  ["archive-inspector", (t) => algum(t, ["archive inspector", "inspeção de ficheiros comprimidos"])],
+  ["script-analyzer", (t) => algum(t, ["script analyzer", "analisador de scripts"])],
+  ["developer-shield", (t) => algum(t, ["developer shield", "proteção de projetos de programação"])],
   // Centro de Investigação (10/12): perguntas sobre incidentes, antes das regras de motores.
   ["investigacao", (t) => algum(t, ["centro de investigação", "incidente", "incidentes", "o que aconteceu", "foi confirmada", "foi confirmado", "o que devo fazer agora"])],
   ["network-shield", (t) => algum(t, ["network shield", "servidor dns", "dns", "proxy", "firewall"])],
@@ -149,6 +155,12 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
     "O **Network Shield** acompanha o estado da rede deste computador: se o firewall está ligado, que **servidores DNS** estão configurados (são eles que traduzem nomes como exemplo.pt em endereços) e se há um **proxy** a encaminhar a navegação.\n\n" +
     "Um proxy ou um DNS que não instalou pode desviar o que visita para outro sítio, por isso o Network Shield avisa quando estas definições mudam.\n\n" +
     "Só lê configurações. **Não vê o conteúdo** do que envia ou recebe, não contacta outros equipamentos e não altera nada sem lhe perguntar.",
+  "archive-inspector":
+    "O **Archive Inspector** lê os metadados das entradas ZIP. Pode assinalar executáveis dentro do ZIP, entradas cifradas ou rácios de compressão invulgares. O módulo trabalha sem extrair as entradas. Quando a cobertura fica incompleta, verifica o motivo no resultado da análise antes de abrir o ficheiro.",
+  "script-analyzer":
+    "O **Script Analyzer** inspeciona o texto de scripts e identifica sinais estáticos. Um indício isolado pode ter uma explicação legítima. Confirma a origem e consulta as evidências dos outros motores antes de executar um script desconhecido.",
+  "developer-shield":
+    "O **Developer Shield** inspeciona manifestos npm e scripts de instalação suportados. A inspeção lê os ficheiros sem correr o gestor de pacotes. Revê o manifesto e a origem das dependências antes de instalar um projeto desconhecido.",
   "anti-stealer":
     "O **Anti-Stealer** observa que programas abrem os sítios onde ficam guardadas palavras-passe, cookies de sessão, carteiras de criptomoedas e chaves SSH ou de cloud. Regista só quem abriu o quê e quando; nunca lê o conteúdo.\n\n" +
     "Um **infostealer** é malware que copia esses dados e os envia para fora. Por isso o Anti-Stealer olha para a sequência: abrir, copiar, comprimir, ligar a um destino de exfiltração.\n\n" +
@@ -279,6 +291,7 @@ export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixInt
   "quarentena-motivo", "quarentena-restauro", "quarentena", "inconclusivo", "degradado",
   "tempo-real", "scanner", "atualizacoes", "otimizar",
   "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao", "anti-stealer", "network-shield", "investigacao",
+  "archive-inspector", "script-analyzer", "developer-shield",
 ]);
 
 export function respostaLocal(intencao: MatrixIntent): string {

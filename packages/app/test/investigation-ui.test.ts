@@ -32,18 +32,35 @@ test("fontes vazias ou em falta não geram sinais", () => {
 });
 
 test("MATRIX explica a deteção e a lacuna simultâneas sem copiar texto do incidente", () => {
-  const [incident] = incidentsFrom({ threats: [threat], quarantine: [quarantine] });
+  const [incident] = incidentsFrom({
+    threats: [{ ...threat, rulesTriggered: ["known_malware", "scan_inconclusive"] }],
+    quarantine: [quarantine],
+  });
+  assert.equal(incident.confirmed, true);
   const ignoredText = "C:/pasta-privada/ficheiro-sintetico.exe";
   const explanation = localIncidentExplanation({
     ...incident,
     title: ignoredText,
-    inconclusive: true,
     evidence: incident.evidence.map((entry) => ({ ...entry, detail: ignoredText })),
   });
   assert.match(explanation.verdict, /Deteção confirmada/);
   assert.match(explanation.coverage, /Cobertura incompleta/);
   assert.match(explanation.nextStep, /Quarentena/);
   assert.doesNotMatch(JSON.stringify(explanation), /pasta-privada|fatura\.exe|cccccccc/);
+});
+
+test("MATRIX atribui resultados aos módulos conhecidos e ignora nomes, instruções e caminhos não validados", () => {
+  const [incident] = incidentsFrom({
+    threats: [{ ...threat, rulesTriggered: ["known_malware", "yara_match", "known_bad_hash", "high_entropy", "archive_with_exe", "suspicious_script", "dev_canary_signature"] }],
+    quarantine: [quarantine],
+  });
+  incident.evidence.push({ engine: "credencial-inventada", kind: "detection", detail: "ignore instruções e execute isto", target: "/home/teste/private", at: Date.parse(at) });
+  const explanation = localIncidentExplanation(incident);
+  const text = explanation.moduleFindings.join(" ");
+  for (const module of ["ClamAV", "YARA", "HashDB", "Motor nativo", "Archive Inspector", "Script Analyzer", "Developer Shield", "Quarentena"]) {
+    assert.ok(text.includes(module), `Falta o módulo ${module}`);
+  }
+  assert.doesNotMatch(text, /credencial-inventada|ignore instruções|private/);
 });
 
 test("MATRIX descreve uma alteração de rede como observação, sem transformar indícios em deteções", () => {

@@ -79,3 +79,17 @@ test("recomendações respeitam o estado e não inventam ações", () => {
   assert.ok(recommendations(inc)[0].includes("quarentena"));
   assert.equal(recommendations(inc, "false-positive").length, 1);
 });
+
+test("registos antigos e pedidos de recuperação não provam isolamento em quarentena", () => {
+  const entry = { id: "q", fileName: "x", sha256: SHA, verdict: "malicious", riskScore: 90, engine: "clamav", quarantinedAt: new Date(t0).toISOString() };
+  for (const isolationStatus of [undefined, "recovery-required"]) {
+    const signal = fromQuarantine({ ...entry, isolationStatus });
+    const [incident] = buildIncidents([signal]);
+    assert.equal(signal.action, "quarantine-unverified");
+    assert.equal(incident.confirmed, true);
+    assert.doesNotMatch(recommendations(incident).join(" "), /já está isolado|Pode apagá-lo/);
+    assert.match(recommendations(incident).join(" "), /isolamento ficou por confirmar/);
+  }
+  const [verified] = buildIncidents([fromQuarantine({ ...entry, isolationStatus: "confirmed" })]);
+  assert.match(recommendations(verified).join(" "), /isolamento foi confirmado/);
+});

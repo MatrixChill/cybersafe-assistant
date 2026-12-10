@@ -251,6 +251,11 @@ export function MatrixIncidentExplanation({ incident }: { incident: InvIncident 
       <div className="mt-2 space-y-1 text-muted-foreground">
         <p className="font-medium text-foreground">{explanation.verdict}</p>
         <p>{explanation.sources} {explanation.evidence}</p>
+          {explanation.moduleFindings.length > 0 && (
+            <ul className="list-disc space-y-0.5 pl-5">
+              {explanation.moduleFindings.map((finding) => <li key={finding}>{finding}</li>)}
+            </ul>
+          )}
         <p>{explanation.coverage}</p>
         <p>{explanation.nextStep}</p>
         <p className="text-xs">Explicação local</p>
