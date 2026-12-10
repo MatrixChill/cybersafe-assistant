@@ -5,7 +5,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { ClamdUnixClient } from '../dist/clamd-linux.js';
-import { ClamavBridge, clamavSlotStats, probeDatabaseDir } from '../dist/clamav.js';
+import { ClamavBridge, clamavSlotStats, coldClamavMemoryRefusal, probeDatabaseDir } from '../dist/clamav.js';
 import { LOAD_PROOF_SUMMARY } from './fixtures/clamav-load-proof.js';
 
 async function fixture(t, reply = 'stream: OK\0', delay = 0, version = '1.5.5') {
@@ -15,6 +15,7 @@ async function fixture(t, reply = 'stream: OK\0', delay = 0, version = '1.5.5') 
   const file = path.join(root, 'benign.txt'); await fs.writeFile(file, 'benign data');
   const sockets = new Set();
   let bytes = Buffer.alloc(0);
+  let dailyVersion = 1;
   const order = [];
   const server = net.createServer(socket => {
     sockets.add(socket); socket.on('close', () => sockets.delete(socket));
@@ -22,7 +23,7 @@ async function fixture(t, reply = 'stream: OK\0', delay = 0, version = '1.5.5') 
     socket.on('data', chunk => {
       input = Buffer.concat([input, chunk]);
       if (!command) { const n = input.indexOf(0); if (n < 0) return;
-        if(input.subarray(0,n).toString()==='zVERSION'){socket.end(`ClamAV ${version}/1/Test\0`);return;}
+      if(input.subarray(0,n).toString()==='zVERSION'){socket.end(`ClamAV ${version}/${dailyVersion}/Test\0`);return;}
         assert.equal(input.subarray(0,n).toString(), 'zINSTREAM'); input = input.subarray(n+1); command = true; }
       while (input.length >= 4) {
         const size = input.readUInt32BE(); if (input.length < size+4) return;
@@ -35,9 +36,17 @@ async function fixture(t, reply = 'stream: OK\0', delay = 0, version = '1.5.5') 
   await new Promise(r => server.listen(socketPath,r)); await fs.chmod(socketPath,0o600);
   const client = new ClamdUnixClient(socketPath);
   t.after(async()=>{client.dispose(); for(const s of sockets)s.destroy(); await new Promise(r=>server.close(r)); await fs.rm(root,{recursive:true,force:true});});
-  return { client, file, socketPath, root, order, bytes: () => bytes };
+  return { client, file, socketPath, root, order, bytes: () => bytes, setDailyVersion: value => { dailyVersion = value; } };
 }
 const linux = { skip: process.platform !== 'linux' };
+test('a carga fria recusa pressão de memória mesmo quando o limite total é suficiente', linux, t => {
+  const GiB = 1024 ** 3;
+  t.mock.method(process, 'constrainedMemory', () => 2 * GiB);
+  const available = t.mock.method(process, 'availableMemory', () => 0.75 * GiB);
+  assert.match(coldClamavMemoryRefusal() ?? '', /[mM]emória/);
+  available.mock.mockImplementation(() => 1.25 * GiB);
+  assert.equal(coldClamavMemoryRefusal(), null);
+});
 test('o daemon com assinaturas atuais continua recusado se o binário está desatualizado', linux, async t => {
   const f = await fixture(t, 'stream: OK\0', 0, '1.5.4');
   assert.equal(await f.client.databaseVersion(), null);
@@ -135,7 +144,7 @@ test('a base substituída aguarda nova prova antes de voltar a mostrar o ClamAV 
   const writeDaily = version => fs.writeFile(daily, `ClamAV-VDB:Test:${version}:10:90:hash:sig:builder:${now}`.padEnd(512));
   await writeDaily(1);
   const bridge = new ClamavBridge({datadir:f.root, requireDailyMetadata:true,
-    linuxDaemonSocket:f.socketPath, linuxDaemonDatabaseDir:f.root});
+    linuxDaemonSocket:f.socketPath, linuxDaemonDatabaseDir:f.root, probeTimeoutMs:250});
   t.after(() => bridge.dispose());
   t.mock.method(bridge, 'resolveBinaryPath', async () => ({path:binary, recusados:[]}));
   assert.equal(await bridge.isAvailable(), true);
@@ -229,4 +238,75 @@ test('clamd takes the greater of the configured and inspected deadlines', linux,
   await b.scanFile(f.file, { inspectionBytes: 67_108_864 });
   assert.deepEqual(deadlines, [30_000, 30_000, 50_000, 68_000, 20_750, 75_000]);
   assert.equal(f.order.length, deadlines.length);
+});
+
+test('a recarga confirmada reutiliza o daemon sem arrancar um clamscan frio', {...linux, timeout:5000}, async t => {
+  const f = await fixture(t);
+  const binary = path.join(f.root, 'clamscan');
+  await fs.writeFile(binary, '#!/bin/sh\nprintf "ClamAV 1.5.5\\n"\n', {mode:0o700});
+  const daily = path.join(f.root, 'daily.cvd');
+  const now = Math.floor(Date.now() / 1000);
+  const writeDaily = version => fs.writeFile(daily, `ClamAV-VDB:Test:${version}:10:90:hash:sig:builder:${now}`.padEnd(512));
+  await writeDaily(1);
+  const coldStarts = [];
+  const bridge = new ClamavBridge({datadir:f.root, requireDailyMetadata:true,
+    linuxDaemonSocket:f.socketPath, linuxDaemonDatabaseDir:f.root, probeTimeoutMs:1000,
+    spawn: () => { coldStarts.push('scan'); return null; }});
+  t.after(() => bridge.dispose());
+  t.mock.method(bridge, 'resolveBinaryPath', async () => ({path:binary, recusados:[]}));
+  t.mock.method(bridge, 'runLoadProof', async () => {
+    coldStarts.push('probe');
+    return {stdout:LOAD_PROOF_SUMMARY, stderr:'', exitCode:0};
+  });
+  assert.equal(await bridge.isAvailable(), true);
+  assert.deepEqual(coldStarts, []);
+  await writeDaily(2);
+  const reload = setTimeout(() => f.setDailyVersion(2), 50);
+  t.after(() => clearTimeout(reload));
+  const result = await bridge.scanFiles([f.file]);
+  assert.deepEqual(coldStarts, []);
+  assert.equal(result.timing?.backend, 'clamd');
+  assert.equal(result.files[0].verdict, 'clean');
+  assert.equal(bridge.databaseStatus.loadedVersion, '2');
+});
+
+test('a base confirmada pelo daemon recuperado não fica presa ao resultado de memória anterior', {...linux, timeout:5000}, async t => {
+  const f = await fixture(t);
+  const binary = path.join(f.root, 'clamscan');
+  await fs.writeFile(binary, '#!/bin/sh\nprintf "ClamAV 1.5.5\\n"\n', {mode:0o700});
+  const now = Math.floor(Date.now() / 1000);
+  await fs.writeFile(path.join(f.root, 'daily.cvd'), `ClamAV-VDB:Test:1:10:90:hash:sig:builder:${now}`.padEnd(512));
+  const bridge = new ClamavBridge({datadir:f.root, requireDailyMetadata:true,
+    linuxDaemonSocket:f.socketPath, linuxDaemonDatabaseDir:f.root, probeTimeoutMs:1000});
+  t.after(() => bridge.dispose());
+  t.mock.method(bridge, 'resolveBinaryPath', async () => ({path:binary, recusados:[]}));
+  t.mock.method(process, 'availableMemory', () => 512 * 1024 ** 2);
+  f.setDailyVersion(null);
+  await bridge.isAvailable();
+  assert.equal(bridge.health.reason, 'memory-budget');
+  assert.equal(bridge.databaseStatus.loadedVersion, null);
+
+  f.setDailyVersion(1);
+  await bridge.refreshDatabaseIfChanged();
+  assert.equal(bridge.health.status, 'active');
+  assert.equal(bridge.databaseStatus.loadedVersion, '1');
+});
+
+test('a primeira prova aguarda o daemon configurado antes de duplicar a carga de memória', {...linux, timeout:5000}, async t => {
+  const f = await fixture(t);
+  const binary = path.join(f.root, 'clamscan');
+  await fs.writeFile(binary, '#!/bin/sh\nprintf "ClamAV 1.5.5\\n"\n', {mode:0o700});
+  const now = Math.floor(Date.now() / 1000);
+  await fs.writeFile(path.join(f.root,'daily.cvd'), `ClamAV-VDB:Test:1:10:90:hash:sig:builder:${now}`.padEnd(512));
+  const bridge = new ClamavBridge({datadir:f.root, requireDailyMetadata:true,
+    linuxDaemonSocket:f.socketPath, linuxDaemonDatabaseDir:f.root, probeTimeoutMs:1000});
+  t.after(() => bridge.dispose());
+  t.mock.method(bridge, 'resolveBinaryPath', async () => ({path:binary, recusados:[]}));
+  const cold = t.mock.method(bridge, 'runLoadProof', async () => ({stdout:LOAD_PROOF_SUMMARY, stderr:'', exitCode:0}));
+  f.setDailyVersion(null);
+  const ready = setTimeout(() => f.setDailyVersion(1), 50);
+  t.after(() => clearTimeout(ready));
+  assert.equal(await bridge.isAvailable(), true);
+  assert.equal(cold.mock.callCount(), 0);
+  assert.equal(bridge.databaseStatus.loadedVersion, '1');
 });
