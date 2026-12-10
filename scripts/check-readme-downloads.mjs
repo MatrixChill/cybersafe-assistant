@@ -6,7 +6,7 @@ if (!section) throw new Error("Secção de downloads ausente.");
 const expected = new Map([
   ["windows", { tag: /^v\d+\.\d+\.\d+$/, asset: /^CyberSafe-Assistant-Setup-(\d+\.\d+\.\d+)\.exe$/, preview: false }],
   ["arch", { tag: /^linux-v\d+\.\d+\.\d+-arch-preview\.\d+$/, asset: /^cybersafe-assistant-linux-lite-(\d+\.\d+\.\d+)-\d+-x86_64\.pkg\.tar\.zst$/, preview: true }],
-  ["nigor", { tag: /^nigor-v\d+\.\d+\.\d+-preview\.\d+$/, asset: /^cybersafe-assistant-nigor-(\d+\.\d+\.\d+)-\d+-x86_64\.pkg\.tar\.zst$/, preview: true }],
+  ["nigor", { tag: /^nigor-v\d+\.\d+\.\d+(?:-rc\.\d+)?-preview\.\d+$/, asset: /^cybersafe-assistant-nigor-(\d+\.\d+\.\d+(?:rc\d+)?)-\d+-x86_64\.pkg\.tar\.zst$/, preview: true }],
   ["lite-deb", { tag: /^linux-v\d+\.\d+\.\d+-lite-preview\.\d+$/, asset: /^CyberSafe-Assistant-Linux-Lite-(\d+\.\d+\.\d+)-amd64\.deb$/, preview: true }],
   ["lite-appimage", { tag: /^linux-v\d+\.\d+\.\d+-lite-preview\.\d+$/, asset: /^CyberSafe-Assistant-Linux-Lite-(\d+\.\d+\.\d+)-x86_64\.AppImage$/, preview: true }],
 ]);
@@ -18,7 +18,9 @@ for (const [, tag, filename] of links) {
   const [edition, contract] = [...expected].find(([, candidate]) => candidate.tag.test(tag) && candidate.asset.test(filename)) ?? [];
   if (!contract || found.has(edition)) throw new Error(`Download inesperado ou duplicado: ${filename}`);
   const version = contract.asset.exec(filename)[1];
-  if (!tag.includes(`v${version}`)) throw new Error(`Versão divergente: ${filename}`);
+  const [major, minor, patch, candidate] = /^(?:linux-|nigor-)?v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?/.exec(tag).slice(1);
+  const tagVersion = `${major}.${minor}.${patch}${candidate ? `rc${candidate}` : ""}`;
+  if (tagVersion !== version) throw new Error(`Versão divergente: ${filename}`);
   if (!links.some(([, checksumTag, name]) => checksumTag === tag && name === "SHA256SUMS.txt")) {
     throw new Error(`Falta o checksum: ${filename}`);
   }
