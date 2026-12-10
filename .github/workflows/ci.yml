@@ -44,6 +44,7 @@ jobs:
           node --test packages/native-engine/test/pe-overlay.test.js
       - name: Linux packaging contracts and authenticated Nigor client
         run: |
+          bash scripts/linux-lite/test-wsl-paths.sh
           node --test scripts/test/linux-lite-package*.test.mjs scripts/test/linux-lite-arch-*.test.mjs
           CYBERSAFE_TEST_LINUX_NATIVE=1 node --test packages/service/test/linux-native-arch.test.js
           node --test packages/desktop/test/nigor-status-integration.test.mjs packages/desktop/test/nigor-actions.test.mjs
@@ -63,6 +64,7 @@ jobs:
           packages/service/test/definitions-update-truth.test.js
           packages/service/test/p1-1-clam-db-gate.test.js
           packages/service/test/p1-1-error-live-child.test.js
+          packages/service/test/clamav-cascade.test.js
           packages/service/test/linux-executable-inspection.test.js
       - name: Complete desktop suite on Linux
         run: npm test -w @cybersafe/desktop
