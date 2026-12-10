@@ -27,6 +27,11 @@ import type { AntiStealerExport, AntiStealerState, ConnectionSnapshot, ResourceL
 const WINDOW_MS = 10 * 60_000;
 const MAX_BUFFER = 5000;
 
+function connectionProcessName(value: string): string {
+  const name = path.basename(value);
+  return process.platform === "win32" ? name.toLowerCase().replace(/\.exe$/, "") : name;
+}
+
 export function profileForLevel(level: ResourceLevel, gameMode: boolean): ProfileName {
   if (level === "minimal") return "ultra-lite";
   if (level === "reduced" || gameMode) return "economy";
@@ -130,8 +135,11 @@ export class AntiStealerRuntime {
   noteConnections(conns: readonly ConnectionSnapshot[]): void {
     const at = this.now();
     const pids = new Set(this.buffer.map((e) => e.pid));
-    const fresh = conns.filter((c) => c.processPid && pids.has(c.processPid) && c.direction === "outbound")
-      .map((c): StealerEvent => ({ at, pid: c.processPid!, processPath: "", kind: "network-connect", host: c.domain ?? c.remoteAddress }));
+    const fresh: StealerEvent[] = [];
+    for (const c of conns) {
+      if (!c.processPid || !c.processName || !pids.has(c.processPid) || c.direction !== "outbound") continue;
+      fresh.push({ at, pid: c.processPid, processPath: c.processName, kind: "network-connect", host: c.domain ?? c.remoteAddress });
+    }
     this.network = [...this.network.filter((e) => at - e.at <= WINDOW_MS), ...fresh].slice(-MAX_BUFFER);
   }
 
@@ -151,18 +159,35 @@ export class AntiStealerRuntime {
     const lostSince = lostTotal - this.lostAtLastAssess;
     this.lostAtLastAssess = lostTotal;
 
-    // A rede é atribuída por identidade (PID + arranque): um PID reutilizado não herda ligações.
-    const identityByPid = new Map(this.buffer.map((e) => [e.pid, e.identity]));
-    const events: StealerEvent[] = [
-      ...this.buffer,
-      ...this.network.filter((n) => identityByPid.has(n.pid)).map((n) => ({ ...n, processPath: this.buffer.find((b) => b.pid === n.pid)!.processPath })),
-    ];
-    for (const f of this.supervisor.assess(events, lostSince)) {
-      const identity = identityByPid.get(f.pid) ?? `${f.pid}@?`;
-      const key = `${identity}|${f.verdict}`;
-      if (this.reported.get(key) === f.score) continue; // não repete o mesmo achado a cada ciclo
-      this.reported.set(key, f.score);
-      this.history.add(at, identity, f);
+    // O PID pode ser reutilizado dentro da janela. As leituras mantêm a identidade nativa.
+    const byIdentity = new Map<string, StealerEvent[]>();
+    const uniqueReaderByPid = new Map<number, AccessEvent | null>();
+    for (const event of this.buffer) {
+      const group = byIdentity.get(event.identity) ?? [];
+      group.push(event);
+      byIdentity.set(event.identity, group);
+      const reader = uniqueReaderByPid.get(event.pid);
+      if (reader === undefined) {
+        uniqueReaderByPid.set(event.pid, event.identity.includes("@?") ? null : event);
+      } else if (reader?.identity !== event.identity) {
+        uniqueReaderByPid.set(event.pid, null);
+      }
+    }
+
+    // As ligações só têm PID e nome. Suprimir a associação quando houver ambiguidade.
+    for (const connection of this.network) {
+      const reader = uniqueReaderByPid.get(connection.pid);
+      if (!reader || connection.at < cutoff || connectionProcessName(reader.processPath) !== connectionProcessName(connection.processPath)) continue;
+      byIdentity.get(reader.identity)?.push({ ...connection, processPath: reader.processPath });
+    }
+
+    for (const [identity, events] of byIdentity) {
+      for (const finding of this.supervisor.assess(events, lostSince)) {
+        const key = `${identity}|${finding.verdict}`;
+        if (this.reported.get(key) === finding.score) continue;
+        this.reported.set(key, finding.score);
+        this.history.add(at, identity, finding);
+      }
     }
     if (this.reported.size > 2000) this.reported.clear();
     this.saveHistory();
