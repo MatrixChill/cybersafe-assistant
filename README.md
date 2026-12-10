@@ -28,6 +28,10 @@ O **CyberSafe Assistant** é uma aplicação desktop de segurança para Windows 
 
 Criado por **Caio Amorim** no âmbito da **Prova de Aptidão Profissional**, explora a integração entre software desktop, componentes nativos e decisões de segurança explicáveis. É um projeto académico: complementa as proteções do Windows e apresenta limitações quando uma análise não pode ser concluída.
 
+## Estado do projeto / Project status
+
+O que está distribuído, integrado no `main`, em PR, experimental ou planeado: [Estado do projeto](docs/project-status.pt-PT.md) · [Project status (EN)](docs/project-status.md) · [Evidências técnicas](docs/evidence.md) · [Uso de agentes de IA](docs/ai-assisted-development.md) · [Contribuir](CONTRIBUTING.pt-PT.md) · [Contributing](CONTRIBUTING.md)
+
 ## O que pode fazer
 
 | Área | Funcionalidades |
