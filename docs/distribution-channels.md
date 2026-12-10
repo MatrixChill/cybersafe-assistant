@@ -15,7 +15,7 @@ Estado confirmado em 03/12/2026. O prefixo da tag identifica a distribuição.
 
 - [Windows v0.2.4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/v0.2.4), Setup x64 sem Authenticode.
 - [Linux/Arch Preview 4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-arch-preview.4), pacote `cybersafe-assistant-linux-lite-0.2.4-11-x86_64.pkg.tar.zst`.
-- [Nigor Preview 3](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.3), pacote `cybersafe-assistant-nigor-0.2.4-8-x86_64.pkg.tar.zst`. Consulta o [guia de validação e reversão](nigor-handoff/VALIDACAO-BASE-CLAMAV.md).
+- [Nigor Preview 4](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.6-rc.1-preview.4), pacote `cybersafe-assistant-nigor-0.2.6rc1-9-x86_64.pkg.tar.zst`. Consulta o [guia de validação e reversão](nigor-handoff/PREVIEW-4.md).
 - [Linux Lite Preview 1](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-v0.2.4-lite-preview.1), `.deb` e `.AppImage` x86_64 de instalação manual. Consulta o [guia Linux Lite](linux-lite/README.md).
 
 Os manifestos públicos Experimental apontam para as revisões 0.2.4-11 no [canal Arch v2](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-update-channel-v2) e 0.2.4-8 no [canal Nigor v2](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-update-channel-v2). O [canal Arch anterior](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/linux-update-channel) conserva a revisão 0.2.4-2 para clientes antigos. Consulta os hashes e requisitos nas notas de cada release. Para validar os links do README, executa `node scripts/check-readme-downloads.mjs --online`.

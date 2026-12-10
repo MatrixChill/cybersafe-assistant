@@ -4,7 +4,7 @@
 
 ## Qual edição devo descarregar?
 
-A v0.2.4 Windows é estável para Windows 10/11 x64. A Preview 3 Arch é experimental e usa entrada com conta. A Preview 1 Nigor tem pacote próprio, painel local e login opcional. Consulte os nomes exatos no [índice de downloads](downloads.pt-PT.md).
+A v0.2.4 Windows é estável para Windows 10/11 x64. A Preview 4 Arch é experimental e usa entrada com conta. A Preview 4 Nigor tem pacote próprio, painel local e login opcional. Consulte os nomes exatos no [índice de downloads](downloads.pt-PT.md).
 
 ## Stable significa proteção antivírus certificada?
 

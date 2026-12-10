@@ -4,11 +4,11 @@ CyberSafe provides file analysis and diagnostics on Windows, with experimental A
 
 ## Versions and support
 
-The [download index](docs/downloads.md) distinguishes Windows Stable v0.2.4, Arch Preview 3 and Nigor OS Edition Preview 1 as checked on 2026-11-16. Identify both release and package revision in reports. Historical versions remain available for traceability. No long-term support, security response SLA or bug bounty is promised.
+The [download index](docs/downloads.md) distinguishes Windows Stable v0.2.4, Arch Preview 4 and Nigor OS Edition Preview 4 as checked on 2026-12-10. Identify both release and package revision in reports. Historical versions remain available for traceability. No long-term support, security response SLA or bug bounty is promised.
 
 ## Report a suspected vulnerability
 
-Private vulnerability reporting was **disabled** when checked on **2026-11-16**. A public issue is visible to other people.
+Private vulnerability reporting was **disabled** when checked on **2026-12-10**. A public issue is visible to other people.
 
 If GitHub shows a private **Report a vulnerability** option on the repository's Security page, confirm that it is private before submitting. Otherwise, open only a minimal, non-sensitive issue asking the owner for a private reporting channel, or use a private contact method the owner has explicitly provided. Wait for that channel before sharing exploit details, affected private data or sensitive logs. No security email address has been designated here.
 

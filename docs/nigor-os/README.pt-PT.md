@@ -2,7 +2,7 @@
 
 [English](README.md) · [Downloads](../downloads.pt-PT.md) · [Arch genérico](../linux/README.pt-PT.md)
 
-A **Experimental Preview 1** inclui `cybersafe-assistant-nigor-0.2.4-2-x86_64.pkg.tar.zst`. [Descarregar a release Nigor](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.1). O Nigor OS é um sistema operativo baseado em Arch desenvolvido separadamente. O CyberSafe fornece aplicação de segurança, motores, serviço de utilizador e cliente de integração.
+A **Experimental Preview 4** inclui `cybersafe-assistant-nigor-0.2.6rc1-9-x86_64.pkg.tar.zst`. [Descarregar a release Nigor](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.6-rc.1-preview.4). O Nigor OS é um sistema operativo baseado em Arch desenvolvido separadamente. O CyberSafe fornece aplicação de segurança, motores, serviço de utilizador e cliente de integração.
 
 ## Comportamento da edição
 
@@ -19,20 +19,20 @@ Exige Arch x86_64/glibc e dependências declaradas. A interface de referência u
 1. Obtenha pacote Nigor, `SHA256SUMS.txt`, identidade de fonte e avisos da mesma release. Compare o SHA-256 do pacote com a entrada correspondente.
 2. Termine as análises, encerre normalmente e pare a unidade independente, se ativa, com `systemctl --user stop cybersafe-linux.service`.
 3. Preserve um backup frio privado e verificado dos destinos reais dos dados e perfil, normalmente `~/.cybersafe-linux-lite` e `~/.config/cybersafe-assistant-linux-lite`. Mantenha quarentena e metadados isolados.
-4. Execute `sudo pacman -U ./cybersafe-assistant-nigor-0.2.4-2-x86_64.pkg.tar.zst`. O pacote genérico entra em conflito com o Nigor. Confirme a sua remoção depois de rever a transação.
+4. Execute `sudo pacman -U ./cybersafe-assistant-nigor-0.2.6rc1-9-x86_64.pkg.tar.zst`. O pacote genérico entra em conflito com o Nigor. Confirme a sua remoção depois de rever a transação.
 5. Execute `pacman -Q cybersafe-assistant-nigor`, `pacman -Qkk cybersafe-assistant-nigor` e `systemctl --user daemon-reload`. Abra a app, consulte `cybersafe-linux-diagnose` e confirme histórico e motores. Reinicie o serviço independente se já o utilizava.
 
 Os nomes dos comandos/perfil mantêm-se para compatibilidade de migração. As edições não devem correr em paralelo sobre o mesmo serviço e dados. A atualização assistida mantém a edição instalada.
 
 ## Integração e atualizações
 
-Use o CLI/adaptador C++ existente no painel Nigor. O pacote inclui os materiais em `/usr/share/cybersafe-assistant-linux-lite/nigor-integration/` e `cybersafe-nigor-center-reference`. Os contratos estão no [commit empacotado](https://github.com/MatrixChill/cybersafe-assistant/tree/b1f38b134623c7b36273526f1050078a2c07cb36/integrations/nigor).
+Use o CLI/adaptador C++ existente no painel Nigor. O pacote inclui os materiais em `/usr/share/cybersafe-assistant-linux-lite/nigor-integration/` e `cybersafe-nigor-center-reference`. A identidade da fonte e os ensaios constam do [handoff da Preview 4](../nigor-handoff/PREVIEW-4.md).
 
-`cybersafe-nigor-update check` consulta o manifesto da edição sem conta. O download verifica assinatura, tamanho e SHA-256. Instalar exige consentimento, polkit, staging privado verificado e as verificações normais do pacman. [Estado dos canais](../downloads.pt-PT.md#canais-de-atualização).
+A Preview 4 é experimental e instala-se manualmente, com checksum público. O canal v2 anterior usa manifestos assinados e aceita versões compatíveis no formato estável. A Preview 4 não tem manifesto de atualização assinado. [Estado dos canais](../downloads.pt-PT.md#canais-de-atualização).
 
 ## Evidência e aceitação pendente
 
-A release regista builds Arch/WSL2, entrada local sem login em Xvfb, recusa de rotas privadas anónimas, migração Preview 3 com SQLite inalterado, análise benigna e transações de laboratório helper/pacman. O percurso polkit gráfico, porta-chaves após reiniciar a sessão, barra/notificações nativas, USB físico e desempenho no hardware Nigor continuam **não testados** nessa release.
+O [handoff da Preview 4](../nigor-handoff/PREVIEW-4.md) identifica os ensaios de laboratório e as validações pendentes em hardware Nigor.
 
 A proteção deteta após escrita. O clamd persistente é opcional e exige memória. Os estados dos motores não comprovam prevenção ou cobertura completa.
 

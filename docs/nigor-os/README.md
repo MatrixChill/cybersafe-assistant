@@ -2,7 +2,7 @@
 
 [Português de Portugal](README.pt-PT.md) · [Downloads](../downloads.md) · [Generic Arch](../linux/README.md)
 
-**Experimental Preview 1** ships `cybersafe-assistant-nigor-0.2.4-2-x86_64.pkg.tar.zst`. [Download the Nigor release](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.4-preview.1). Nigor OS is a separately developed Arch-based operating system. CyberSafe provides the security app, engines, user service and integration client.
+**Experimental Preview 4** ships `cybersafe-assistant-nigor-0.2.6rc1-9-x86_64.pkg.tar.zst`. [Download the Nigor release](https://github.com/MatrixChill/cybersafe-assistant/releases/tag/nigor-v0.2.6-rc.1-preview.4). Nigor OS is a separately developed Arch-based operating system. CyberSafe provides the security app, engines, user service and integration client.
 
 ## Edition behavior
 
@@ -19,20 +19,20 @@ Require Arch x86_64/glibc and the declared dependencies. The reference interface
 1. Obtain the Nigor package, `SHA256SUMS.txt`, source identity and notices from the same release. Verify the package's SHA-256 against its entry.
 2. Complete scans, exit normally, and stop the independent unit if active with `systemctl --user stop cybersafe-linux.service`.
 3. Preserve a verified private cold backup of the actual data and profile, normally `~/.cybersafe-linux-lite` and `~/.config/cybersafe-assistant-linux-lite`. Keep quarantine and its metadata isolated.
-4. Run `sudo pacman -U ./cybersafe-assistant-nigor-0.2.4-2-x86_64.pkg.tar.zst`. The generic package conflicts with Nigor. Confirm its removal only after reviewing the transaction.
+4. Run `sudo pacman -U ./cybersafe-assistant-nigor-0.2.6rc1-9-x86_64.pkg.tar.zst`. The generic package conflicts with Nigor. Confirm its removal only after reviewing the transaction.
 5. Run `pacman -Q cybersafe-assistant-nigor`, `pacman -Qkk cybersafe-assistant-nigor` and `systemctl --user daemon-reload`. Open the app, inspect `cybersafe-linux-diagnose` and confirm history and engine state. Restart the independent service if previously used.
 
 The command/profile names are retained for migration compatibility. The two editions should not run alongside each other against the same service and data. Assisted updates stay within the installed edition.
 
 ## Integration and updates
 
-Call the existing CLI/C++ adapter from the Nigor panel. The package includes integration material under `/usr/share/cybersafe-assistant-linux-lite/nigor-integration/` and `cybersafe-nigor-center-reference`. Source contracts are available at the [exact packaged commit](https://github.com/MatrixChill/cybersafe-assistant/tree/b1f38b134623c7b36273526f1050078a2c07cb36/integrations/nigor).
+Call the existing CLI/C++ adapter from the Nigor panel. The package includes integration material under `/usr/share/cybersafe-assistant-linux-lite/nigor-integration/` and `cybersafe-nigor-center-reference`. See the source identity and test scope in the [Preview 4 handoff](../nigor-handoff/PREVIEW-4.md).
 
-`cybersafe-nigor-update check` queries the edition's manifest without an account. Download verifies signature, size and SHA-256. Installing requires consent, polkit, private verified staging and pacman's normal checks. [Channel status](../downloads.md#update-channels).
+Preview 4 is an experimental manual install with a public checksum. The older edition-bound v2 feed uses signed manifests and handles compatible stable-shaped versions. Preview 4 has no signed update manifest. [Channel status](../downloads.md#update-channels).
 
 ## Evidence and remaining acceptance
 
-The release records Arch/WSL2 builds, Xvfb local entry without login, anonymous private-route refusal, Preview 3 migration with unchanged SQLite, benign scans and helper/pacman lab transactions. The graphical polkit path, Nigor keyring after session restart, native bar/notifications, physical USB and Nigor hardware performance remain **not tested** in that release.
+For what was exercised in the lab and what remains pending on Nigor hardware, see the [Preview 4 handoff](../nigor-handoff/PREVIEW-4.md).
 
 Protection is after-write detection. Persistent clamd is optional and memory-intensive. Do not infer prevention or full coverage from engine status.
 

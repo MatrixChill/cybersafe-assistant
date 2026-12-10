@@ -4,7 +4,7 @@
 
 ## Which edition should I download?
 
-Windows v0.2.4 is stable for Windows 10/11 x64. Arch Preview 3 is experimental and uses account-based desktop entry. Nigor Preview 1 ships a dedicated package with a local panel and optional login. Use the [download index](downloads.md) and its exact package names.
+Windows v0.2.4 is stable for Windows 10/11 x64. Arch Preview 4 is experimental and uses account-based desktop entry. Nigor Preview 4 ships a dedicated package with a local panel and optional login. Use the [download index](downloads.md) and its exact package names.
 
 ## Does Stable mean certified antivirus protection?
 
