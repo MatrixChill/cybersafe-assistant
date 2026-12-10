@@ -45,6 +45,9 @@ const CENARIOS: Array<[string, string]> = [
   ["Quais são os quatro motores?", "motores"],
   ["Como funcionam as atualizações?", "atualizacoes"],
   ["Olá, o que é o YARA?", "yara"],
+  ["O que encontrou o Archive Inspector?", "archive-inspector"],
+  ["Como funciona o Script Analyzer?", "script-analyzer"],
+  ["Porque o Developer Shield mostra um alerta?", "developer-shield"],
   ["Preciso de ajuda com phishing", "phishing"],
 ];
 
@@ -81,7 +84,7 @@ test("restauro: diz que o ficheiro volta tal como estava", () => {
 });
 
 test("perguntas do produto respondem localmente mesmo no modo Online", () => {
-  for (const i of ["identidade", "clamav", "eicar", "quarentena-motivo", "degradado"] as const) assert.ok(INTENCOES_DO_PRODUTO.has(i), i);
+  for (const i of ["identidade", "clamav", "eicar", "quarentena-motivo", "degradado", "archive-inspector", "script-analyzer", "developer-shield"] as const) assert.ok(INTENCOES_DO_PRODUTO.has(i), i);
   assert.equal(INTENCOES_DO_PRODUTO.has("phishing"), false, "tema geral pode ir ao fornecedor");
   const base = { texto: "x", perguntaProcesso: false, perguntaSegurancaLocal: false, identidadePerdida: false, perigo: false, foraDoTema: false, consentimentoProcesso: false, temContextoProcesso: false, modoLocal: false };
   assert.equal(motivoDoEncaminhamentoLocal({ ...base, respostaDoProduto: true }), "conhecimento-produto");

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Network, Info } from "lucide-react";
 import type { NetworkShieldState } from "@cybersafe/shared-types";
+import MatrixContextExplanation from "@/components/MatrixContextExplanation";
 import { cn } from "@/lib/utils";
-import { NS_NOTIFY_KEY, SEVERITY_META, coverageText, eventKey, eventsToNotify, type NsNotifyFrom, eventAdvice, firewallSummary, proxySummary, userProxySummary, type Tone } from "@/lib/networkShieldPresentation";
+import { NS_NOTIFY_KEY, SEVERITY_META, coverageText, eventKey, eventsToNotify, type NsNotifyFrom, eventAdvice, firewallSummary, networkShieldMatrixContext, proxySummary, userProxySummary, type Tone } from "@/lib/networkShieldPresentation";
 
 const TONE_TEXT: Record<Tone, string> = {
   ok: "text-cyber-green", info: "text-cyber-cyan", warning: "text-cyber-yellow", danger: "text-cyber-red", muted: "text-muted-foreground",
@@ -48,6 +49,7 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
   }, [load]);
 
   const cov = coverageText(state, serviceConnected);
+  const matrix = networkShieldMatrixContext(state, serviceConnected);
   const fw = state ? firewallSummary(state) : null;
   const px = state ? proxySummary(state) : null;
   const upx = state ? userProxySummary(state) : null;
@@ -61,6 +63,11 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
           Só lê configurações. Não vê o conteúdo do que envia ou recebe e não muda nada sem lhe perguntar.
         </p>
       </header>
+
+      <MatrixContextExplanation>
+        <p className="font-medium text-foreground">{matrix.title}</p>
+        <p>{matrix.detail}</p>
+      </MatrixContextExplanation>
 
       <section aria-label="Cobertura" className={cn("rounded-xl border bg-sidebar/30 p-4", TONE_BORDER[cov.tone])}>
         <p className={cn("font-semibold", TONE_TEXT[cov.tone])}>{cov.title}</p>

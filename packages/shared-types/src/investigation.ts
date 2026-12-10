@@ -145,16 +145,19 @@ export interface QuarantineLike {
   engine?: string; quarantinedAt: string; restoredAt?: string; isolationStatus?: string;
 }
 export function fromQuarantine(q: QuarantineLike): InvSignal {
-  const at = Date.parse(q.quarantinedAt) || 0;
+  const at = Date.parse(q.restoredAt ?? "") || Date.parse(q.quarantinedAt) || 0;
   const base = { id: `quarantine:${q.id}`, sha256: q.sha256?.toLowerCase() };
   const target = targetOf(base);
-  const evidence: InvEvidence[] = [{ engine: "Quarentena", kind: "action", detail: q.restoredAt ? "restaurado" : q.isolationStatus === "recovery-required" ? "isolamento por confirmar" : "isolado", at, target }];
+  const action = q.restoredAt ? "restored" : q.isolationStatus === "confirmed" ? "quarantined" : "quarantine-unverified";
+  const state = action === "restored" ? "foi restaurado da quarentena"
+    : action === "quarantined" ? "tem isolamento confirmado na quarentena" : "tem um registo de quarentena com isolamento por confirmar";
+  const evidence: InvEvidence[] = [{ engine: "Quarentena", kind: "action", detail: state, at, target }];
   if (q.engine) evidence.push({ engine: engineName(q.engine), kind: q.verdict === "malicious" ? "detection" : "heuristic", detail: q.detectionReason ?? q.verdict, at, target });
   return {
     ...base, at, source: "quarantine", severity: q.verdict === "malicious" ? "high" : "medium",
-    summary: q.restoredAt ? `${q.fileName} foi restaurado da quarentena` : `${q.fileName} está em quarentena`,
+    summary: `${q.fileName} ${state}`,
     fileName: q.fileName, filePath: q.originalPath, verdict: q.verdict === "malicious" ? "malicious" : "suspicious",
-    action: q.restoredAt ? "restored" : "quarantined", evidence,
+    action, evidence,
   };
 }
 
@@ -349,11 +352,19 @@ export function exportIncidents(list: readonly InvIncident[], status: (key: stri
 export function recommendations(i: InvIncident, status: InvStatus = "new"): string[] {
   const out: string[] = [];
   if (status === "resolved" || status === "false-positive") return ["Nada a fazer. O incidente está fechado; volte a abri-lo se vir o mesmo ficheiro ou processo outra vez."];
-  const quarantined = i.signals.some((s) => s.action === "quarantined");
-  const restored = i.signals.some((s) => s.action === "restored");
-  if (i.confirmed && !quarantined) out.push("Coloque o ficheiro em quarentena a partir da página Ameaças. Não o abra até lá.");
-  if (i.confirmed && quarantined) out.push("O ficheiro já está isolado. Pode apagá-lo da quarentena quando tiver a certeza de que não precisa dele.");
-  if (restored) out.push("Este ficheiro foi restaurado. Analise-o outra vez se não tiver a certeza de que é seguro.");
+  let quarantineAction: string | undefined;
+  for (const signal of i.signals) {
+    if (signal.source === "quarantine") quarantineAction = signal.action;
+  }
+  if (quarantineAction === "quarantine-unverified") {
+    out.push("O isolamento ficou por confirmar. Consulte o estado em Quarentena antes de abrir ou restaurar o ficheiro.");
+  } else if (quarantineAction === "restored") {
+    out.push("Este ficheiro foi restaurado. Analise-o outra vez antes de o abrir se a deteção continuar por esclarecer.");
+  } else if (i.confirmed && quarantineAction === "quarantined") {
+    out.push("O isolamento foi confirmado. Consulte a deteção e o estado atual em Quarentena antes de qualquer restauro.");
+  } else if (i.confirmed) {
+    out.push("Coloque o ficheiro em quarentena a partir da página Ameaças. Não o abra até lá.");
+  }
   if (i.sources.includes("anti-stealer")) out.push("Se não reconhece o programa que acedeu aos seus dados, termine-o e mude as palavras-passe guardadas no navegador a partir de outro dispositivo.");
   if (i.sources.includes("network-shield")) out.push("Confirme se a alteração de rede foi feita por si. Se não foi, reponha a definição nas Definições do sistema e analise o computador.");
   if (i.inconclusive) out.push("A análise ficou incompleta. Volte a analisar com os motores todos ativos, ou envie o ficheiro para uma segunda opinião.");

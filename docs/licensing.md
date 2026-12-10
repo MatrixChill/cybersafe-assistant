@@ -2,9 +2,9 @@
 
 [Português de Portugal](#licença-e-proveniência) · [MIT text](../LICENSE)
 
-The owner approved MIT for original CyberSafe code with **Copyright (c) 2026 Caio Amorim** and confirmed the necessary rights/permissions in the project handoff. The approved text was committed as `554f079` on the Linux/Nigor branch. This documentation PR incorporates that same text in the root [LICENSE](../LICENSE), reconciling the npm MIT metadata with an explicit license file.
+The owner approved MIT for original CyberSafe code with **Copyright (c) 2026 Caio Amorim** and confirmed the necessary rights/permissions in the project handoff. The approved text was committed as `554f079` on the Linux/Nigor branch. The root [LICENSE](../LICENSE) on `main` uses that same text and GitHub identifies the repository license as MIT.
 
-At this review, `main` has not merged this document or the root text. GitHub's default-branch license detection can therefore remain empty until the PR is reviewed and merged. The earlier November 11 licensing-pending statement is historical and has been superseded by the owner's approval.
+The earlier November 11 licensing-pending statement predates the owner's approval.
 
 ## Scope and distribution records
 
@@ -24,7 +24,7 @@ Future distributions need a component inventory, source hashes/origins, relevant
 
 ## Licença e proveniência
 
-O titular aprovou MIT para o código original do CyberSafe e confirmou os direitos/permissões. Este PR reutiliza o texto já registado na branch Linux/Nigor, com copyright de Caio Amorim em 2026. A ausência de reconhecimento na `main` depende da revisão e integração do ficheiro de raiz.
+O titular aprovou a licença MIT para o código original do CyberSafe. A `main` tem o texto aprovado no ficheiro [LICENSE](../LICENSE), com copyright de Caio Amorim em 2026. O GitHub identifica a licença do repositório como MIT.
 
 Dependências, executáveis, bases de assinaturas, regras e assets de terceiros mantêm os seus termos. Os avisos e a proveniência têm de acompanhar os componentes distribuídos. Esta revisão documental não certifica juridicamente todas as distribuições históricas.
 

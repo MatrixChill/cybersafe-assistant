@@ -84,6 +84,62 @@ export function simpleExplanation(i: InvIncident): { what: string; found: string
   return { what, found, certainty };
 }
 
+/** Use structured observations only. Incident text is untrusted and stays in the evidence view. */
+export function localIncidentExplanation(incident: InvIncident) {
+  const { confirmed, evidence, inconclusive, sources } = incident;
+  const verdict = confirmed ? "Deteção confirmada no incidente."
+    : inconclusive ? "Incidente inconclusivo." : "Incidente por confirmar.";
+  const sourceNames = sources.map((source) => SOURCE_LABEL[source]).join(", ");
+  const detectionCount = evidence.filter(({ kind }) => kind === "detection").length;
+  const heuristicCount = evidence.filter(({ kind }) => kind === "heuristic").length;
+  const coverage = inconclusive || evidence.some(({ kind }) => kind === "inconclusive")
+    ? "Cobertura incompleta neste incidente. Consulte as lacunas nas evidências."
+    : "Consulte a cobertura das fontes para saber o que foi possível observar.";
+
+  let nextStep = "Reveja as evidências do incidente antes de tomar uma decisão.";
+  if (confirmed && sources.includes("quarantine")) {
+    nextStep = "Confirme o estado atual do ficheiro na Quarentena antes de qualquer restauro.";
+  } else if (confirmed) {
+    nextStep = "Reveja a deteção em Ameaças antes de abrir o ficheiro associado.";
+  } else if (inconclusive) {
+    nextStep = "Verifique os motores e volte a analisar o ficheiro se o tiver disponível.";
+  } else if (sources.includes("network-shield")) {
+    nextStep = "Confirme se reconhece a alteração de rede nas Definições do sistema.";
+  } else if (sources.includes("anti-stealer")) {
+    nextStep = "Confirme se reconhece a atividade do processo antes de decidir como agir.";
+  }
+
+  return {
+    verdict,
+    sources: sourceNames ? `Fontes registadas: ${sourceNames}.` : "Sem fontes registadas.",
+    evidence: `${detectionCount} ${detectionCount === 1 ? "deteção" : "deteções"} e ${heuristicCount} ${heuristicCount === 1 ? "indício" : "indícios"} nas evidências distintas.`,
+    moduleFindings: matrixModuleFindings(evidence),
+    coverage,
+    nextStep,
+  };
+}
+
+const MATRIX_MODULES = [
+  "ClamAV", "YARA", "HashDB", "Motor nativo C++", "Anti-Stealer", "Network Shield",
+  "Developer Shield", "Archive Inspector", "Script Analyzer", "Quarentena",
+] as const;
+
+const MATRIX_EVIDENCE: Partial<Record<InvIncident["evidence"][number]["kind"], string>> = {
+  detection: "registou uma deteção",
+  heuristic: "registou um indício",
+  inconclusive: "registou uma limitação",
+  "state-change": "observou uma alteração de estado",
+  action: "registou uma ação",
+};
+
+function matrixModuleFindings(evidence: InvIncident["evidence"]): string[] {
+  return MATRIX_MODULES.flatMap((module) => {
+    const kinds = new Set(evidence.filter((entry) => entry.engine === module).map(({ kind }) => kind));
+    const findings = [...kinds].map((kind) => MATRIX_EVIDENCE[kind]).filter(Boolean);
+    return findings.length ? [`${module} ${findings.join(" e ")}.`] : [];
+  });
+}
+
 // ── Estados na API local (por conta) ──
 
 function apiBase(): string {

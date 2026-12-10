@@ -1,11 +1,24 @@
 # Master implementation tracker
 
 Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
-A `main` inclui o PR #17. A RC4 pública do Windows é a pré-release `v0.2.5-rc.4`; a versão estável publicada continua `v0.2.4`.
+A `main` inclui o PR #37. A pré-release pública do Windows é a `v0.2.5-rc.4`. A versão estável publicada continua `v0.2.4`.
 
 Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
 Validado em execução · Bloqueado · Não aplicável · Concluído.
 «Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
+
+## Seguimento · 10 de dezembro
+
+- **#34.** A atualização para a `main` em `f8ad3ad` preservou na CI os ensaios Linux de inspeção, os testes dos monitores e os testes da API e da exportação. No [ensaio ETW de `c0ab33b`](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/48545251868), o runner Windows captou 653 aberturas, associou 200/200 leitores aos executáveis esperados e observou 20/20 ficheiros sintéticos, sem atribuições incorretas. Aguarda revisão humana independente e aceitação instalada em Windows.
+- **API do Centro de Investigação.** O servidor valida o bearer, a conta, a origem, o tamanho do JSON e o limite de pedidos. A exportação minimizada está limitada a campos estruturados e evita texto livre, caminhos e nomes. Passaram 448 testes da API e oito do núcleo. A auditoria retirou referências ao ambiente de ensaio nas novas versões dos ficheiros. As versões históricas continuam acessíveis.
+- **#36.** Explicações locais no Centro de Investigação, Anti-Stealer e Network Shield, com evidência por módulo, estado de cobertura e contagens. O Scanner sugere perguntas sobre Archive Inspector, Script Analyzer e Developer Shield. Build concluído, 3123 testes da aplicação e 61 dos percursos dirigidos aprovados. Os quatro percursos de interface passaram em Chromium a 390, 768 e 1440 px com teclado, dados sintéticos e sem pedidos externos. Alterar a base apenas após integração aprovada do #34.
+- Benchmark repetido três vezes por versão, com ordem intercalada e 48 cenários por versão. Ultra Lite com 200 eventos distintos/s teve mediana do p95 de 60,0 para 43,7 ms, com intervalos de 40,1–60,6 e 43,4–67,4 ms. A mediana do CPU do processo Node desceu de 3703 para 2579 ms por dez minutos simulados. Zero perdas e descartes nas duas versões. As faixas sobrepostas limitam a conclusão. Falta medir a aplicação completa com limites reais de memória.
+- **#37 integrado.** A `main` recebeu `02587bf`. [CI da main](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/48546120058) aprovada. Cinco ensaios passaram no ArchLab sem privilégios, incluindo o socket autenticado e a revalidação da identidade e do SHA-256 da cópia. O resultado continua a ser inspeção local, com `launchAuthorised: false`. A prevenção e a carga de dependências pelo Wine requerem prova própria.
+- **Memória da aplicação.** Quatro passagens curtas da edição Nigor Preview 4 em cada limite de 1, 1,5, 2, 4 e 8 GiB no ArchLab, com duas passagens de arranque e duas com análises. Zero OOM kills. Os 30 pedidos de análise devolveram oito inconclusivos cada. YARA degradado no laboratório e ClamAV degradado a 1 GiB com motivo `memory-budget`. O PSS do ClamAV chegou a 966 MiB. O pico do cgroup foi aproximadamente 1,45 GiB. A evidência da versão publicada e os dados brutos estão na pasta privada do ensaio.
+- **Prevenção ELF.** Em ArchLab, um grupo fanotify privilegiado permitiu a execução do descritor validado e recusou um segundo ELF sintético com EPERM. A sonda sem privilégios recebeu EPERM ao criar o grupo. A proteção distribuída permanece pós-gravação.
+- Documentação e links públicos integrados pelo PR #35 em `997deaa`. O PR #36 depende da aprovação e integração do #34.
+- Website bilingue medido de novo no Lighthouse. Desempenho 99–100, acessibilidade e boas práticas 100 e SEO 92. Faltam o domínio e os URLs absolutos para corrigir o `hreflang`.
+- Consultar o [handoff de 10 de dezembro](HANDOFF-CODEX.md) para os resultados, as limitações e os bloqueios de distribuição.
 
 ## Produto e expansão · 9 de dezembro
 
