@@ -1,7 +1,7 @@
 # Master implementation tracker
 
 Fonte de verdade para continuar o trabalho entre sessões. Atualizar depois de cada etapa.
-A `main` inclui o PR #17. A RC4 pública do Windows é a pré-release `v0.2.5-rc.4`; a versão estável publicada continua `v0.2.4`.
+A `main` inclui o PR #37. A pré-release pública do Windows é a `v0.2.5-rc.4`. A versão estável publicada continua `v0.2.4`.
 
 Estados: Pendente · Em investigação · Em implementação · Implementado · Compilado · Testado ·
 Validado em execução · Bloqueado · Não aplicável · Concluído.
@@ -9,10 +9,12 @@ Validado em execução · Bloqueado · Não aplicável · Concluído.
 
 ## Seguimento · 10 de dezembro
 
-- A CI do PR #34 ficou verde em `8e9006f`. A alteração posterior `c0ab33b` retira credenciais e parâmetros do proxy da conta Windows da vista e dos alertas. Passaram 19 testes dirigidos e o typecheck desktop. Continua a exigir CI do novo commit, revisão humana e ensaio ETW no Windows real.
-- O PR #36 em `25688fe` explica localmente cada motor com evidência, mantém visíveis as lacunas na presença de uma deteção e distingue isolamento confirmado de registos a recuperar ou ainda por confirmar. A app passou 3121 testes. API e núcleo de investigação passaram 13. A ponte IPC passou 16. Os modos Simples e Avançado foram exercitados com teclado a 390, 768 e 1440 px no renderer de desenvolvimento, com dados sintéticos e sem pedidos externos.
+- **#34.** A atualização para a `main` em `f8ad3ad` preservou na CI os ensaios Linux de inspeção, os testes dos monitores e os testes da API e da exportação. No [ensaio ETW de `c0ab33b`](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/48545251868), o runner Windows captou 653 aberturas, associou 200/200 leitores aos executáveis esperados e observou 20/20 ficheiros sintéticos, sem atribuições incorretas. Aguarda revisão humana independente e aceitação instalada em Windows.
+- **API do Centro de Investigação.** O servidor valida o bearer, a conta, a origem, o tamanho do JSON e o limite de pedidos. A exportação minimizada está limitada a campos estruturados e evita texto livre, caminhos e nomes. Passaram 448 testes da API e oito do núcleo. A auditoria retirou referências ao ambiente de ensaio nas novas versões dos ficheiros. As versões históricas continuam acessíveis.
+- **#36.** Explicações locais no Centro de Investigação, Anti-Stealer e Network Shield, com evidência por módulo, estado de cobertura e contagens. O Scanner sugere perguntas sobre Archive Inspector, Script Analyzer e Developer Shield. Build concluído, 3123 testes da aplicação e 61 dos percursos dirigidos aprovados. Os quatro percursos de interface passaram em Chromium a 390, 768 e 1440 px com teclado, dados sintéticos e sem pedidos externos. Alterar a base apenas após integração aprovada do #34.
 - Benchmark repetido três vezes por versão, com ordem intercalada e 48 cenários por versão. Ultra Lite com 200 eventos distintos/s teve mediana do p95 de 60,0 para 43,7 ms, com intervalos de 40,1–60,6 e 43,4–67,4 ms. A mediana do CPU do processo Node desceu de 3703 para 2579 ms por dez minutos simulados. Zero perdas e descartes nas duas versões. As faixas sobrepostas limitam a conclusão. Falta medir a aplicação completa com limites reais de memória.
-- [PR #37](https://github.com/MatrixChill/cybersafe-assistant/pull/37) revalida o SHA-256 e a identidade da cópia inspecionada em Linux. A regressão passou no laboratório Arch como utilizador sem privilégios. A inspeção ainda devolve `launchAuthorised: false`. Mantêm-se por validar a prevenção Windows/Linux e o percurso de carregamento do Wine em hardware real.
+- **#37 integrado.** A `main` recebeu `02587bf`. [CI da main](https://github.com/MatrixChill/cybersafe-assistant/actions/runs/48546120058) aprovada. Cinco ensaios passaram no ArchLab sem privilégios, incluindo o socket autenticado e a revalidação da identidade e do SHA-256 da cópia. O resultado continua a ser inspeção local, com `launchAuthorised: false`. A prevenção e a carga de dependências pelo Wine requerem prova própria.
+- **Memória da aplicação.** Duas passagens de arranque da edição Nigor Preview 4 em cada limite de 1, 1,5, 2, 4 e 8 GiB no ArchLab, com swap desativada no cgroup e perfil descartável. Sem OOM nas dez passagens curtas. A 1 GiB o ClamAV não carregou. Nas passagens que o carregaram, o PSS do motor chegou a aproximadamente 952 MiB. O pico total chegou a aproximadamente 1,45 GiB. Os dados brutos ficam na pasta privada de evidências. Estes resultados pertencem aos arranques do pacote publicado.
 - Documentação e links públicos integrados pelo PR #35 em `997deaa`. O PR #36 depende da aprovação e integração do #34.
 - Website bilingue medido de novo no Lighthouse. Desempenho 99–100, acessibilidade e boas práticas 100 e SEO 92. Faltam o domínio e os URLs absolutos para corrigir o `hreflang`.
 - Consultar o [handoff de 10 de dezembro](HANDOFF-CODEX.md) para os resultados, as limitações e os bloqueios de distribuição.
