@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -47,6 +47,26 @@ test("Linux inspection reports snapshot evidence, coverage gaps and source repla
     });
     assert.equal(changed.reason, "source-changed");
     assert.equal(changed.launchAuthorised, false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("Linux inspection discards stale evidence when the private snapshot changes during analysis", {
+  skip: process.platform !== "linux",
+}, async () => {
+  const dir = await mkdtemp(join(tmpdir(), "cs-inspection-change-"));
+  const original = join(dir, "control.exe");
+  try {
+    await writeFile(original, benign);
+    const result = await inspectLinuxExecutable(original, async snapshot => {
+      assert.deepEqual(await readFile(snapshot), benign);
+      await chmod(snapshot, 0o600);
+      await writeFile(snapshot, Buffer.alloc(benign.length));
+      return { verdict: "safe", analysisState: "completed", sha256 };
+    });
+    assert.deepEqual(result, { verdict: "inconclusive", reason: "snapshot-unverified", launchAuthorised: false });
+    assert.deepEqual(await readFile(original), benign);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
