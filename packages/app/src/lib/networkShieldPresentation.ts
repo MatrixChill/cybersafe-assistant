@@ -42,6 +42,26 @@ export function userProxySummary(s: NetworkShieldState): { text: string; tone: T
   return { text: `Proxy em ${u.server ?? "destino desconhecido"}`, tone: "info" };
 }
 
+export type NsNotifyFrom = "warning" | "watch" | "off";
+export const NS_NOTIFY_KEY = "cybersafe.networkShield.notifyFrom";
+export const eventKey = (e: NetworkShieldEvent) => `${e.at}|${e.kind}|${e.summary}`;
+
+/**
+ * Eventos que merecem notificação: só os novos (fora de `seen`) e só a partir da
+ * gravidade escolhida. Marca-os em `seen` para não notificar duas vezes.
+ */
+export function eventsToNotify(events: readonly NetworkShieldEvent[], seen: Set<string>, from: NsNotifyFrom): NetworkShieldEvent[] {
+  const out: NetworkShieldEvent[] = [];
+  for (const e of events) {
+    const k = eventKey(e);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (from === "off") continue;
+    if (e.severity === "warning" || (from === "watch" && e.severity === "watch")) out.push(e);
+  }
+  return out;
+}
+
 export const SEVERITY_META: Record<NetworkShieldEvent["severity"], { label: string; tone: Tone }> = {
   info: { label: "Informação", tone: "info" },
   watch: { label: "A acompanhar", tone: "warning" },

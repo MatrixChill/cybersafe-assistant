@@ -54,3 +54,13 @@ test("proxy da conta: só aparece quando se aplica", async () => {
   assert.match(userProxySummary({ ...base, userProxy: { state: "ok", enabled: true, autoConfigUrl: "http://wpad/proxy.pac" } })?.text ?? "", /Configuração automática/);
   assert.equal(userProxySummary({ ...base, userProxy: { state: "unavailable", enabled: false } })?.text, "Indisponível");
 });
+
+test("notificações: só novas, a partir da gravidade escolhida, nunca duas vezes", async () => {
+  const { eventsToNotify } = await import("../src/lib/networkShieldPresentation");
+  const ev = (at: number, severity: "info" | "watch" | "warning") => ({ at, kind: "dns-changed" as const, severity, summary: `e${at}` });
+  const seen = new Set<string>();
+  assert.deepEqual(eventsToNotify([ev(1, "info"), ev(2, "watch"), ev(3, "warning")], seen, "warning").map((e) => e.at), [3]);
+  assert.deepEqual(eventsToNotify([ev(3, "warning"), ev(4, "watch")], seen, "watch").map((e) => e.at), [4], "o 3 já foi visto");
+  assert.deepEqual(eventsToNotify([ev(5, "warning")], seen, "off"), []);
+  assert.deepEqual(eventsToNotify([ev(5, "warning")], seen, "warning"), [], "visto mesmo com notificações desligadas");
+});

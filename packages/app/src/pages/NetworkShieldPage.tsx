@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Network, Info } from "lucide-react";
 import type { NetworkShieldState } from "@cybersafe/shared-types";
 import { cn } from "@/lib/utils";
-import { SEVERITY_META, coverageText, eventAdvice, firewallSummary, proxySummary, userProxySummary, type Tone } from "@/lib/networkShieldPresentation";
+import { NS_NOTIFY_KEY, SEVERITY_META, coverageText, eventKey, eventsToNotify, type NsNotifyFrom, eventAdvice, firewallSummary, proxySummary, userProxySummary, type Tone } from "@/lib/networkShieldPresentation";
 
 const TONE_TEXT: Record<Tone, string> = {
   ok: "text-cyber-green", info: "text-cyber-cyan", warning: "text-cyber-yellow", danger: "text-cyber-red", muted: "text-muted-foreground",
@@ -22,6 +22,17 @@ function Row({ label, value, tone }: { label: string; value: string; tone: Tone 
 
 export default function NetworkShieldPage({ serviceConnected }: { serviceConnected: boolean | null }) {
   const [state, setState] = useState<NetworkShieldState | null>(null);
+  const [notifyFrom, setNotifyFrom] = useState<NsNotifyFrom>(() => (globalThis.localStorage?.getItem(NS_NOTIFY_KEY) as NsNotifyFrom) || "warning");
+  const seen = useRef<Set<string> | null>(null);
+
+  // Notificações: só eventos novos depois da primeira leitura, a partir da gravidade escolhida.
+  useEffect(() => {
+    if (!state) return;
+    if (seen.current === null) { seen.current = new Set(state.events.map(eventKey)); return; }
+    for (const e of eventsToNotify(state.events, seen.current, notifyFrom)) {
+      if ("Notification" in window && Notification.permission === "granted") new Notification(`Network Shield: ${SEVERITY_META[e.severity].label}`, { body: e.summary });
+    }
+  }, [state, notifyFrom]);
 
   const load = useCallback(async () => {
     try {
@@ -77,7 +88,18 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
       )}
 
       <section aria-label="Alterações e alertas" className="space-y-3">
-        <h2 className="font-semibold">Alterações e alertas</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-semibold">Alterações e alertas</h2>
+          <label className="flex min-w-0 max-w-full flex-wrap items-center gap-2 text-sm">
+            Notificar
+            <select value={notifyFrom} onChange={(e) => { const v = e.target.value as NsNotifyFrom; setNotifyFrom(v); localStorage.setItem(NS_NOTIFY_KEY, v); }}
+              className="min-w-0 max-w-full rounded border border-border bg-secondary px-2 py-1 text-sm">
+              <option value="warning">só alertas de atenção</option>
+              <option value="watch">também o que está a acompanhar</option>
+              <option value="off">nunca</option>
+            </select>
+          </label>
+        </div>
         {!state || state.events.length === 0 ? (
           <div className="rounded-xl border border-border bg-sidebar/30 p-6 text-center text-sm text-muted-foreground">
             <p className="font-medium text-foreground">Nada a registar.</p>
@@ -108,6 +130,7 @@ export default function NetworkShieldPage({ serviceConnected }: { serviceConnect
           <li>Lê a cada minuto (Equilibrado), 3 minutos (Económico) ou 5 minutos (Ultra Lite). Uma alteração que dure menos do que isso pode não ser vista.</li>
           <li>No Windows, o proxy do sistema (WinHTTP) é lido pelo serviço e o da sua conta pela app. Uma alteração ao proxy da conta aparece no estado, mas ainda não gera alerta.</li>
           <li>No Linux, o firewall é visto pelos gestores ativos no systemd (firewalld, ufw, nftables, iptables). Regras carregadas à mão, sem serviço, não são vistas.</li>
+          <li>As notificações só aparecem com a app aberta.</li>
           <li>Uma ligação só é associada a um programa sinalizado quando o número do processo, o nome do executável e a hora coincidem.</li>
         </ul>
       </section>
