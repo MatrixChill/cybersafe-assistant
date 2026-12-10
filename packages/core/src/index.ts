@@ -34,3 +34,5 @@ export * from "./script-analyzer.js";
 export * from "./archive-inspector.js";
 export * from "./developer-shield.js";
 export * from "./anti-stealer.js";
+export * from "./access-monitor.js";
+export * from "./network-shield.js";

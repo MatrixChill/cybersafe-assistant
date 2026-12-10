@@ -7,6 +7,9 @@ import type {
   DefinitionsUpdateResult,
   DefinitionsStatus,
   PcState,
+  AntiStealerState,
+  NetworkShieldState,
+  AntiStealerExport,
   ProtectionIntentState,
   ProtectionOptInResult,
   ProtectionState,
@@ -149,6 +152,9 @@ export interface ElectronAPI {
   getHardwareSnapshot: () => Promise<import("@cybersafe/shared-types").HardwareSnapshot>;
   getWindowsHealth: () => Promise<import("@cybersafe/shared-types").WindowsHealthSnapshot>;
   getPCState: () => Promise<PcState>;
+  getAntiStealerState: () => Promise<AntiStealerState>;
+  getNetworkShieldState?: () => Promise<NetworkShieldState>;
+  exportAntiStealer: () => Promise<AntiStealerExport>;
   restoreQuarantine: (id: string, trustAfterRestore?: boolean) => Promise<{ success: boolean; error?: string }>;
   deleteQuarantine: (id: string) => Promise<{ success: boolean; error?: string }>;
   allowHash: (sha256: string) => Promise<{ success: boolean }>;

@@ -47,6 +47,10 @@
         "to": "cybersafe-update-launcher.exe"
       },
       {
+        "from": "../native-engine/build/Release/cybersafe-access-monitor.exe",
+        "to": "cybersafe-access-monitor.exe"
+      },
+      {
         "from": "../../vendor/clamav",
         "to": "clamav"
       }

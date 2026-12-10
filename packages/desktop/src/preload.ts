@@ -89,6 +89,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
   getHardwareSnapshot: () => invoke("service:get-hardware"),
   getWindowsHealth: () => invoke("service:get-windows-health"),
   getPCState: () => invoke("service:get-pcstate"),
+  getAntiStealerState: () => invoke("service:get-antistealer"),
+  exportAntiStealer: () => invoke("service:export-antistealer"),
+  getNetworkShieldState: () => invoke("service:get-networkshield"),
   restoreQuarantine: (id: string, trustAfterRestore?: boolean) =>
     invoke("service:restore-quarantine", id, trustAfterRestore),
   deleteQuarantine: (id: string) => invoke("service:delete-quarantine", id),

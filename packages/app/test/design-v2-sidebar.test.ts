@@ -103,15 +103,18 @@ describe("Sidebar v2 — contrato de navegação inalterado", () => {
     assert.deepEqual(groups, ["Painel", "Segurança", "Computador", "Ferramentas", "Configurações"], "ordem de grupos mudou");
   });
 
-  it("rotas com os mesmos ids/rótulos (gating free: 9 itens, sem Business/Relatórios)", () => {
+  it("rotas com os mesmos ids/rótulos (gating free: 12 itens, sem Business/Relatórios)", () => {
     const html = render("dashboard", freeUser);
     const visible = [...html.matchAll(/<span class="font-medium text-sm truncate">([^<]+)<\/span>/g)].map((m) => m[1]);
-    assert.equal(routeButtonTags(html).length, 9);
+    assert.equal(routeButtonTags(html).length, 12);
     assert.deepEqual(visible, [
       "Painel",
       "Análise de Segurança",
       "Ameaças",
       "Monitor em Tempo Real",
+      "Anti-Stealer",
+      "Network Shield",
+      "Centro de Investigação",
       "PC Center",
       "Gestor de Tarefas",
       "Otimizar",
@@ -124,7 +127,7 @@ describe("Sidebar v2 — contrato de navegação inalterado", () => {
 
   it("business premium vê as duas rotas extra e a insígnia BUSINESS", () => {
     const html = render("dashboard", businessUser);
-    assert.equal(routeButtonTags(html).length, 11);
+    assert.equal(routeButtonTags(html).length, 14);
     assert.match(html, /nav-pro-badge/);
     assert.match(html, />BUSINESS</);
   });
@@ -178,7 +181,7 @@ describe("Sidebar v2 — composição premium (spring interruptível, foco, cola
     assert.match(html, /data-collapsed="true"/);
     assert.match(html, /aria-expanded="false"/);
     const tags = routeButtonTags(html);
-    assert.equal(tags.length, 9);
+    assert.equal(tags.length, 12);
     for (const tag of tags) {
       assert.ok(attr(tag, "aria-label"), "rota colapsada sem aria-label");
       assert.ok(attr(tag, "title"), "rota colapsada sem title");

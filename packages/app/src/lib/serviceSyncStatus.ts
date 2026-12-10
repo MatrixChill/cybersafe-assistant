@@ -34,6 +34,7 @@ const CANAIS_DA_SNAPSHOT: ReadonlySet<string> = new Set<string>([
   "service:get-connections",
   "service:get-quarantine",
   "service:get-pcstate",
+  "service:get-antistealer",
 ]);
 
 /**

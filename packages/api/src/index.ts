@@ -19,6 +19,7 @@ import AdmZip from "adm-zip";
 import { createBoundedUpload } from "./upload-limits.js";
 import { readBoundedArchiveEntry, ArchiveEntryError, ARCHIVE_MAX_ENTRIES, ARCHIVE_MAX_TOTAL_BYTES } from "@cybersafe/core/dist/archive-limits.js";
 import { prisma, isAuthTokenRevoked, revokeAuthToken } from "./db.js";
+import { listStatuses, setStatus, clearStatuses, validateStatusBody, RETENTION_DAYS as INVESTIGATION_RETENTION_DAYS } from "./investigation-store.js";
 import type { User, Company } from "./db.js";
 import { DATABASE_FILE_PATH } from "./db.js";
 import { createLifecycleRecorder, installProcessDiagnostics, resolveLifecycleLogPath } from "./lifecycle.js";
@@ -363,13 +364,12 @@ export function resolveAllowedOrigin(
 }
 
 // ── Middleware ──
-app.use(express.json());
 app.use((req, res, next) => {
   const allowedOrigin = resolveAllowedOrigin(req.headers.origin);
   if (allowedOrigin) {
     res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   }
   if (req.method === "OPTIONS") {
@@ -420,6 +420,46 @@ async function requireAuth(
     res.status(500).json({ message: "Erro interno ao validar a sessão." });
   }
 }
+
+const INVESTIGATION_STATUS_PATH = "/api/investigation/status";
+const parseInvestigationStatus = express.json({ limit: "4kb" });
+const investigationRequests = new Map<string, number>();
+let investigationWindowEnd = 0;
+
+app.use(INVESTIGATION_STATUS_PATH, (req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.headers.origin && !resolveAllowedOrigin(req.headers.origin)) {
+    res.status(403).json({ code: "origin_not_allowed", message: "Origem não autorizada." });
+    return;
+  }
+  next();
+}, requireAuth, (req, res, next) => {
+  const { userId } = (req as AuthenticatedRequest).principal!;
+  const now = Date.now();
+  if (now >= investigationWindowEnd) {
+    investigationRequests.clear();
+    investigationWindowEnd = now + 60_000;
+  }
+  const count = investigationRequests.get(userId) ?? 0;
+  if (count >= 60) {
+    res.setHeader("Retry-After", String(Math.ceil((investigationWindowEnd - now) / 1000)));
+    res.status(429).json({ code: "rate_limited", message: "Demasiados pedidos. Tenta novamente mais tarde." });
+    return;
+  }
+  investigationRequests.set(userId, count + 1);
+  parseInvestigationStatus(req, res, (error?: { status?: number }) => {
+    if (!error) {
+      next();
+      return;
+    }
+    if (error.status === 413) {
+      res.status(413).json({ code: "body_too_large", message: "O pedido excede o limite de 4 KiB." });
+      return;
+    }
+    res.status(400).json({ code: "invalid_json", message: "Pedido JSON inválido." });
+  });
+});
+app.use(express.json());
 
 /**
  * Operações globais destrutivas (ex.: apagar todos os eventos) exigem
@@ -889,6 +929,26 @@ app.post("/api/ai/process-consent/one-shot", requireAuth, (req, res) => {
 });
 
 // ── Status da IA (sem expor chaves) — permite à app mostrar ONLINE/LOCAL ──
+// ── Centro de Investigação: estado que a pessoa atribuiu a cada incidente (por conta) ──
+app.get(INVESTIGATION_STATUS_PATH, (req, res) => {
+  const userId = (req as AuthenticatedRequest).principal?.userId;
+  if (!userId) { res.status(401).json({ message: "A sessão deixou de estar disponível.", code: "unauthenticated" }); return; }
+  res.json({ statuses: listStatuses(userId), retentionDays: INVESTIGATION_RETENTION_DAYS });
+});
+app.put(INVESTIGATION_STATUS_PATH, (req, res) => {
+  const userId = (req as AuthenticatedRequest).principal?.userId;
+  if (!userId) { res.status(401).json({ message: "A sessão deixou de estar disponível.", code: "unauthenticated" }); return; }
+  const v = validateStatusBody(req.body);
+  if (v.ok === false) { res.status(400).json({ message: v.message, code: "invalid_request" }); return; }
+  setStatus(userId, v);
+  res.json({ ok: true });
+});
+app.delete(INVESTIGATION_STATUS_PATH, (req, res) => {
+  const userId = (req as AuthenticatedRequest).principal?.userId;
+  if (!userId) { res.status(401).json({ message: "A sessão deixou de estar disponível.", code: "unauthenticated" }); return; }
+  res.json({ removed: clearStatuses(userId) });
+});
+
 app.get("/api/ai/status", requireAuth, async (_req, res) => {
   const reachable = await checkAiAvailability();
   res.json({

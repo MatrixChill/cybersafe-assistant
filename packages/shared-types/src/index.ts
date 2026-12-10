@@ -1173,6 +1173,9 @@ export interface ServiceCommandMap {
   "hardware.snapshot": undefined;
   "windows.healthSnapshot": undefined;
   "pcstate.get": undefined;
+  "antistealer.getState": undefined;
+  "antistealer.export": undefined;
+  "networkshield.getState": undefined;
   "exclusions.get": undefined;
   "exclusions.update": { rules: ExclusionRule[] };
   "scan.start": { type: ScanType; targetPath?: string; scheduled?: true };
@@ -1293,6 +1296,9 @@ export interface ServiceResponseMap {
   "hardware.snapshot": HardwareSnapshot;
   "windows.healthSnapshot": WindowsHealthSnapshot;
   "pcstate.get": PcState;
+  "antistealer.getState": AntiStealerState;
+  "antistealer.export": AntiStealerExport;
+  "networkshield.getState": NetworkShieldState;
   "exclusions.get": ExclusionConfig;
   "exclusions.update": { success: boolean; error?: string };
   "resources.setLevel": { level: ResourceLevel; gameMode: boolean; scheduledBatch: number };
@@ -2969,3 +2975,63 @@ export interface ResourceControllerState {
   self: SelfUsageProcess[];
   sampledAt: string;
 }
+
+/** Estado do Anti-Stealer. Só metadados: nunca conteúdo de credenciais. */
+export type AntiStealerMonitorState = "stopped" | "starting" | "active" | "partial" | "unavailable" | "failed" | "disabled" | "unsupported";
+export type AntiStealerStage = "observed" | "inferred" | "confirmed";
+export type AntiStealerVerdict = "none" | "watch" | "suspicious" | "likely-stealer";
+export interface AntiStealerFindingView {
+  at: number;
+  processPath: string;
+  verdict: AntiStealerVerdict;
+  stage: AntiStealerStage;
+  score: number;
+  categories: string[];
+  coverage: "complete" | "partial";
+  reasons: string[];
+}
+/** Network Shield passivo: estado da rede lido sem alterar nada. */
+export interface NetworkShieldEvent {
+  at: number;
+  kind: "firewall-profile-off" | "firewall-profile-on" | "dns-changed" | "proxy-enabled" | "proxy-changed" | "proxy-disabled" | "flagged-process-connection";
+  severity: "info" | "watch" | "warning";
+  summary: string;
+  processIdentity?: string;
+}
+
+export interface NetworkShieldState {
+  coverage: { state: "complete" | "partial" | "unavailable"; missing: ("firewall" | "dns" | "proxy" | "connections" | "connections-per-process")[] };
+  lastCollectedAt: number | null;
+  firewall: { state: "ok" | "unavailable"; profiles: { name: string; enabled: boolean }[]; basis?: "profiles" | "service" };
+  dns: { state: "ok" | "unavailable"; servers: string[] };
+  proxy: { state: "ok" | "unavailable"; enabled: boolean; server?: string; autoConfigUrl?: string };
+  /** Proxy da conta (WinINET). Lido pela app na sessão do utilizador, não pelo serviço. */
+  userProxy?: { state: "ok" | "unavailable" | "not-applicable"; enabled: boolean; server?: string; autoConfigUrl?: string };
+  connections: { state: "ok" | "unavailable"; perProcess: boolean; count: number };
+  events: NetworkShieldEvent[];
+  cost: { collections: number; lastCollectMs: number; maxCollectMs: number };
+}
+
+export interface AntiStealerState {
+  platform: string;
+  monitor: {
+    state: AntiStealerMonitorState;
+    detail: string;
+    lostEvents: number;
+    queueDropped: number;
+    duplicates: number;
+    restarts: number;
+    lastEventAt: number | null;
+    /** Acessos sem executável identificado com segurança (processo desconhecido). */
+    unidentified: number;
+  };
+  eventsObserved: number;
+  findings: AntiStealerFindingView[];
+}
+export interface AntiStealerExport {
+  generatedAt: string;
+  anonymized: true;
+  monitorState: AntiStealerMonitorState;
+  findings: Omit<AntiStealerFindingView, never>[];
+}
+export * from "./investigation.js";

@@ -76,6 +76,7 @@ package() {
   install -d "$target" "$pkgdir/usr/bin"
   cp -a packages/desktop/release-linux/linux-unpacked/. "$target/"
   install -Dm755 packages/native-engine/build/Release/scan-engine "$target/resources/scan-engine"
+  install -Dm755 packages/native-engine/build/Release/cybersafe-access-monitor "$target/resources/cybersafe-access-monitor"
   install -Dm644 scripts/linux-lite/arch/nigor-panel.mjs "$target/nigor-panel.mjs"
   install -Dm755 scripts/linux-lite/arch/nigor-panel.sh "$pkgdir/usr/bin/cybersafe-nigor-panel"
   install -Dm644 scripts/linux-lite/arch/nigor-status.mjs "$target/nigor-status.mjs"

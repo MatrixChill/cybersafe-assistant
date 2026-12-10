@@ -2,7 +2,7 @@ import { WatcherReconciler, reconcileRecentWatcherRoot } from "./watcher-reconci
 import { readLinuxClamavProfile } from "./linux-clamav-profile.js";
 import { readLinuxMonitoringProfile } from "./linux-monitoring-profile.js";
 import { inconclusiveInspection, inspectLinuxExecutable } from "./linux-executable-inspection.js";
-import { platformFileKey } from "@cybersafe/core";
+import { platformFileKey, linuxFirewallFromSystemctl, LINUX_FIREWALL_UNITS } from "@cybersafe/core";
 import { RpcRequestQueue, INDEPENDENT_READ_METHODS } from './rpc-request-queue.js';
 import { createDefinitionsUpdateResult } from "./definition-update-result.js";
 import {
@@ -105,6 +105,8 @@ import { shouldPublishEngineUnavailable, engineUnavailableKey, ENGINE_UNAVAILABL
 import { resolverCorpusYara } from "./dev-test-yara.js";
 import { ScanManager, linhaDeCancelamento } from "./scan-manager.js";
 import { ScanHistory } from "./scan-history.js";
+import { AntiStealerRuntime, profileForLevel } from "./anti-stealer-runtime.js";
+import { NetworkShieldRuntime } from "./network-shield-runtime.js";
 import { createServiceLogWriters, shouldPersistEvent, formatScanLog, scanIdFromContext, serviceBaseDir, type LogWriter } from "./log-writer.js";
 import { UsbConfigStore, UsbProtectionMonitor } from "./usb-protection.js";
 import { UsbReadOnlyScanAdapter, criarConfirmacaoPresencaUsb } from "./usb-scan-adapter.js";
@@ -454,6 +456,9 @@ export class ProtectionEngineService {
   }
   private resourceLevel: ResourceLevel = "normal";
   private resourceGameMode = false;
+  /** Anti-Stealer: monitor nativo de acessos a credenciais, vigiado pelo serviço. */
+  private antiStealer!: AntiStealerRuntime;
+  private networkShield!: NetworkShieldRuntime;
   static readonly REALTIME_CLAMAV_TTL_MS = 120_000;
   private readonly realtimeRecovery = new RealtimeRecovery({ onIdle: () => this.scheduleOverflowOutcome() });
   private executableInspectionInFlight = false;
@@ -627,6 +632,42 @@ export class ProtectionEngineService {
     this.realtimeQueue.onSpace(() => this.realtimeRecovery.nudge());
     this.baseDir = baseDir ?? serviceBaseDir();
     this.definitionsDir = path.join(this.baseDir, "definitions");
+    this.antiStealer = new AntiStealerRuntime({ baseDir: this.baseDir });
+    // Network Shield: só consultas fixas de leitura (lista fechada do executor) e /etc/resolv.conf.
+    // Uma só chamada ao PowerShell por recolha: firewall e postura partilham o mesmo resultado.
+    type NsSnap = { fw?: unknown; dnsOk?: boolean; dns?: unknown[]; winhttp?: number[] | null };
+    let nsSnap: { at: number; p: Promise<{ ok: boolean; data: NsSnap | null }> } | null = null;
+    const nsSnapshot = () => {
+      if (!nsSnap || Date.now() - nsSnap.at > 5000) nsSnap = { at: Date.now(), p: this.windowsHealth.executor.run<NsSnap>("networkShieldSnapshot") };
+      return nsSnap.p;
+    };
+    this.networkShield = new NetworkShieldRuntime({
+      baseDir: this.baseDir,
+      platform: process.platform,
+      flagged: () => this.antiStealer.flaggedProcesses(),
+      sources: {
+        firewall: async () => {
+          if (process.platform === "linux") {
+            // is-active devolve código ≠ 0 quando alguma unidade está inativa; a saída continua válida.
+            const out = await execFileAsync("systemctl", ["is-active", ...LINUX_FIREWALL_UNITS], { timeout: 5000 })
+              .then((r) => r.stdout, (e: { stdout?: string }) => e?.stdout ?? "");
+            return linuxFirewallFromSystemctl(String(out));
+          }
+          if (process.platform !== "win32") return null;
+          const r = await nsSnapshot();
+          if (!r.ok || !r.data || r.data.fw == null || (Array.isArray(r.data.fw) && r.data.fw.length === 0)) return null;
+          const rows = (Array.isArray(r.data.fw) ? r.data.fw : [r.data.fw]) as { Name?: unknown; Enabled?: unknown }[];
+          return rows.filter((x) => typeof x?.Name === "string" && typeof x?.Enabled === "boolean").map((x) => ({ name: x.Name as string, enabled: x.Enabled as boolean }));
+        },
+        posture: async () => {
+          if (process.platform !== "win32") return null;
+          const r = await nsSnapshot();
+          return r.ok && r.data ? { dnsOk: r.data.dnsOk, dns: r.data.dns, winhttp: r.data.winhttp } : null;
+        },
+        resolvConf: async () => fs.readFile("/etc/resolv.conf", "utf-8").then((t) => t.slice(0, 65536)).catch(() => null),
+        proxyEnv: () => ({ https_proxy: process.env.https_proxy, HTTPS_PROXY: process.env.HTTPS_PROXY, http_proxy: process.env.http_proxy, HTTP_PROXY: process.env.HTTP_PROXY }),
+      },
+    });
     const linuxClamavProfile = process.platform === "linux" ? readLinuxClamavProfile() : undefined;
     this.clamav = new ClamavBridge({
       definitionsDir: this.definitionsDir,
@@ -1413,6 +1454,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
           clearInterval(this.networkTimer);
           this.networkTimer = null;
         }
+        this.antiStealer.stop();
+        this.networkShield?.stop();
         // FIX P1-2: não confiar no atalho de `stopProtection()` (que sai no
         // early-return quando `!protectionState` e deixa os subsistemas que
         // arrancaram com sucesso antes da falha órfãos em background).
@@ -1476,6 +1519,10 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         this.refreshConnections(),
       ]).catch((err) => console.error("[Service] Initial background snapshots failed:", err));
 
+      this.antiStealer.setProfile(this.resourceLevel, this.resourceGameMode);
+      this.antiStealer.start();
+      this.networkShield.setProfile(profileForLevel(this.resourceLevel, this.resourceGameMode));
+      this.networkShield.start();
       if (!this.networkTimer) {
         this.networkTimer = setInterval(() => {
           if (this.networkInFlight) return;
@@ -1554,6 +1601,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       clearInterval(this.networkTimer);
       this.networkTimer = null;
     }
+    this.antiStealer.stop();
+    this.networkShield?.stop();
 
     const actions = [
       ["watcher", () => this.watcher.stop()],
@@ -2724,6 +2773,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
 
   private async refreshConnections() {
     this.connections = await snapshotConnections();
+    this.antiStealer.noteConnections(this.connections);
+    this.networkShield.noteConnections(this.connections);
   }
 
   async dispose() {
@@ -2755,6 +2806,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       clearInterval(this.networkTimer);
       this.networkTimer = null;
     }
+    this.antiStealer.stop();
+    this.networkShield?.stop();
 
     // Deadline POR SUBSISTEMA, nao um deadline global em volta do
     // Promise.allSettled. A versao anterior esperava que TODOS os .stop()
@@ -5743,6 +5796,12 @@ if (processInfo.path) {
         return this.windowsHealth.getCached();
       case "pcstate.get":
         return this.getPcState();
+      case "antistealer.getState":
+        return this.antiStealer.getState();
+      case "antistealer.export":
+        return this.antiStealer.exportReport();
+      case "networkshield.getState":
+        return this.networkShield.getState();
       case "process.analyze":
         return this.analyzeProcess((payload as { pid: number }).pid);
       case "exclusions.get":
@@ -5757,6 +5816,8 @@ if (processInfo.path) {
         }
         this.resourceLevel = p.level;
         this.resourceGameMode = p.gameMode;
+        this.antiStealer.setProfile(p.level, p.gameMode);
+        this.networkShield.setProfile(profileForLevel(p.level, p.gameMode));
         return { level: p.level, gameMode: p.gameMode, scheduledBatch: ProtectionEngineService.scheduledBatchFor(p.level) };
       }
       case "scan.start": {

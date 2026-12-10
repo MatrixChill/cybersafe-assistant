@@ -480,6 +480,8 @@ function createWindow() {
 
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { createRendererRecovery } from "./renderer-recovery.js";
+import { createUserProxyWatcher, readUserProxy, toPublicUserProxy } from "./user-proxy.js";
+const userProxyWatcher = createUserProxyWatcher();
 
 const rendererRecovery = createRendererRecovery();
 
@@ -2029,6 +2031,14 @@ function registerIpc(
   serviceRequest("service:get-hardware", () => client.request("hardware.snapshot", undefined));
   serviceRequest("service:get-windows-health", () => client.request("windows.healthSnapshot", undefined));
   serviceRequest("service:get-pcstate", () => client.request("pcstate.get", undefined));
+  serviceRequest("service:get-antistealer", () => client.request("antistealer.getState", undefined));
+  serviceRequest("service:export-antistealer", () => client.request("antistealer.export", undefined));
+  serviceRequest("service:get-networkshield", async () => {
+    const [state, userProxy] = await Promise.all([client.request("networkshield.getState", undefined), readUserProxy()]);
+    if (!state) return state;
+    const proxyEvents = userProxyWatcher.observe(userProxy);
+    return { ...state, userProxy: toPublicUserProxy(userProxy), events: [...state.events, ...proxyEvents].sort((x, y) => x.at - y.at) };
+  });
   serviceRequest("service:restore-quarantine", (_event, id: string, trustAfterRestore = false) =>
     client.request("quarantine.restore", { id, trustAfterRestore }));
   serviceRequest("service:delete-quarantine", (_event, id: string) => client.request("quarantine.delete", { id }));
