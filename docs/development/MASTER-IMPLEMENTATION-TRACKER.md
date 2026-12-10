@@ -7,6 +7,12 @@ Estados: Pendente · Em investigação · Em implementação · Implementado · 
 Validado em execução · Bloqueado · Não aplicável · Concluído.
 «Testado» = testes automáticos verdes. «Validado em execução» = observado na app real.
 
+## Seguimento · 10 de dezembro
+
+- Documentação e links públicos integrados pelo PR #35 em `997deaa`. PR #34 com CI verde, pendente de revisão humana. A explicação local do MATRIX no Centro de Investigação está no PR #36, que depende do #34. Passaram 3117 testes da aplicação e cinco testes de isolamento por conta na API.
+- Website bilingue medido de novo no Lighthouse. Desempenho 99–100, acessibilidade e boas práticas 100 e SEO 92. Faltam o domínio e os URLs absolutos para corrigir o `hreflang`.
+- Consultar o [handoff de 10 de dezembro](HANDOFF-CODEX.md) para os resultados, as limitações e os bloqueios de distribuição.
+
 ## Produto e expansão · 9 de dezembro
 
 - SignPath: consulta enviada pelo mantenedor a 9 de dezembro. Aguarda resposta.
