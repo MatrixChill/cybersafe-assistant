@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-12-10",
-  "machine": "Laboratório CyberSafeArchLab (Arch Linux em WSL2, systemd como PID 1)",
+  "machine": "Laboratório Arch Linux em WSL",
   "method": "30 recolhas seguidas: systemctl is-active firewalld ufw nftables iptables + leitura de /etc/resolv.conf; CPU dos processos filhos via /proc/self/stat (resolução 10 ms)",
   "wallMsPerCollection": 5,
   "childrenCpuMsPerCollection": 2,

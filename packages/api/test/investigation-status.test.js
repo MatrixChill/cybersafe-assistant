@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import jwt from "jsonwebtoken";
 
 // DB isolada em %TEMP%, segredo próprio, sem bind à 4000 e sem fornecedor de IA.
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cybersafe-investigation-"));
@@ -24,18 +25,19 @@ const store = await import("../dist/investigation-store.js");
 let server, baseUrl;
 const tokens = {};
 const SHA = "b".repeat(64);
+const ROUTE = "/api/investigation/status";
 
 async function registe(email, name) {
   const res = await fetch(`${baseUrl}/auth/register`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
+    method: "POST", headers: { "Content-Type": "application/json", Connection: "close" },
     body: JSON.stringify({ name, email, password: "password123", type: "personal", plan: "free" }),
   });
   assert.equal(res.status, 201);
   const json = await res.json();
   return { token: json.token, userId: json.user.id };
 }
-const call = (method, route, body, who) => fetch(`${baseUrl}${route}`, {
-  method, headers: { "Content-Type": "application/json", ...(who ? { Authorization: `Bearer ${tokens[who].token}` } : {}) },
+const call = (method, route, body, who, headers = {}) => fetch(`${baseUrl}${route}`, {
+  method, headers: { "Content-Type": "application/json", Connection: "close", ...(who ? { Authorization: `Bearer ${tokens[who].token}` } : {}), ...headers },
   body: body === undefined ? undefined : JSON.stringify(body),
 });
 
@@ -101,4 +103,56 @@ test("retenção: estados com mais de 180 dias saem; limite por conta", () => {
   assert.equal(getDb().prepare("SELECT COUNT(*) AS c FROM investigation_status WHERE userId = ? AND incidentKey = ?").get("conta-retencao", "scan:velho").c, 0, "apagado, não só escondido");
   for (let i = 0; i < store.MAX_PER_USER + 5; i++) store.setStatus("conta-limite", { key: `scan:${i}`, status: "new", note: "" }, now + i);
   assert.equal(getDb().prepare("SELECT COUNT(*) AS c FROM investigation_status WHERE userId = ?").get("conta-limite").c, store.MAX_PER_USER);
+});
+
+test("bearer expirado, revogado ou apresentado como cookie não autoriza acesso", async () => {
+  const { token, userId } = await registe("inv-session@cybersafe.local", "Sessão de ensaio");
+  const expired = jwt.sign({ sub: userId }, process.env.JWT_SECRET, { expiresIn: -1 });
+  assert.equal((await call("GET", ROUTE, undefined, undefined, { Authorization: `Bearer ${expired}` })).status, 401);
+  assert.equal((await call("GET", ROUTE, undefined, undefined, { Cookie: `session=${token}` })).status, 401);
+  const auth = { Authorization: `Bearer ${token}` };
+  assert.equal((await call("GET", ROUTE, undefined, undefined, auth)).status, 200);
+  assert.equal((await call("POST", "/auth/logout", undefined, undefined, auth)).status, 204);
+  assert.equal((await call("PUT", ROUTE, { key: `sha:${SHA}`, status: "new" }, undefined, auth)).status, 401);
+});
+
+test("preflight e pedidos reais de origem não autorizada são recusados no servidor", async () => {
+  const origin = "https://external.example";
+  assert.equal((await call("OPTIONS", ROUTE, undefined, undefined, { Origin: origin })).status, 403);
+  const response = await call("PUT", ROUTE, { key: `sha:${SHA}`, status: "new" }, "a", { Origin: origin });
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("access-control-allow-origin"), null);
+  const trusted = { Origin: "http://127.0.0.1:5173" };
+  assert.equal((await call("OPTIONS", ROUTE, undefined, undefined, trusted)).status, 204);
+  assert.equal((await call("GET", ROUTE, undefined, undefined, trusted)).status, 401);
+  const authorized = await call("GET", ROUTE, undefined, "a", trusted);
+  assert.equal(authorized.status, 200);
+  assert.equal(authorized.headers.get("cache-control"), "no-store");
+  assert.equal(authorized.headers.get("access-control-allow-origin"), trusted.Origin);
+});
+
+test("o endpoint tem um limite de transporte e recusa JSON inválido sem devolver a pilha", async () => {
+  for (const route of [ROUTE, ROUTE.toUpperCase() + "/"]) {
+    const response = await call("PUT", route, { key: `sha:${SHA}`, status: "new", note: "x".repeat(5 * 1024) }, "a");
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).code, "body_too_large");
+  }
+  const malformed = await fetch(`${baseUrl}${ROUTE}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokens.a.token}` },
+    body: "{invalid json",
+  });
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), { code: "invalid_json", message: "Pedido JSON inválido." });
+});
+
+test("pedidos excessivos recebem 429 e a outra conta conserva o seu orçamento", async () => {
+  tokens.limit = await registe("inv-limit@cybersafe.local", "Limite de ensaio");
+  for (let i = 0; i < 60; i++) {
+    assert.equal((await call("GET", ROUTE, undefined, "limit")).status, 200);
+  }
+  const limited = await call("GET", ROUTE, undefined, "limit");
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get("retry-after")) > 0);
+  assert.equal((await call("GET", ROUTE, undefined, "b")).status, 200);
 });

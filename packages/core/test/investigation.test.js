@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildIncidents, fromThreat, fromQuarantine, fromScanHistory, fromAntiStealer, fromNetworkEvent,
-  filterIncidents, exportIncidents, recommendations, anonymizeText,
+  filterIncidents, exportIncidents, recommendations,
 } from "@cybersafe/shared-types";
 
 const SHA = "a".repeat(64);
@@ -71,7 +71,28 @@ test("exportação remove caminhos e emails, mantém hashes e motores", () => {
   assert.match(json, new RegExp(SHA));
   assert.match(json, /HashDB/);
   assert.equal(rep.incidents[0].status, "investigating");
-  assert.equal(anonymizeText("/home/rui/projeto/a.sh"), "…/a.sh");
+});
+
+test("exportação estruturada exclui nomes, editor, endereços e texto livre dos incidentes", () => {
+  const [incident] = buildIncidents([fromThreat({
+    sha256: SHA, source: "service", severity: "critical",
+    rulesTriggered: ["known_bad_hash"], createdAt: new Date(t0).toISOString(),
+    filePath: "C:\\Users\\Synthetic Name\\private-ticket.exe",
+  }, 0)]);
+  const privateText = "synthetic-ticket-tag";
+  incident.title = privateText;
+  incident.signers = [{ signer: privateText, trusted: false }];
+  incident.processes = [{ identity: "987654@4321", name: privateText }];
+  incident.evidence.push({ engine: privateText, kind: "heuristic", detail: privateText, target: privateText, at: t0 });
+  incident.signals[0].summary = `\\\\fixture-host\\Private Share\\${privateText} https://demo.example/private?token=${privateText}`;
+  incident.signals[0].fileName = privateText;
+  const report = exportIncidents([incident], () => "resolved", new Date(t0));
+  const json = JSON.stringify(report);
+  assert.doesNotMatch(json, /synthetic-ticket-tag|fixture-host|Private Share|987654@4321|private-ticket|demo\.example/);
+  assert.match(json, new RegExp(SHA));
+  assert.match(json, /known_bad_hash/);
+  assert.equal(report.incidents[0].status, "resolved");
+  assert.equal(report.incidents[0].confirmed, true);
 });
 
 test("recomendações respeitam o estado e não inventam ações", () => {

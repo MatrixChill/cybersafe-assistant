@@ -288,36 +288,60 @@ export function filterIncidents(list: readonly InvIncident[], f: InvIncidentFilt
   });
 }
 
-// ── Exportação anonimizada ──
+// ── Exportação minimizada ──
 
-/** Remove caminhos e nomes de utilizador. Hashes, motores e tempos ficam (não identificam a pessoa). */
-export function anonymizeText(t: string): string {
-  return t
-    .replace(/[A-Za-z]:\\(?:[^\\\s"'<>|]+\\)*([^\\\s"'<>|]+)/g, "…\\$1")
-    .replace(/\/(?:home|Users)\/[^/\s]+(?:\/[^/\s]+)*\/([^/\s]+)/g, "…/$1")
-    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]");
+const REPORT_ENGINES = new Set([
+  ...Object.values(RULE_ENGINE).map(({ engine }) => engine),
+  "Anti-Stealer", "Network Shield", "Quarentena", "Heurísticas",
+]);
+const REPORT_ACTIONS = new Set(["restored", "quarantined", "quarantine-unverified"]);
+
+interface ReportEvidence {
+  engine: string;
+  kind: InvEvidenceKind;
+  at: number;
+  rule?: string;
+}
+
+function exportEvidence({ engine, kind, at, detail }: InvEvidence): ReportEvidence {
+  return {
+    engine: REPORT_ENGINES.has(engine) ? engine : "Outra fonte",
+    kind, at,
+    ...(Object.prototype.hasOwnProperty.call(RULE_ENGINE, detail) ? { rule: detail } : {}),
+  };
 }
 
 export interface InvIncidentReport {
   generatedAt: string;
-  anonymized: true;
-  incidents: Array<Omit<InvIncident, "signals"> & { status: InvStatus; signals: Array<Omit<InvSignal, "filePath">> }>;
+  minimized: true;
+  incidents: Array<Pick<InvIncident, "firstAt" | "lastAt" | "severity" | "sources" | "sha256s" | "confirmed" | "inconclusive" | "observations"> & {
+    id: number;
+    status: InvStatus;
+    evidence: ReportEvidence[];
+    signals: Array<Pick<InvSignal, "at" | "source" | "severity" | "verdict" | "action"> & { evidence: ReportEvidence[] }>;
+  }>;
   notes: string[];
 }
 
 export function exportIncidents(list: readonly InvIncident[], status: (key: string) => InvStatus, now = new Date()): InvIncidentReport {
   return {
     generatedAt: now.toISOString(),
-    anonymized: true,
-    incidents: list.map((i) => ({
-      ...i,
-      title: anonymizeText(i.title),
+    minimized: true,
+    incidents: list.map((i, index) => ({
+      id: index + 1,
+      firstAt: i.firstAt, lastAt: i.lastAt, severity: i.severity, sources: i.sources,
+      sha256s: i.sha256s.filter((hash) => /^[a-f0-9]{64}$/i.test(hash)),
+      confirmed: i.confirmed, inconclusive: i.inconclusive, observations: i.observations,
       status: status(i.key),
-      evidence: i.evidence.map((e) => ({ ...e, detail: anonymizeText(e.detail) })),
-      signals: i.signals.map(({ filePath: _drop, ...s }) => ({ ...s, summary: anonymizeText(s.summary), evidence: s.evidence.map((e) => ({ ...e, detail: anonymizeText(e.detail) })) })),
+      evidence: i.evidence.map(exportEvidence),
+      signals: i.signals.map(({ at, source, severity, verdict, action, evidence }) => ({
+        at, source, severity, verdict,
+        ...(action && REPORT_ACTIONS.has(action) ? { action } : {}),
+        evidence: evidence.map(exportEvidence),
+      })),
     })),
     notes: [
-      "Relatório gerado pelo CyberSafe a partir de registos locais. Caminhos e nomes de utilizador foram removidos.",
+      "Relatório local com hashes, tempos e evidências estruturadas. Revê estes dados antes de os partilhar.",
       "Um incidente \"por confirmar\" não é uma deteção confirmada.",
     ],
   };

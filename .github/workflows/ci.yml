@@ -66,6 +66,8 @@ jobs:
           packages/service/test/anti-stealer-runtime.test.js
           packages/service/test/network-shield-runtime.test.js
           packages/core/test/network-shield.test.js
+      - name: Investigation API and private export
+        run: node --test packages/api/test/investigation-status.test.js packages/core/test/investigation.test.js
       - name: Complete desktop suite on Linux
         run: npm test -w @cybersafe/desktop
       - name: Linux persistent ClamAV and cross-volume safety contracts
@@ -159,10 +161,13 @@ jobs:
       - name: Anti-Stealer — captura ETW real com dados sintéticos
         run: |
           ./scripts/anti-stealer/validate-etw.ps1 -Readers 200 -SoakSeconds 20 -CiRunner -MinRatio 0.95
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Monitores — privacidade, identidade e ciclo de vida
         run: node --test packages/service/test/anti-stealer-runtime.test.js packages/service/test/network-shield-runtime.test.js packages/core/test/network-shield.test.js
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Centro de Investigação — API e exportação privada
+        run: node --test packages/api/test/investigation-status.test.js packages/core/test/investigation.test.js
 
       - name: Assinatura de release (unitário + segurança do workflow)
         run: node --test scripts/test/release-signing.test.mjs scripts/test/release-workflow-security.test.mjs

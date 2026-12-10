@@ -152,7 +152,7 @@ Rollback no PC: reinstalar o Setup `v0.2.4` e repor `%APPDATA%\CyberSafe Assista
 - **Laboratório Linux:** distro WSL `CyberSafeArchLab` (Arch, systemd, WSLg/Wayland). Utilizador sem privilégios: `csbuild` (o makepkg não corre como root).
   - No Git Bash usa `MSYS_NO_PATHCONV=1 wsl -d CyberSafeArchLab -u csbuild -- bash <script em /mnt/c/...>`.
   - Instalado no laboratório: `cybersafe-assistant-nigor 0.2.5rc2-8` (ensaio).
-  - Pacotes de ensaio: `/home/csbuild/cybersafe-arch-025rc2-test/` e `/home/csbuild/cybersafe-nigor-025rc2-test/`.
+  - O inventário dos pacotes de ensaio está guardado junto das evidências de laboratório.
   - SHA-256: Arch `5f73ca773cbf9975ff5eb713f3db8e3bad15c83f8572716019d15975b9ba6088`; Nigor `fa43c538dd02d19bcd751034e4bd7d319d4633735cc65c5389f053edc628295f`. Não publicar: a versão `0.2.5rc2` é só de ensaio.
 - **Instalador rc.2:** `packages/desktop/release/CyberSafe Assistant-0.2.5-rc.2-setup.exe`.
 - **Aprovações do proprietário:** `%USERPROFILE%\.cybersafe-integration\cybersafe-approvals` (`approvers.json`, `windows-025-rc2-*.json`). O manifesto `scripts/source-freeze.approved.json` está no gitignore.
@@ -278,11 +278,3 @@ Vais continuar o projeto CyberSafe Assistant (repositório MatrixChill/cybersafe
 6. Escreve em português de Portugal. Atualiza o tracker no fim de cada passo, com a próxima ação exata.
 7. Trabalha de forma autónoma até ao fim da secção 7. Não termines depois de um único commit nem me perguntes o que fazer a seguir.
 ```
-
-## Missão comercial permanente (2026-12-10)
-
-Além do produto, cada sessão revê patrocínios, financiamento, parcerias e clientes-piloto. Os dados comerciais ficam **fora deste repositório público** (pasta privada `business/` do mantenedor). Regras: a proteção essencial continua gratuita e open source; não se vendem dados; contactos, publicações, contas, candidaturas e pagamentos reais só com autorização explícita; propostas não contam como receita. Centro de Investigação: página integrada (3f5f6cc, dc167c1); falta reconfirmar na interface o PUT de estados.
-
-### Revisão da estratégia comercial (2026-12-10)
-
-Prioridade: financiar o desenvolvimento (patrocínios, fundos, créditos, desenvolvimento patrocinado). Venda direta, pilotos em clientes e programa de lojas ficam **adiados** até haver validação do produto. Patrocinadores nunca influenciam veredictos.
