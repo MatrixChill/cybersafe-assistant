@@ -327,3 +327,7 @@ Nenhum OOM. Os alertas publicados apareceram entre 3,02 e 17,21 s depois de escr
 | Linux Lite `.AppImage` 0.2.5 | `abf5da5b455075fdcb200052ecb37b44cfa6662a9a720bebd2ca9b0ab7ad3a7d` |
 
 - **Dependências.** `npm audit` passou de 10 para 8 avisos e `--omit=dev` de 1 para 0. Os 8 avisos restantes atingem ferramentas de build; as alterações e os intervalos que impedem os outros upgrades estão registados no [relatório](../security/DEPENDENCY-ADVISORIES-2026-12.md). O VirusTotal real continua por validar com uma chave nova autorizada.
+
+## Missão comercial permanente (2026-12-10)
+
+Além do produto, cada sessão revê patrocínios, financiamento, parcerias e clientes-piloto. Os dados comerciais ficam **fora deste repositório público** (pasta privada `business/` do mantenedor). Regras: a proteção essencial continua gratuita e open source; não se vendem dados; contactos, publicações, contas, candidaturas e pagamentos reais só com autorização explícita; propostas não contam como receita. Centro de Investigação: página integrada (3f5f6cc, dc167c1); falta reconfirmar na interface o PUT de estados.

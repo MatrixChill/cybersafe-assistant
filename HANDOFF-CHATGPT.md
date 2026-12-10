@@ -276,3 +276,7 @@ Vais continuar o projeto CyberSafe Assistant (repositório MatrixChill/cybersafe
 6. Escreve em português de Portugal. Atualiza o tracker no fim de cada passo, com a próxima ação exata.
 7. Trabalha de forma autónoma até ao fim da secção 7. Não termines depois de um único commit nem me perguntes o que fazer a seguir.
 ```
+
+## Missão comercial permanente (2026-12-10)
+
+Além do produto, cada sessão revê patrocínios, financiamento, parcerias e clientes-piloto. Os dados comerciais ficam **fora deste repositório público** (pasta privada `business/` do mantenedor). Regras: a proteção essencial continua gratuita e open source; não se vendem dados; contactos, publicações, contas, candidaturas e pagamentos reais só com autorização explícita; propostas não contam como receita. Centro de Investigação: página integrada (3f5f6cc, dc167c1); falta reconfirmar na interface o PUT de estados.
