@@ -18,7 +18,7 @@ type Severity = "low" | "medium" | "high" | "critical";
 import AdmZip from "adm-zip";
 import { createBoundedUpload } from "./upload-limits.js";
 import { readBoundedArchiveEntry, ArchiveEntryError, ARCHIVE_MAX_ENTRIES, ARCHIVE_MAX_TOTAL_BYTES } from "@cybersafe/core/dist/archive-limits.js";
-import { prisma, isAuthTokenRevoked, revokeAuthToken } from "./db.js";
+import { prisma, isAuthTokenRevoked, revokeAuthToken } from "./db.js";
 import { listStatuses, setStatus, clearStatuses, validateStatusBody, RETENTION_DAYS as INVESTIGATION_RETENTION_DAYS } from "./investigation-store.js";
 import type { User, Company } from "./db.js";
 import { DATABASE_FILE_PATH } from "./db.js";
@@ -370,7 +370,7 @@ app.use((req, res, next) => {
   if (allowedOrigin) {
     res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
     res.setHeader("Vary", "Origin");
-    res.setHeader("Access-Control-Allow-Methods", "GET,POST,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   }
   if (req.method === "OPTIONS") {
