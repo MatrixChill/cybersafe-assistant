@@ -1333,6 +1333,43 @@ export function showNoThreatsReassurance(ui: ScanUiStatus, state: ScanState | nu
     state.filesInconclusive === 0;
 }
 
+export function scanMatrixContext(ui: ScanUiStatus, state: ScanStateExtended | null) {
+  if (!state || !isTerminalUiStatus(ui)) return null;
+  const excluded = (state.filesExcluded ?? 0) > 0;
+  const detections = state.threatsFound > 0;
+  const causes = asInconclusiveByReason(state.inconclusiveByReason);
+  const reason = inconclusiveReasonsLabel(causes);
+  const engines = inconclusiveEnginesLabel(asInconclusiveByEngine(state.inconclusiveByEngine));
+  const hasCoverageGap = ui !== "completed" || !(Number(state.filesAnalyzed) > 0)
+    || state.filesFailed !== 0 || state.filesInconclusive !== 0 || Boolean(reason || engines);
+  if (!detections && !hasCoverageGap && !excluded) return null;
+
+  const facts = detections
+    ? state.threatsFound === 1 ? "O Scanner registou 1 deteção." : `O Scanner registou ${state.threatsFound} deteções.`
+    : "A conclusão da tarefa e a cobertura dos ficheiros são medidas separadas.";
+  let coverage = "";
+  if (ui === "cancelled") coverage = "A análise foi cancelada, pelo que o resultado é parcial.";
+  else if (ui === "failed") coverage = "A análise falhou, pelo que o resultado é parcial.";
+  else if (reason) coverage = `Foram registadas verificações inconclusivas em ${reason}.`;
+  else if (Number(state.filesInconclusive) > 0) coverage = "Há verificações inconclusivas sem motivo registado.";
+  else if (Number(state.filesFailed) > 0) coverage = "Alguns ficheiros não puderam ser analisados.";
+  else if (hasCoverageGap && !engines) coverage = "O resultado ficou sem dados suficientes para avaliar toda a cobertura.";
+  const limits = [
+    coverage,
+    engines ? `Fontes com lacunas de verificação: ${engines}.` : "",
+    excluded ? "Os ficheiros excluídos ficaram fora do âmbito desta análise." : "",
+  ].filter(Boolean).join(" ");
+  const recommendations: string[] = [];
+  if (detections) recommendations.push("Consulta os itens registados em Ameaças.");
+  if (causes?.some(({ reason }) => reason === "archive-incomplete")) {
+    recommendations.push("Confirma a origem e evita abrir os arquivos que ficaram por verificar.");
+  } else if (hasCoverageGap) {
+    recommendations.push("Usa Nova análise depois de verificar o estado dos motores e o acesso aos ficheiros.");
+  }
+  if (excluded) recommendations.push("Revê o âmbito escolhido se pretendias analisar os ficheiros excluídos.");
+  return { facts, limits, nextStep: recommendations.join(" ") };
+}
+
 export type TerminalResultLabels = {
   titulo: string;
   chip: string;
