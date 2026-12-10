@@ -120,9 +120,10 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
   }, [state, notifyFrom]);
 
   const findings = useMemo(() => (state?.findings ?? []).filter((f) => filter === "all" || findingLevel(f) === filter), [state, filter]);
-  const cov = coverageSummary(state);
-  const monitor = state ? MONITOR_META[state.monitor.state] : null;
-  const matrix = antiStealerMatrixContext(error ? null : state, serviceConnected);
+  const liveState = serviceConnected && !error ? state : null;
+  const cov = coverageSummary(liveState);
+  const monitor = liveState ? MONITOR_META[liveState.monitor.state] : null;
+  const matrix = antiStealerMatrixContext(liveState, serviceConnected);
 
   const exportReport = async () => {
     const api = window.electronAPI;
@@ -207,9 +208,9 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
         <div className="rounded-xl border border-border px-6 py-10 text-center">
           <p className="font-medium">{state?.findings.length ? "Nada neste filtro." : "Ainda não há achados."}</p>
           <p className="mx-auto mt-1 max-w-[60ch] text-sm text-muted-foreground">
-            {cov.level === "ok"
-              ? "Quando um programa que não costuma usar estes ficheiros os abrir, aparece aqui com a explicação."
-              : "O monitor não está a observar acessos, por isso a ausência de achados não significa que nada aconteceu."}
+            {cov.level === "ok" && "Quando um programa que não costuma usar estes ficheiros os abrir, aparece aqui com a explicação."}
+            {cov.level === "partial" && "O monitor continua a observar acessos. Alguns podem ter ficado por registar."}
+            {cov.level === "unavailable" && "Sem observação atual, a ausência de achados não significa que nada aconteceu."}
           </p>
         </div>
       ) : (
