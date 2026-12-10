@@ -299,9 +299,9 @@ describe("anti-cascata — exclusão por caminho", () => {
   });
 
   it("um path typo não broad-brusha a exclusão", () => {
-    engine.noteClamavBinary("C:\\Users\\caioc\\Downloads\\clamd.exe");
+    engine.noteClamavBinary("C:\\Users\\alexdemo\\Downloads\\clamd.exe");
     assert.equal(
-      engine.shouldScanProcessPath("C:\\Users\\caioc\\Documents\\programa.exe"),
+      engine.shouldScanProcessPath("C:\\Users\\alexdemo\\Documents\\programa.exe"),
       true,
       "só se exclui o que foi realmente visto",
     );

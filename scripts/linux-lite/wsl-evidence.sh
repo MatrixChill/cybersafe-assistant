@@ -113,7 +113,7 @@ const shot = await call("Page.captureScreenshot", { format: "png" });
 if (shot?.data) {
   const fs = await import("node:fs");
   const buf = Buffer.from(shot.data, "base64");
-  fs.writeFileSync("/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-linux-dashboard.png", buf);
+  fs.writeFileSync(`/mnt/c/Users/${process.env.CYBERSAFE_WIN_USER || process.env.USER}/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-linux-dashboard.png`, buf);
   console.log("SCREENSHOT_OK bytes=" + buf.length);
 } else console.log("sem screenshot");
 ws.close();

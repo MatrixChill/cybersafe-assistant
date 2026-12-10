@@ -3,7 +3,7 @@
 Preparação apenas. O proprietário escolheu executar os testes manualmente. Nenhuma VM foi iniciada, alterada ou instalada nesta sessão. VM inventariada: CyberSafe-QA-Windows11 Clonar, UUID 93104ba1-b30b-4878-9fde-f68e55bc5ff5. A entrada VirtualBox <inaccessible> não foi utilizada.
 
 Setup preservado:
-C:/Users/caioc/.cybersafe-integration/main-merge-20261103/repo/packages/desktop/release/candidate-20261103-211243-99d72e39/CyberSafe Assistant-0.2.0-rc.1-candidate-20261103-211243-99d72e39-setup.exe
+%USERPROFILE%/.cybersafe-integration/main-merge-20261103/repo/packages/desktop/release/candidate-20261103-211243-99d72e39/CyberSafe Assistant-0.2.0-rc.1-candidate-20261103-211243-99d72e39-setup.exe
 278767097 bytes; SHA-256 c17111d553d75ef316ed81a062fa0ffed6b8c8827382b17618a9915a2896122b; versão 0.2.0-rc.1; NotSigned. Não substituir a RC1 pessoal.
 
 1. No hipervisor, confirmar que a VM é descartável, sem partilhas pessoais. Criar snapshot e registar nome/UUID/data. Não continuar sem recuperação confirmada.

@@ -63,7 +63,7 @@ describe("engine.wfp — a origem do estado chega ao pipe", () => {
     const engine = await motor();
     engine.wfpFilter = new WfpFilter({
       executar: async () => {
-        throw new Error("Acesso negado ao abrir C:\\Users\\caioc\\profile.txt");
+        throw new Error("Acesso negado ao abrir C:\\Users\\alexdemo\\profile.txt");
       },
     });
     await engine.wfpFilter.start();

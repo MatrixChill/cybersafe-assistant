@@ -4,7 +4,7 @@ Data: 2 de novembro de 2026. Estado: desenvolvimento funcional em curso; candida
 
 ## 1. Git e preservação
 
-- Worktree: `C:/Users/caioc/.cybersafe-integration/freebuff-r7-continuacao-20261101/repo`.
+- Worktree: `%USERPROFILE%/.cybersafe-integration/freebuff-r7-continuacao-20261101/repo`.
 - Branch canónica: `codex/pap-final-integration-20261102`.
 - HEAD no início deste checkpoint: `a44d379f1fad9e7b30f7add4e634d4f1de2d9f11`.
 - Versão canónica preservada: `0.1.11-internal.pap-r7.20261031`.

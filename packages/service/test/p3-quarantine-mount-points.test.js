@@ -5,16 +5,16 @@ import assert from "node:assert/strict";
 import { isMountPointPath } from "../dist/quarantine-path-policy.js";
 import { quarantineMountRefusal, quarantinePathRefusal } from "../dist/quarantine-mounts.js";
 
-const TABELA_MAQUINA = ["/", "/boot", "/home", "/media/caioc/pen", "/mnt/c", "/run", "/sys"];
+const TABELA_MAQUINA = ["/", "/boot", "/home", "/media/alexdemo/pen", "/mnt/c", "/run", "/sys"];
 
 test("um ponto de montagem é recusado", () => {
-  assert.equal(isMountPointPath("/media/caioc/pen", TABELA_MAQUINA), true);
+  assert.equal(isMountPointPath("/media/alexdemo/pen", TABELA_MAQUINA), true);
   assert.equal(isMountPointPath("/run", TABELA_MAQUINA), true);
 });
 
 test("a barra final não cria um caminho diferente", () => {
-  assert.equal(isMountPointPath("/media/caioc/pen/", TABELA_MAQUINA), true);
-  assert.equal(isMountPointPath("/media/caioc/pen//", TABELA_MAQUINA), true);
+  assert.equal(isMountPointPath("/media/alexdemo/pen/", TABELA_MAQUINA), true);
+  assert.equal(isMountPointPath("/media/alexdemo/pen//", TABELA_MAQUINA), true);
 });
 
 /**
@@ -23,8 +23,8 @@ test("a barra final não cria um caminho diferente", () => {
  * uma montagem, e o isolamento deixaria de acontecer em silêncio.
  */
 test("um ficheiro dentro de uma montagem não é a montagem", () => {
-  assert.equal(isMountPointPath("/media/caioc/pen/malware.exe", TABELA_MAQUINA), false);
-  assert.equal(isMountPointPath("/home/caioc/Documentos/ficheiro.txt", TABELA_MAQUINA), false);
+  assert.equal(isMountPointPath("/media/alexdemo/pen/malware.exe", TABELA_MAQUINA), false);
+  assert.equal(isMountPointPath("/home/alexdemo/Documentos/ficheiro.txt", TABELA_MAQUINA), false);
   assert.equal(isMountPointPath("/etc/passwd", TABELA_MAQUINA), false);
 });
 
@@ -56,7 +56,7 @@ test("o motor só pergunta às montagens em POSIX, e nem abre a tabela em Window
 
 test("fora da tabela não há recusa", () => {
   const ler = () => ({ ok: true, montagens: TABELA_MAQUINA, ilegiveis: 0, reason: null });
-  assert.equal(quarantineMountRefusal("/home/caioc/veneno.bin", "linux", ler), null);
+  assert.equal(quarantineMountRefusal("/home/alexdemo/veneno.bin", "linux", ler), null);
 });
 
 /**
@@ -67,14 +67,14 @@ test("fora da tabela não há recusa", () => {
  */
 test("tabela ilegível recusa o isolamento", () => {
   assert.equal(
-    quarantineMountRefusal("/home/caioc/veneno.bin", "linux", () => ({ ok: false, montagens: [], ilegiveis: 0, reason: "não pude ler" })),
+    quarantineMountRefusal("/home/alexdemo/veneno.bin", "linux", () => ({ ok: false, montagens: [], ilegiveis: 0, reason: "não pude ler" })),
     "mount-table-unreadable",
   );
-  assert.equal(quarantineMountRefusal("/home/caioc/veneno.bin", "linux", () => { throw new Error("EPERM"); }), "mount-table-unreadable");
+  assert.equal(quarantineMountRefusal("/home/alexdemo/veneno.bin", "linux", () => { throw new Error("EPERM"); }), "mount-table-unreadable");
 });
 
 test("tabela com linhas não interpretadas recusa, e diz porquê", () => {
-  const motivo = quarantineMountRefusal("/home/caioc/veneno.bin", "linux", () => ({
+  const motivo = quarantineMountRefusal("/home/alexdemo/veneno.bin", "linux", () => ({
     ok: true, montagens: TABELA_MAQUINA, ilegiveis: 2, reason: "2 linhas não interpretadas",
   }));
   assert.equal(motivo, "mount-table-incomplete");
@@ -83,7 +83,7 @@ test("tabela com linhas não interpretadas recusa, e diz porquê", () => {
 test("a recusa aplica-se também ao caminho que seria montagem, com tabela incompleta", () => {
   // Não é o caso feliz: aqui não sabemos sequer confirmar. Importa que o
   // resultado seja uma recusa e não um `null` tranquilizador.
-  const motivo = quarantineMountRefusal("/media/caioc/pen", "linux", () => ({
+  const motivo = quarantineMountRefusal("/media/alexdemo/pen", "linux", () => ({
     ok: true, montagens: [], ilegiveis: 1, reason: "x",
   }));
   assert.equal(motivo, "mount-table-incomplete");
@@ -114,7 +114,7 @@ test("caminho protegido é recusado antes de qualquer leitura de montagem", asyn
 });
 
 test("caminho redirecionado por link continua a ser protected-path", async () => {
-  const recusa = await quarantinePathRefusal("/home/caioc/veneno.bin", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/home/alexdemo/veneno.bin", CONTEXTO, {
     platform: "linux",
     statFile: SEMPRE_ARQUIVO,
     reparseFree: async () => false,
@@ -124,11 +124,11 @@ test("caminho redirecionado por link continua a ser protected-path", async () =>
 });
 
 test("ponto de montagem é recusado pelo motivo dele, não como caminho protegido", async () => {
-  const recusa = await quarantinePathRefusal("/media/caioc/pen", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/media/alexdemo/pen", CONTEXTO, {
     platform: "linux",
     statFile: SEMPRE_ARQUIVO,
     reparseFree: SEMPRE_LIVRE,
-    tabelaDeMontagens: TABELA_DE("/", "/media/caioc/pen"),
+    tabelaDeMontagens: TABELA_DE("/", "/media/alexdemo/pen"),
   });
   assert.equal(recusa, "mount-point");
 });
@@ -147,7 +147,7 @@ test("em Windows o portão completo não abre a tabela de montagens", async () =
 
 test("caminho limpo em Linux passa, com a tabela consultada uma vez", async () => {
   let abertas = 0;
-  const recusa = await quarantinePathRefusal("/home/caioc/veneno.bin", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/home/alexdemo/veneno.bin", CONTEXTO, {
     platform: "linux",
     statFile: SEMPRE_ARQUIVO,
     reparseFree: SEMPRE_LIVRE,
@@ -158,7 +158,7 @@ test("caminho limpo em Linux passa, com a tabela consultada uma vez", async () =
 });
 
 test("tabela ilegível fecha o portão", async () => {
-  const recusa = await quarantinePathRefusal("/home/caioc/veneno.bin", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/home/alexdemo/veneno.bin", CONTEXTO, {
     platform: "linux",
     statFile: SEMPRE_ARQUIVO,
     reparseFree: SEMPRE_LIVRE,
@@ -175,7 +175,7 @@ test("tabela ilegível fecha o portão", async () => {
  */
 test("ficheiro inexistente é not-found, nunca protected-path", async () => {
   let reparsePedida = 0;
-  const recusa = await quarantinePathRefusal("/home/caioc/desaparecido.bin", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/home/alexdemo/desaparecido.bin", CONTEXTO, {
     platform: "linux",
     statFile: async () => { throw Object.assign(new Error("ENOENT"), { code: "ENOENT" }); },
     reparseFree: async () => { reparsePedida += 1; return true; },
@@ -186,7 +186,7 @@ test("ficheiro inexistente é not-found, nunca protected-path", async () => {
 });
 
 test("sem permissão de leitura é inaccessible", async () => {
-  const recusa = await quarantinePathRefusal("/home/caioc/bloqueado.bin", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/home/alexdemo/bloqueado.bin", CONTEXTO, {
     platform: "linux",
     statFile: async () => { throw Object.assign(new Error("EACCES"), { code: "EACCES" }); },
     reparseFree: SEMPRE_LIVRE,
@@ -196,7 +196,7 @@ test("sem permissão de leitura é inaccessible", async () => {
 });
 
 test("um diretório não é um ficheiro isolável", async () => {
-  const recusa = await quarantinePathRefusal("/home/caioc/pasta", CONTEXTO, {
+  const recusa = await quarantinePathRefusal("/home/alexdemo/pasta", CONTEXTO, {
     platform: "linux",
     statFile: async () => ({ isFile: () => false }),
     reparseFree: SEMPRE_LIVRE,

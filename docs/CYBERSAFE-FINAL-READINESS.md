@@ -322,7 +322,7 @@ Reverter código exige revert revisto; NÃO voltar ao publisher inseguro327fe12.
 
 Packet: TP-FREEBUFF-INTENSIVE-CLOSE-20261031. Data: 2026-10-31.
 Owner: Freebuff Builder; auditor/integrador: Codex Lead.
-Lane: `C:/Users/caioc/.cybersafe-integration/pap-freebuff-final-release-20261031/repo`.
+Lane: `%USERPROFILE%/.cybersafe-integration/pap-freebuff-final-release-20261031/repo`.
 Baseline preservada: `327fe12294ccba116f9bc4f66c23709ae8ea29ab`, pai `7b294a5`.
 **Veredito: BLOCKED_WITH_EVIDENCE. Não gerar nova candidata.**
 
@@ -408,7 +408,7 @@ partilhada por seed/freshclam e recovery após crash. Um lock JS não resolve.
 `release-trust.json` continua enabled=false, pública/fingerprint vazios.
 Par proposto fora do repo, humana PENDING:
 `3982C36398918D077A417DDA02E6E7FF6C1F70622684DA4FB43673652E4C8FB6`.
-Pública em `C:/Users/caioc/.cybersafe-keys/pap-r6-20261031/public.pem`.
+Pública em `%USERPROFILE%/.cybersafe-keys/pap-r6-20261031/public.pem`.
 A privada NÃO foi lida nesta entrega e não entra no relatório/payload.
 
 Assinador entrega manifesto com signature embutida no formato real; testes usam
@@ -454,7 +454,7 @@ CMake usou Windows SDK 10.0.26100.0 e MSBuild18.9.1.
 ## H — Testes e comandos (sem somar execuções sobrepostas)
 
 Logs absolutos sob:
-`C:/Users/caioc/.cybersafe-integration/pap-freebuff-final-release-20261031/logs-release-20261031/`.
+`%USERPROFILE%/.cybersafe-integration/pap-freebuff-final-release-20261031/logs-release-20261031/`.
 
 | Log | Resultado | Âmbito |
 |---|---|---|

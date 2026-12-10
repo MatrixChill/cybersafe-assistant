@@ -42,7 +42,7 @@ function criarDeps(overrides = {}) {
     execPath: process.execPath,
     pid: 4242,
     tmpdir: () => "C:\\Temp",
-    homedir: () => "C:\\Users\\caioc",
+    homedir: () => "C:\\Users\\alexdemo",
     mkdtempSync: (p) => { chamadas.mkdtemp++; return path.join(p, "RRANDOM"); },
     mkdirSync: (p) => { chamadas.mkdir++; },
     existsSync: () => true,
@@ -153,7 +153,7 @@ describe("raiz imposta pelo harness — validada antes de mkdir/SQLite/spawn", (
 
   it("raiz fora de %TEMP% bloqueia com ZERO interação e sem spawn", async () => {
     const { deps, chamadas } = criarDeps();
-    const r = await run({ argv: ["--start"], env: { ...BASE_ENV, CYBERSAFE_DEV_RUN_ROOT: "C:\\Users\\caioc\\outra-coisa" }, deps });
+    const r = await run({ argv: ["--start"], env: { ...BASE_ENV, CYBERSAFE_DEV_RUN_ROOT: "C:\\Users\\alexdemo\\outra-coisa" }, deps });
     assert.ok(r.blocked, "raiz fora da base temporária tinha de bloquear");
     assert.match(r.blocked, /run-root-invalida/);
     assert.equal(chamadas.mkdir + chamadas.mkdtemp + chamadas.spawn + chamadas.spawnSync + chamadas.write, 0,
@@ -186,15 +186,15 @@ describe("raiz imposta pelo harness — validada antes de mkdir/SQLite/spawn", (
     const rInexistente = modulo.validarRaizReutilizavel(path.join("C:\\Temp", "nao-existe"), deps, {});
     assert.equal(rInexistente.ok, false);
     assert.equal(rInexistente.motivo, "não existe");
-    const rPessoal = modulo.validarRaizReutilizavel("C:\\Users\\caioc", deps, {});
+    const rPessoal = modulo.validarRaizReutilizavel("C:\\Users\\alexdemo", deps, {});
     assert.equal(rPessoal.ok, false);
     assert.match(rPessoal.motivo, /diretório pessoal|fora da base temporária/,
       "tem de recusar, e nomear a fronteira violada");
     // O `%TEMP%` real fica POR DEBAIXO do diretório pessoal, por isso a igualdade com
     // `homedir()` é quase sempre inalcançável — o que importa provar é que o caminho
     // do serviço instalado é recusado quando uma base temporária larga o allows.
-    const baseLarga = criarDeps({ tmpdir: () => "C:\\", homedir: () => "C:\\Users\\caioc" });
-    const rServico = modulo.validarRaizReutilizavel("C:\\Users\\caioc\\.cybersafe-service", baseLarga.deps, {});
+    const baseLarga = criarDeps({ tmpdir: () => "C:\\", homedir: () => "C:\\Users\\alexdemo" });
+    const rServico = modulo.validarRaizReutilizavel("C:\\Users\\alexdemo\\.cybersafe-service", baseLarga.deps, {});
     assert.equal(rServico.ok, false);
     assert.match(rServico.motivo, /serviço instalado|diretório pessoal/);
     assert.equal(modulo.validarRaizReutilizavel("relativa", deps, {}).ok, false);

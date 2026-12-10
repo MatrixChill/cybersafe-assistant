@@ -108,7 +108,7 @@ afterEach(async () => {
 
 /** N caminhos com o comprimento típico de um path real do utilizador. */
 function makePaths(n) {
-  const base = "C:\\Users\\caioc\\Documents\\Projectos\\cyber";
+  const base = "C:\\Users\\alexdemo\\Documents\\Projectos\\cyber";
   const out = [];
   for (let i = 0; i < n; i++) {
     out.push(path.join(base, "modulo" + (i % 12), "src", "ficheiro_" + String(i).padStart(4, "0") + ".ts"));

@@ -134,13 +134,13 @@ deixou de ser uma bandeira de plataforma e a revalidação passou a usar a fonte
 despachada por plataforma (CIM no Windows, `/proc` no Linux).
 
 Medido em WSL2 com `scripts/linux-lite/wsl-p1-kill.sh` — `Linux
-6.6.114.1-microsoft-standard-WSL2 x86_64`, `node v22.23.4`, `uid=1000 (caioc)`,
+6.6.114.1-microsoft-standard-WSL2 x86_64`, `node v22.23.4`, `uid=1000 (<utilizador>)`,
 **sem root**, serviço compilado do clone isolado, dois `sleep` benignos criados
 pelo próprio script e a morte verificada por `/proc`, não pela resposta:
 
 | pedido | resposta do motor | efeito verificado |
 |---|---|---|
-| `processes.list` | 95 processos | benigno presente: `name=sleep`, `user=caioc`, `path=/usr/lib/cargo/bin/coreutils/sleep`, `startedAt=2026-11-02T09:22:08.330Z` |
+| `processes.list` | 95 processos | benigno presente: `name=sleep`, `user=<utilizador>`, `path=/usr/lib/cargo/bin/coreutils/sleep`, `startedAt=2026-11-02T09:22:08.330Z` |
 | `killTree {pid:1}` | `status:"protected"`, `protectedReason:"system-pid"`, `success:false` | PID 1 **vivo**; log do serviço: `Blocked attempt to kill protected process PID: 1 (system-pid)` |
 | `killTree {pid:4000099}` (nunca existiu) | `status:"already-exited"`, `success:true` | sem directório `/proc`, nada sinalizado e **não** publicado `process.killed` |
 | `killTree {pid:439}` (benigno) | `status:"killed"`, `target:{name:"sleep",path:"/usr/lib/cargo/bin/coreutils/sleep"}` | PID 439 **morto**; o irmão PID 440, sobre o qual nada foi pedido, continuou vivo |

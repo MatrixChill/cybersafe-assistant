@@ -2,7 +2,7 @@
 
 Atualização posterior: a candidata Windows foi instalada no PC físico com autorização expressa e backup verificável. Resultados e limites em [VALIDACAO-WINDOWS-FISICO-20261103.md](VALIDACAO-WINDOWS-FISICO-20261103.md). As declarações abaixo de instalação NOT TESTED descrevem a preparação anterior; não substituem os resultados desta validação. Release e atualização de produção continuam bloqueadas.
 
-Estados: PASS / FAIL / BLOCKED / NOT TESTED. Fonte de continuidade: main consolidado 78aff29341d99767dfb97b2ef458db810b049b00. Worktree: C:/Users/caioc/.cybersafe-integration/main-merge-20261103/repo. Versão canónica preservada: 0.2.0-rc.1, canal internal. As versões internas dos workspaces não foram alteradas.
+Estados: PASS / FAIL / BLOCKED / NOT TESTED. Fonte de continuidade: main consolidado 78aff29341d99767dfb97b2ef458db810b049b00. Worktree: %USERPROFILE%/.cybersafe-integration/main-merge-20261103/repo. Versão canónica preservada: 0.2.0-rc.1, canal internal. As versões internas dos workspaces não foram alteradas.
 
 ## Windows — candidata preservada
 
@@ -38,9 +38,9 @@ Roteiro específico: VALIDACAO-MANUAL-CANDIDATA-78AFF29.md. NSIS existente é o 
 
 ## Linux Lite — experimental
 
-Os quatro artefactos antigos foram localizados em /home/caioc/cybersafe-linux-lite/packages/desktop/release-linux (0.1.2 e 0.1.11-internal.pap-r7.20261031), inventariados e preservados. O projeto Qoder não foi modificado.
+Os quatro artefactos antigos foram localizados em /home/<utilizador>/cybersafe-linux-lite/packages/desktop/release-linux (0.1.2 e 0.1.11-internal.pap-r7.20261031), inventariados e preservados. O projeto Qoder não foi modificado.
 
-Novo build isolado: /home/caioc/cybersafe-main-lab-78aff29, clone Linux de main via bundle (o ponteiro .git Windows não é utilizável diretamente pelo Git Linux). Código c7ab85ac4951774c38ab9172ad9c238ee0fb411d; commits seguintes só alteram testes/CI/documentação. Node 22.23.4 já existente em ~/.local/node, npm 10.9.9, Electron 33.4.11, WSL2 Ubuntu x86_64, uid 1000, sem sudo. Não foi executado o bootstrap antigo: aponta para branch/caminho históricos e altera configuração global Git. Não foi preciso reinstalar Node.
+Novo build isolado: /home/<utilizador>/cybersafe-main-lab-78aff29, clone Linux de main via bundle (o ponteiro .git Windows não é utilizável diretamente pelo Git Linux). Código c7ab85ac4951774c38ab9172ad9c238ee0fb411d; commits seguintes só alteram testes/CI/documentação. Node 22.23.4 já existente em ~/.local/node, npm 10.9.9, Electron 33.4.11, WSL2 Ubuntu x86_64, uid 1000, sem sudo. Não foi executado o bootstrap antigo: aponta para branch/caminho históricos e altera configuração global Git. Não foi preciso reinstalar Node.
 
 Defeito comprovado: npm ci limpo não instalava @rolldown/binding-linux-x64-gnu porque a entrada não existia no lockfile. Foi acrescentada a versão já exigida 1.0.0-rc.10 com URL/integrity oficiais do registry; metadados do binding Windows foram completados sem mudar a versão. Nova instalação limpa confirmou LINUX_BINDING_OK e o build passou. Licença MIT do projeto propagada ao control Debian; licenças de terceiros mantidas.
 
@@ -55,7 +55,7 @@ NOT TESTED: GUI instalada em distribuição Linux desktop nativa, integração d
 
 ## Artefactos preparados e proveniência
 
-Diretório Windows acessível: C:/Users/caioc/.cybersafe-integration/main-merge-20261103/repo/output/distribution-LAB-0.2.0-rc.1/.
+Diretório Windows acessível: %USERPROFILE%/.cybersafe-integration/main-merge-20261103/repo/output/distribution-LAB-0.2.0-rc.1/.
 Contém cópias verificadas dos dois pacotes Linux, setup Windows e blockmap, SHA256SUMS real e provenance.json. Os originais Windows não mudaram. O primeiro build Linux desta sessão, anterior ao ajuste de licença/lock, foi preservado em release-linux/archive-first-78aff29 no clone WSL.
 
 Evidência local em output/: candidate-78aff29-payload.json, components.json, vendor-integrity.json, clamav-contract.json (todos com prefixo candidate-78aff29-), hygiene.log, secrets.json/md; linux-existing-inventory.log, linux-final-build.log, linux-final-runtime-v2.log, main-service-regression.log, main-updater-directed.log, main-runtime-isolation.log e main-ci-contracts-fixed.log. Logs brutos não são publicados.

@@ -12,7 +12,7 @@ import { ExclusionManager } from "../dist/exclusions.js";
  * bridge, não numa regra global de nomes.
  */
 test("ficheiro do utilizador com nome parecido continua a ser analisado", () => {
-  const userFile = "C:/Users/caioc/Downloads/cybersafe-clamav-load-probe-deadbeef.txt";
+  const userFile = "C:/Users/alexdemo/Downloads/cybersafe-clamav-load-probe-deadbeef.txt";
   const exclusions = new ExclusionManager();
   assert.equal(exclusions.isExcluded(userFile), false, "nome parecido não pode ser exclusão global");
   const bridge = new ClamavBridge({});

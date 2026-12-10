@@ -1,6 +1,6 @@
 set -eu
 export PATH="$HOME/.local/node/bin:$PATH"
-S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+S=/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo
 D="$HOME/cybersafe-linux-lite"
 
 echo "node_bin=$(command -v node)"

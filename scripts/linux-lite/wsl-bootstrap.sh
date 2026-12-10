@@ -14,7 +14,7 @@ fi
 echo "node=$(node -v)"
 echo "npm=$(npm -v)"
 
-SRC="/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo"
+SRC="/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo"
 DST="$HOME/cybersafe-linux-lite"
 git config --global --add safe.directory "$SRC" >/dev/null 2>&1 || true
 git config --global --add safe.directory "$DST" >/dev/null 2>&1 || true

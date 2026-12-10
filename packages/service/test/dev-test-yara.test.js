@@ -49,7 +49,7 @@ const CANONICO = DEV_TEST_YARA_CANONICO;
 /** O corpus de ferramenta que a sessão de fixture usa (fora do repositório de produto). */
 const YAR_FERRAMENTA =
   process.env.CYBERSAFE_A4_TOOLING_YAR ||
-  "C:/Users/caioc/.cybersafe-integration/realdev-qoder-20261019/runner/definitions/dev-canary.yar";
+  path.join(os.homedir(), ".cybersafe-integration", "realdev-qoder-20261019", "runner", "definitions", "dev-canary.yar");
 
 /** `fs` espionado: conta acessos e permite injetar falhas, sem tocar no disco. */
 function fsEspiao(override = {}) {

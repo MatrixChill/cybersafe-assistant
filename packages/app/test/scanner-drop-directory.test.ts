@@ -53,7 +53,7 @@ describe("decideCartaoLargura — só o que o serviço diz", () => {
 
 describe("mesmoCaminho — ligar a largura à análise que ela lançou", () => {
   test("separadores, maiúsculas e barra final não fazem outro caminho", () => {
-    assert.ok(mesmoCaminho("C:\\Users\\caioc\\Downloads", "C:/Users/caioc/Downloads/"));
+    assert.ok(mesmoCaminho("C:\\Users\\alexdemo\\Downloads", "C:/Users/alexdemo/Downloads/"));
     assert.ok(mesmoCaminho("C:/Temp/Fixo", "c:\\temp\\fixo"));
   });
 

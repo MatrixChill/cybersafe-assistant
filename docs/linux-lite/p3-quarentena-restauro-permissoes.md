@@ -117,12 +117,12 @@ isolado nem restaurado.
 
 ### WSL2 — 4 passam, sem skip
 
-Ubuntu em WSL2, utilizador `caioc` (uid 1000, **sem root**), Node v22.23.4, com
+Ubuntu em WSL2, utilizador `<utilizador>` (uid 1000, **sem root**), Node v22.23.4, com
 `TMPDIR=$HOME/tmp-cs`:
 
 ```text
 1000
-caioc
+<utilizador>
 v22.23.4
 # Subtest: isolamento e restauro devolvem o ficheiro e a entrada deixa de existir
 ok 1 - isolamento e restauro devolvem o ficheiro e a entrada deixa de existir

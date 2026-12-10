@@ -6,7 +6,7 @@ Verificação: 2026-11-02, base de código `86ad8ce`. Não constitui aprovação
 
 A cache `.r7-evidence/definitions/clamav` contém `daily.cvd`, obtida pelo FreshClam em 2026-11-01 (log local com teste de base e exit 0). Não corresponde ao artefacto diário fixado para a seed. A tentativa de a usar como fonte falhou corretamente antes de copiar.
 
-A fonte correta já existia em `C:/Users/caioc/.cybersafe-integration/cybersafe-approvals/clamav-seed-r7`, identificada nos logs históricos de packaging. Foi revalidada agora, não aceite apenas pelo registo antigo: quatro ficheiros, 175 916 377 bytes, zero problemas de tamanho/SHA-256/manifesto/licença/allowlist.
+A fonte correta já existia em `%USERPROFILE%/.cybersafe-integration/cybersafe-approvals/clamav-seed-r7`, identificada nos logs históricos de packaging. Foi revalidada agora, não aceite apenas pelo registo antigo: quatro ficheiros, 175 916 377 bytes, zero problemas de tamanho/SHA-256/manifesto/licença/allowlist.
 
 Preparada uma cópia nova em `output/clamav-seed-codex-20261102` com o preparador existente. Pinos, formatos e nomes não foram alterados. `daily.cld` conserva SHA-256 `b93e7f501ac1cf9cc5858393609a8a7a683e770e02cf0d8e89dcdfa15bf88e00` e tamanho 86 543 360 bytes.
 

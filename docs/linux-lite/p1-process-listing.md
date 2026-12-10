@@ -72,7 +72,7 @@ Regras de honestidade embutidas:
 ## Resultados medidos
 
 Ambiente: **WSL2, Ubuntu, kernel 6.6.114.1-microsoft-standard-WSL2, x86_64,
-Node v22.23.4, uid 1000 (`caioc`), sem root**, repositório isolado
+Node v22.23.4, uid 1000 (`<utilizador>`), sem root**, repositório isolado
 `~/cybersafe-linux-lite` na branch `experimental/linux-lite-qoder` @ `478047a`.
 `getconf CLK_TCK=100`, `getconf PAGESIZE=4096`.
 
@@ -93,7 +93,7 @@ com um `sleep 600` benigno lançado pelo próprio script):
 | `truth` | `{"state":"ok","servedFrom":"snapshot","attempt":{"ok":true}}` |
 | `count` | 39 processos Linux reais |
 | processo benigno presente | **sim** |
-| linha do benigno | `pid=545 ppid=543 name="sleep" commandLine="sleep 600" user="caioc" cpu=0 ram=7.125MB startedAt=2026-11-02T08:55:37.250Z path=/usr/lib/cargo/bin/coreutils/sleep trusted="neutral"` |
+| linha do benigno | `pid=545 ppid=543 name="sleep" commandLine="sleep 600" user="<utilizador>" cpu=0 ram=7.125MB startedAt=2026-11-02T08:55:37.250Z path=/usr/lib/cargo/bin/coreutils/sleep trusted="neutral"` |
 | cobertura | `startedAt` 39/39, `user` 39/39, `path` 7/39 |
 | nomes do Windows na lista | **nenhum** (o sintoma `System`/`Secure System`/`Registry` desapareceu) |
 | `dist/engine.js` contém o ramo POSIX | sim (2 ocorrências de `posixProcessProvider`) |

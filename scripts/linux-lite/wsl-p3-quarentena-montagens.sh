@@ -23,7 +23,7 @@
 # que `lerMontagensReais` já faz para o PC Center.
 set -u
 
-REPO=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+REPO=/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo
 NODE="${NODE:-$HOME/.local/node/bin/node}"
 [ -x "$NODE" ] || NODE="$(command -v node || true)"
 if [ -z "$NODE" ]; then echo "SEM NODE — definir NODE=/caminho/para/node"; exit 1; fi

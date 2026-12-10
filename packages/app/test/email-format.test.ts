@@ -43,7 +43,7 @@ describe("EMAIL-16-10 — formato de email no registo (app)", () => {
   ];
 
   const INVALIDOS = [
-    "caioc@gmail.c",
+    "teste@exemplo.c",
     "gmail.c",
     "a@gmail",
     "a@.com",
@@ -77,7 +77,7 @@ describe("EMAIL-16-10 — formato de email no registo (app)", () => {
   }
 
   test("a mensagem fala de formato, nunca de confirmação", () => {
-    const msg = validarRegisto({ ...dados, email: "caioc@gmail.c" }).email ?? "";
+    const msg = validarRegisto({ ...dados, email: "teste@exemplo.c" }).email ?? "";
     assert.doesNotMatch(msg, /verificad|confirmad/i);
   });
 });

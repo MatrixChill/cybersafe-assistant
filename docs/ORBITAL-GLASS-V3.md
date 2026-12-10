@@ -4,7 +4,7 @@
 **Projeto:** CyberSafe Assistant  
 **Branch:** `feat/orbital-glass-v3`  
 **Base / RC12:** `2bbca4a1a7f8378410457a9033b268a822331620`  
-**Worktree usado:** `C:\Users\caioc\.cybersafe-integration\main-merge-20261103\repo`  
+**Worktree usado:** `%USERPROFILE%\.cybersafe-integration\main-merge-20261103\repo`  
 **Commits de implementação:** `914be23`, `c0c4c6a`, `05790c0`  
 **Release/feed:** não alterados; não foi feito push nem publicação.
 
@@ -25,7 +25,7 @@ A suite completa da app passou **3003/3003**. O typecheck passou em todos os wor
 
 ## 1. Integridade do repositório
 
-- O caminho indicado na missão (`C:\Users\caioc\Desktop\Caio\cybersafe-assistant`) não existe nesta máquina. O trabalho foi feito na worktree aprovada, que parte de `2bbca4a`.
+- O caminho indicado na missão (`%USERPROFILE%\Desktop\Caio\cybersafe-assistant`) não existe nesta máquina. O trabalho foi feito na worktree aprovada, que parte de `2bbca4a`.
 - A RC12 pública, o feed, as chaves, o manifesto, a verificação Ed25519/SHA-256 e o instalador não foram tocados.
 - Não foram adicionadas dependências.
 - O estado final da worktree contém apenas `docs/CODEX-CONTINUIDADE-V020.md` e `output/` não rastreados, que já existiam e ficaram deliberadamente fora dos commits.

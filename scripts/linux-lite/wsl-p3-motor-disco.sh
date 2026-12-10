@@ -11,7 +11,7 @@
 # Uso: bash wsl-p3-motor-disco.sh [pasta-do-repo]
 set -euo pipefail
 
-REPO="${1:-/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo}"
+REPO="${1:-/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo}"
 CORE="$REPO/packages/core"
 NODE="${NODE:-$HOME/.local/node/bin/node}"
 [ -x "$NODE" ] || NODE="$(command -v node)"

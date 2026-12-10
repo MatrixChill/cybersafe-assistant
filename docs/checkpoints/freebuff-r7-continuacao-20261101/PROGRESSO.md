@@ -2,7 +2,7 @@
 
 ## Ambiente e limites
 - Base: `2e3f311fb8d49e0355458766dfa0b64f98cfcf22`; branch `freebuff/r7-final-integration-20261101`.
-- Caminho: `C:\Users\caioc\.cybersafe-integration\freebuff-r7-continuacao-20261101\repo`.
+- Caminho: `%USERPROFILE%\.cybersafe-integration\freebuff-r7-continuacao-20261101\repo`.
 - Auditoria: INDEX e documentos 01–11 lidos. Veredito histórico: HOLD JUSTIFICADO.
 - `git ls-remote origin refs/heads/main`: `21fefa69352516c188f99c665966d4443588aa2b`; base 4 à frente / 0 atrás.
 - Commits Qoder preservados: eef82ba, c6b5d14, e026353, 2e3f311.

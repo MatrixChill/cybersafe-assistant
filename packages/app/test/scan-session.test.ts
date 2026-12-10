@@ -55,7 +55,7 @@ function scanState(overrides: Record<string, unknown> = {}) {
     filesScanned: 42,
     threatsFound: 1,
     startTime: "2026-09-21T10:00:00.000Z",
-    targetPath: "C:\\Users\\caioc\\Downloads",
+    targetPath: "C:\\Users\\alexdemo\\Downloads",
     phase: "scanning",
     filesPerSecond: 12.5,
     currentFile: "report.pdf",
@@ -75,7 +75,7 @@ describe("normalizeScanState — payload contract", () => {
     assert.equal(state!.threatsFound, 1);
     assert.equal(state!.filesPerSecond, 12.5);
     assert.equal(state!.currentFile, "report.pdf");
-    assert.equal(state!.targetPath, "C:\\Users\\caioc\\Downloads");
+    assert.equal(state!.targetPath, "C:\\Users\\alexdemo\\Downloads");
   });
 
   test("normalizes a `scanId` field to the canonical `id`", () => {
@@ -121,7 +121,7 @@ describe("normalizeScanState — payload contract", () => {
   });
 
   test("reduces currentFile to the basename (no usernames in the UI)", () => {
-    const state = normalizeScanState(scanState({ currentFile: "C:\\Users\\caioc\\Desktop\\segredo\\invoice.pdf" }));
+    const state = normalizeScanState(scanState({ currentFile: "C:\\Users\\alexdemo\\Desktop\\segredo\\invoice.pdf" }));
     assert.equal(state!.currentFile, "invoice.pdf");
   });
 
@@ -712,7 +712,7 @@ describe("recuperação de análise — a decisão, não a tela", () => {
     assert.equal(resumed!.phase, "scanning");
     assert.equal(resumed!.filesScanned, 340, "os contadores verdadeiros chegam com a recuperação");
     assert.equal(resumed!.filesTotal, 1200);
-    assert.equal(resumed!.targetPath, "C:\\Users\\caioc\\Downloads");
+    assert.equal(resumed!.targetPath, "C:\\Users\\alexdemo\\Downloads");
   });
 
   test("sessão a correr com `updatedAt` recente — continua a abrir", () => {

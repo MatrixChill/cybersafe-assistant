@@ -3,7 +3,7 @@
 # dos dois sinais. Nada é instalado, formatado ou apagado; o único sinal enviado
 # vai para o PID benigno que o próprio probe criou.
 set -uo pipefail
-SRC=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo
+SRC=/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo
 DST="$HOME/cybersafe-linux-lite"
 
 # Runtime Linux nativo: um `node` no PATH ou o interpretador instalado pelo

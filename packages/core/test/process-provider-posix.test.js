@@ -39,7 +39,7 @@ function stat(pid, comm, extra = {}) {
 function procFalso(entradas, raiz = "/proc") {
   const ficheiros = new Map();
   ficheiros.set(`${raiz}/stat`, `cpu  1 2 3 4\nbtime ${BTIME_SEG}\n`);
-  ficheiros.set("/etc/passwd", "root:x:0:0:root:/root:/bin/sh\ncaioc:x:1000:1000::/home/caioc:/bin/bash\n");
+  ficheiros.set("/etc/passwd", "root:x:0:0:root:/root:/bin/sh\nalexdemo:x:1000:1000::/home/alexdemo:/bin/bash\n");
   for (const [pid, entrada] of Object.entries(entradas)) {
     const base = `${raiz}/${pid}`;
     ficheiros.set(`${base}/stat`, entrada.stat);
@@ -97,7 +97,7 @@ test("listPosixProcesses converte starttime em instante real e rss em MB", () =>
   assert.equal(linha.name, "sleep");
   assert.equal(linha.path, "/usr/bin/x");
   assert.equal(linha.commandLine, "/usr/bin/x --flag");
-  assert.equal(linha.user, "caioc");
+  assert.equal(linha.user, "alexdemo");
   assert.equal(linha.startedAt, new Date(BOOT_MS + 10_000).toISOString().replace(/Z$/, "0000Z"));
   assert.equal(linha.memoryMb, 2);
   assert.equal(linha.trusted, "neutral");

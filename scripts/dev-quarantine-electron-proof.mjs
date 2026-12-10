@@ -54,7 +54,7 @@ import { run, realDeps } from './dev-isolated-run.mjs';
 const SHIM = path.resolve('scripts/dev-quarantine-fixture-service.mjs');
 const TARGET_NAME = 'quarantine-target.txt';const BENIGN_NAME = 'benign-control.txt';
 const MANIFEST_SCHEMA = 'cybersafe-quarantine-fixture-v1';
-const DEFAULT_CLAMAV_DB = 'C:/Users/caioc/.cybersafe-integration/pap-integration-p0-codex-20261027/freshclam-validation/database';
+const DEFAULT_CLAMAV_DB = (process.env.CYBERSAFE_CLAMAV_DB_SOURCE || path.join(process.env.USERPROFILE || process.env.HOME || '.', '.cybersafe-integration', 'pap-integration-p0-codex-20261027', 'freshclam-validation', 'database'));
 
 // Modos: por omissão corre a prova e fecha. `--interactive` corre a prova e
 // mantém a janela aberta. `--interactive=only` abre sem prova, com o orçamento

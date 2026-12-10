@@ -55,9 +55,9 @@ echo "=== processos ==="
 pgrep -a electron 2>/dev/null | head -4
 pgrep -fa "tsx watch src/index.ts" 2>/dev/null | head -2
 sleep 20
-mkdir -p /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts
+mkdir -p /mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/artifacts
 maim /tmp/cybersafe-linux-p0.png && echo SHOT_OK
-cp /tmp/cybersafe-linux-p0.png /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-linux-p0.png 2>/dev/null && echo COPIED
+cp /tmp/cybersafe-linux-p0.png /mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-linux-p0.png 2>/dev/null && echo COPIED
 echo "=== log: marcos de arranque ==="
 grep -E "\[Service\]|\[Electron\]|\[ServiceClient\]|isolamento|erro" /tmp/cs-dev.log | tail -n 30
 echo "=== log: cauda ==="

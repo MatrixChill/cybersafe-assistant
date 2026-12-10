@@ -9,7 +9,7 @@
 
 Edição experimental do CyberSafe Assistant para Linux, na branch
 `experimental/linux-lite-qoder` do repositório isolado em
-`C:\Users\caioc\.cybersafe-integration\qoder-linux-lite\repo`. Não é um produto
+`%USERPROFILE%\.cybersafe-integration\qoder-linux-lite\repo`. Não é um produto
 novo: reutiliza o Electron, o React, o `packages/app`, o motor do
 `packages/service` e os tipos partilhados do Windows, com providers de Linux
 onde o código era especificamente Windows.

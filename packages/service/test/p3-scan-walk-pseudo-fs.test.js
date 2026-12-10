@@ -34,8 +34,8 @@ describe("eRaizDoKernelPosix: só a interface do kernel, onde ela de facto está
     // Um teste que só provasse "/proc" deixaria passar uma poda por nome de
     // pasta, e essa tiraria do utilizador o seu `~/projetos/proc`.
     for (const caminho of [
-      "/home/caioc/dev",
-      "/home/caioc/projects/proc",
+      "/home/alexdemo/dev",
+      "/home/alexdemo/projects/proc",
       "/var/run",
       "/mnt/usb/sys",
       "/opt/proc",

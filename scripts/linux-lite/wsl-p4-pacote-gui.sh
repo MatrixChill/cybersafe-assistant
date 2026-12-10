@@ -106,8 +106,8 @@ echo "--- o que o renderer do pacote mostra ---"
 # próprio Electron o que ele desenhou.
 timeout 25 node scripts/linux-lite/cdp-shot.mjs "$PORT" /tmp/cybersafe-pacote.png 2>&1 | head -3
 if [ -s /tmp/cybersafe-pacote.png ]; then
-  mkdir -p /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts
-  cp /tmp/cybersafe-pacote.png /mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-pacote.png \
+  mkdir -p /mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/artifacts
+  cp /tmp/cybersafe-pacote.png /mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/artifacts/cybersafe-pacote.png \
     && echo "COPIADO bytes=$(stat -c %s /tmp/cybersafe-pacote.png)"
 fi
 

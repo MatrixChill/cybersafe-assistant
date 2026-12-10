@@ -704,13 +704,13 @@ describe("payload real de um reenvio autorizado", () => {
       topProcesses: [
         {
           pid: 4712,
-          name: "C:\\Users\\caioc\\recursos\\MsMpEng.exe",
+          name: "C:\\Users\\alexdemo\\recursos\\MsMpEng.exe",
           startedAt: ALVO_A.startedAt,
           cpuPercent: 9.1,
           workingSetMb: 1780,
-          commandLine: "C:\\Windows\\System32\\MsMpEng.exe -p C:\\Users\\caioc\\secret.txt",
-          cwd: "C:\\Users\\caioc",
-          user: "caioc",
+          commandLine: "C:\\Windows\\System32\\MsMpEng.exe -p C:\\Users\\alexdemo\\secret.txt",
+          cwd: "C:\\Users\\alexdemo",
+          user: "alexdemo",
         },
       ],
       trends: [],
@@ -723,13 +723,13 @@ describe("payload real de um reenvio autorizado", () => {
       startedAt: ALVO_A.startedAt,
       cpu: 9.1,
       memoryMb: 1780,
-      commandLine: "C:\\Windows\\System32\\MsMpEng.exe -p C:\\Users\\caioc\\secret.txt",
+      commandLine: "C:\\Windows\\System32\\MsMpEng.exe -p C:\\Users\\alexdemo\\secret.txt",
       exe: "C:\\Windows\\System32\\MsMpEng.exe",
-      user: "caioc",
+      user: "alexdemo",
     };
     const contextoFiltrado = buildProcessMatrixContext(diagnosticoSujo as never, 4712, snapshotSujo as never);
     const saida = JSON.stringify(processPayload(contextoFiltrado, true)).toLowerCase();
-    for (const proibido of ["commandline", "c:\\", "secret", "cwd", "caioc", "users", "system32"]) {
+    for (const proibido of ["commandline", "c:\\", "secret", "cwd", "alexdemo", "users", "system32"]) {
       assert.equal(saida.includes(proibido), false, `o payload levou «${proibido}»`);
     }
     // O nome sobrevive so como nome curto de processo, nao como caminho.

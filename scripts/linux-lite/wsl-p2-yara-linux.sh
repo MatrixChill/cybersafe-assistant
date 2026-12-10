@@ -1,6 +1,6 @@
 set -u
 export PATH="$HOME/.local/node/bin:$PATH"
-MNT="/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo"
+MNT="/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo"
 LITE="$HOME/cybersafe-linux-lite"
 
 # Só os ficheiros desta alteração. O resto da cópia Linux fica como está.

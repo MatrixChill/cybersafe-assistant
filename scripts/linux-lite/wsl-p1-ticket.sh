@@ -8,7 +8,7 @@
 set -u
 export PATH="$HOME/.local/node/bin:$PATH"
 REPO="${REPO:-$HOME/cybersafe-linux-lite}"
-SRCDIR="/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo"
+SRCDIR="/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo"
 SOCK="$HOME/.cybersafe-linux-lite/engine.sock"
 LOG=/tmp/cs-ticket-service.log
 

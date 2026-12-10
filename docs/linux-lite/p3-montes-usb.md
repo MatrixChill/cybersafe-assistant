@@ -69,7 +69,7 @@ Ambiente: WSL2, `Linux 6.6.114.1-microsoft-standard-WSL2 x86_64`, uid 1000,
 Node 22.23.4, código `packages/core/dist` compilado deste branch. Reproduzir:
 
 ```bash
-wsl -e bash -lc 'S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
+wsl -e bash -lc 'S=/mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
   tr -d "\015" < $S/wsl-p3-montes.sh > /tmp/montes.sh && bash /tmp/montes.sh'
 ```
 
@@ -97,7 +97,7 @@ E a mesma tabela a sair pelo **motor ligado** (`packages/core/dist/hardware.js`,
 donde o PC Center consome), não por uma função isolada:
 
 ```bash
-wsl -e bash -lc 'S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
+wsl -e bash -lc 'S=/mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
   tr -d "\015" < $S/wsl-p3-motor-disco.sh > /tmp/motor.sh && bash /tmp/motor.sh'
 ```
 
@@ -183,7 +183,7 @@ Ambiente: WSL2, `Linux 6.6.114.1-microsoft-standard-WSL2`, uid 1000, Node
 22.23.4. Reproduzir:
 
 ```bash
-wsl -e bash -lc 'S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
+wsl -e bash -lc 'S=/mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
   tr -d "\015" < $S/wsl-p3-usb.sh > /tmp/usb.sh && bash /tmp/usb.sh'
 ```
 
@@ -350,7 +350,7 @@ Ambiente: WSL2, `Linux 6.6.114.1-microsoft-standard-WSL2 x86_64`, uid 1000,
 Node 22.23.4, `packages/service/dist` compilado deste branch. Reproduzir:
 
 ```bash
-wsl -e bash -lc 'S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
+wsl -e bash -lc 'S=/mnt/c/Users/<utilizador>/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
   tr -d "\015" < $S/wsl-p3-scan-alvo.sh > /tmp/alvo.sh && bash /tmp/alvo.sh'
 ```
 

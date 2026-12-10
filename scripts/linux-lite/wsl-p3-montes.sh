@@ -4,7 +4,7 @@
 # nada, não escreve fora de /tmp. Uso: bash wsl-p3-montes.sh [pasta-do-repo]
 set -euo pipefail
 
-REPO="${1:-/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo}"
+REPO="${1:-/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo}"
 DIST="$REPO/packages/core/dist"
 NODE="${NODE:-$HOME/.local/node/bin/node}"
 [ -x "$NODE" ] || NODE="$(command -v node)"

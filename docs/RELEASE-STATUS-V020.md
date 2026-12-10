@@ -6,7 +6,7 @@
 
 ## 1. Identidade e âmbito
 
-- Worktree: `C:\Users\caioc\.cybersafe-integration\main-merge-20261103\repo`
+- Worktree: `%USERPROFILE%\.cybersafe-integration\main-merge-20261103\repo`
 - Branch: `release/v0.2.0-final`
 - Commit de código/build: `475501e5375baf1ac2ea04ac2bb644a389ec185a`
 - Git tree: `ff25a3482918b9c65779c0ed01ff133e2012ada5`
@@ -89,7 +89,7 @@ Não foi alterado o feed público nem qualquer artefacto da RC12.
 - `pinnedKeyFingerprint: ""`
 - `reason`: chave de publicação não provisionada
 
-A chave local proposta em `C:\Users\caioc\.cybersafe-keys\pap-r6-20261031` tem fingerprint `3982C36398918D077A417DDA02E6E7FF6C1F70622684DA4FB43673652E4C8FB6`, mas o `KEY-INFO.json` declara `approval: PENDING_HUMAN`. Não foi usada para assinar uma release stable.
+A chave local proposta em `%USERPROFILE%\.cybersafe-keys\pap-r6-20261031` tem fingerprint `3982C36398918D077A417DDA02E6E7FF6C1F70622684DA4FB43673652E4C8FB6`, mas o `KEY-INFO.json` declara `approval: PENDING_HUMAN`. Não foi usada para assinar uma release stable.
 
 No GitHub, o environment `release-signing` tem:
 

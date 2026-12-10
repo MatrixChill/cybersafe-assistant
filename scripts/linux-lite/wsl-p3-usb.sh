@@ -7,12 +7,12 @@
 # factos não distinguiria «não há pen» de «não sei ler o sysfs».
 #
 # Reproduzir (do Windows):
-#   wsl -e bash -lc 'S=/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
+#   wsl -e bash -lc 'S=/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo/scripts/linux-lite; \
 #     tr -d "\015" < $S/wsl-p3-usb.sh > /tmp/usb.sh && bash /tmp/usb.sh'
 set -euo pipefail
 
 NODE="${NODE:-$HOME/.local/node/bin/node}"
-REPO="${REPO:-/mnt/c/Users/caioc/.cybersafe-integration/qoder-linux-lite/repo}"
+REPO="${REPO:-/mnt/c/Users/${CYBERSAFE_WIN_USER:-$USER}/.cybersafe-integration/qoder-linux-lite/repo}"
 BASE="$(mktemp -d)"
 trap 'rm -rf "$BASE"' EXIT
 

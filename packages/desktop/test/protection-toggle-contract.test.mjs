@@ -93,7 +93,7 @@ describe("recusa confirmada pelo motor: o estado dele e uma confirmacao, nao uma
     assert.equal(res.ok, false);
     assert.equal(res.protectionEnabled, false, "aqui o motor desmontou tudo e OFOI: confirmado, nao inventado");
     assert.equal(res.reason, "watcher: Error: acesso negado em C:\\Users\\<utilizador>");
-    assert.ok(!res.reason?.includes("caioc"), "o caminho pessoal nao pode chegar ao toast");
+    assert.ok(!res.reason?.includes("alexdemo"), "o caminho pessoal nao pode chegar ao toast");
   });
 
   it("ok:false sem failures tem frase honesta de recusa", () => {
@@ -137,12 +137,12 @@ describe("caminho de producao com request injetado: rejeicao NAO e confirmacao",
 
   it("Error com caminho pessoal no meio: ok:false, protectionEnabled:null, motivo seguro", async () => {
     const res = await requestProtectionToggle(
-      rejeitar(new Error("pipe fechado ao aceder a C:\\Users\\caioc\\AppData\\Local\\x")),
+      rejeitar(new Error("pipe fechado ao aceder a C:\\Users\\alexdemo\\AppData\\Local\\x")),
       true,
     );
     assert.equal(res.ok, false);
     assert.equal(res.protectionEnabled, null, "sem resposta nao ha estado para afirmar");
-    assert.ok(!res.reason.includes("caioc"), `o nome do utilizador nao pode sair: ${res.reason}`);
+    assert.ok(!res.reason.includes("alexdemo"), `o nome do utilizador nao pode sair: ${res.reason}`);
     assert.match(res.reason, /C:\\Users\\<utilizador>/);
     assert.match(res.reason, /O serviço não aceitou o pedido/);
     assert.ok(res.reason.length <= 240, `motivo sem teto: ${res.reason.length}`);
