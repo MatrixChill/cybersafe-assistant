@@ -7,7 +7,7 @@ import {
 import { cn } from "@/lib/utils";
 import { getAuthToken } from "@/lib/authSession";
 import {
-  KIND_LABEL, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, coverageItems, fetchStatuses, incidentsFrom, saveStatus, simpleExplanation,
+  KIND_LABEL, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, coverageItems, fetchStatuses, incidentsFrom, localIncidentExplanation, saveStatus, simpleExplanation,
   type CoverageState, type InvestigationInputs,
 } from "@/lib/investigationPresentation";
 
@@ -241,6 +241,24 @@ function StatusButtons({ i, status, onStatus }: { i: InvIncident; status: InvSta
   );
 }
 
+export function MatrixIncidentExplanation({ incident }: { incident: InvIncident }) {
+  const explanation = localIncidentExplanation(incident);
+  return (
+    <details className="rounded-lg border border-border p-3 text-sm">
+      <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyber-cyan">
+        Explicar com o MATRIX
+      </summary>
+      <div className="mt-2 space-y-1 text-muted-foreground">
+        <p className="font-medium text-foreground">{explanation.verdict}</p>
+        <p>{explanation.sources} {explanation.evidence}</p>
+        <p>{explanation.coverage}</p>
+        <p>{explanation.nextStep}</p>
+        <p className="text-xs">Explicação local</p>
+      </div>
+    </details>
+  );
+}
+
 function SimpleView({ loading, open, total, statusOf, onStatus }: {
   loading: boolean; open: InvIncident[]; total: number; statusOf: (k: string) => InvStatus; onStatus: (i: InvIncident, s: InvStatus) => void;
 }) {
@@ -273,6 +291,7 @@ function SimpleView({ loading, open, total, statusOf, onStatus }: {
                 {recommendations(i, statusOf(i.key)).map((r) => <li key={r}>{r}</li>)}
               </ul>
             </div>
+            <MatrixIncidentExplanation incident={i} />
             <StatusButtons i={i} status={statusOf(i.key)} onStatus={onStatus} />
           </li>
         );
@@ -295,6 +314,7 @@ function AdvancedDetail({ i, status, onStatus, onExport }: { i: InvIncident; sta
         </button>
       </div>
       <StatusButtons i={i} status={status} onStatus={onStatus} />
+      <MatrixIncidentExplanation key={i.key} incident={i} />
 
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted-foreground">Veredicto</dt>
