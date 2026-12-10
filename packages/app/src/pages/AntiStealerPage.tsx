@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KeyRound, Download, Info, ShieldAlert, Eye, Radar, CircleSlash, AlertTriangle, CheckCircle2 } from "lucide-react";
 import type { AntiStealerFindingView, AntiStealerState } from "@cybersafe/shared-types";
+import MatrixContextExplanation from "@/components/MatrixContextExplanation";
 import { cn } from "@/lib/utils";
 import {
-  LEVEL_META, MONITOR_META, categoryLabel, coverageSummary, findingLevel, recommendations,
+  LEVEL_META, MONITOR_META, antiStealerMatrixContext, categoryLabel, coverageSummary, findingLevel, recommendations,
   type DisplayLevel, type Tone,
 } from "@/lib/antiStealerPresentation";
 
@@ -121,6 +122,7 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
   const findings = useMemo(() => (state?.findings ?? []).filter((f) => filter === "all" || findingLevel(f) === filter), [state, filter]);
   const cov = coverageSummary(state);
   const monitor = state ? MONITOR_META[state.monitor.state] : null;
+  const matrix = antiStealerMatrixContext(error ? null : state, serviceConnected);
 
   const exportReport = async () => {
     const api = window.electronAPI;
@@ -156,6 +158,11 @@ export default function AntiStealerPage({ serviceConnected }: { serviceConnected
       </div>
 
       {error && <p role="alert" className="rounded-xl border border-cyber-red/40 bg-cyber-red/10 px-4 py-3 text-sm">{error}</p>}
+
+      <MatrixContextExplanation>
+        <p className="font-medium text-foreground">{matrix.title}</p>
+        <p>{matrix.detail}</p>
+      </MatrixContextExplanation>
 
       <section aria-label="Cobertura" className={cn("rounded-xl border px-4 py-3 text-sm", cov.level === "ok" ? "border-cyber-green/30" : "border-cyber-yellow/40 bg-cyber-yellow/5")}>
         <p className="font-semibold">{cov.level === "ok" ? "Cobertura completa" : LEVEL_META[cov.level].label}</p>

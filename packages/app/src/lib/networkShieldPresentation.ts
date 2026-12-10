@@ -19,6 +19,17 @@ export function coverageText(s: NetworkShieldState | null, serviceConnected: boo
   return { title: "Cobertura parcial", detail: `Sem acesso a: ${what}. O resto está a ser lido normalmente.`, tone: "warning" };
 }
 
+export function networkShieldMatrixContext(state: NetworkShieldState | null, serviceConnected: boolean | null) {
+  const coverage = coverageText(state, serviceConnected);
+  if (!serviceConnected || !state || state.lastCollectedAt === null) return coverage;
+  const count = state.events.length;
+  const records = count === 1 ? "1 registo apresentado" : `${count} registos apresentados`;
+  return {
+    title: coverage.title,
+    detail: `${coverage.detail} Há ${records}. Uma alteração de rede, por si só, não permite confirmar um ataque.`,
+  };
+}
+
 export function firewallSummary(s: NetworkShieldState): { text: string; tone: Tone } {
   if (s.firewall.state !== "ok") return { text: "Indisponível", tone: "muted" };
   if (s.firewall.basis === "service") {

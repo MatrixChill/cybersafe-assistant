@@ -67,3 +67,21 @@ export function coverageSummary(s: AntiStealerState | null): { level: DisplayLev
   if (st === "partial") return { level: "partial", text: s.monitor.detail };
   return { level: "unavailable", text: s.monitor.detail || MONITOR_META[st].label };
 }
+
+export function antiStealerMatrixContext(state: AntiStealerState | null, serviceConnected: boolean | null) {
+  if (!serviceConnected || !state) {
+    return { title: "Sem leitura atual do Anti-Stealer", detail: "O MATRIX precisa de uma leitura do serviço para explicar os acessos observados." };
+  }
+  const { monitor, eventsObserved, findings } = state;
+  const confirmed = findings.filter((finding) => findingLevel(finding) === "confirmed").length;
+  const accesses = eventsObserved === 1 ? "1 acesso observado" : `${eventsObserved} acessos observados`;
+  const detections = confirmed === 1 ? "1 deteção confirmada" : `${confirmed} deteções confirmadas`;
+  const partial = monitor.state === "partial" || monitor.lostEvents > 0 || monitor.queueDropped > 0;
+  const title = monitor.state === "active" && partial ? MONITOR_META.partial.label : MONITOR_META[monitor.state].label;
+  const lost = monitor.lostEvents === 1 ? "1 evento perdido" : `${monitor.lostEvents} eventos perdidos`;
+  const dropped = monitor.queueDropped === 1 ? "1 descartado" : `${monitor.queueDropped} descartados`;
+  return {
+    title,
+    detail: `${accesses} no contador do monitor e ${detections} nos achados disponíveis. ${lost} e ${dropped} por fila cheia. Um acesso isolado pode corresponder a atividade legítima.`,
+  };
+}

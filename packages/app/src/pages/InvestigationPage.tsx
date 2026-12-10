@@ -5,6 +5,7 @@ import {
   type EngineHealth, type InvIncident, type InvSeverity, type InvSource, type InvStatus,
 } from "@cybersafe/shared-types";
 import { cn } from "@/lib/utils";
+import MatrixContextExplanation from "@/components/MatrixContextExplanation";
 import { getAuthToken } from "@/lib/authSession";
 import {
   KIND_LABEL, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, coverageItems, fetchStatuses, incidentsFrom, localIncidentExplanation, saveStatus, simpleExplanation,
@@ -244,23 +245,17 @@ function StatusButtons({ i, status, onStatus }: { i: InvIncident; status: InvSta
 export function MatrixIncidentExplanation({ incident }: { incident: InvIncident }) {
   const explanation = localIncidentExplanation(incident);
   return (
-    <details className="rounded-lg border border-border p-3 text-sm">
-      <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyber-cyan">
-        Explicar com o MATRIX
-      </summary>
-      <div className="mt-2 space-y-1 text-muted-foreground">
-        <p className="font-medium text-foreground">{explanation.verdict}</p>
-        <p>{explanation.sources} {explanation.evidence}</p>
-          {explanation.moduleFindings.length > 0 && (
-            <ul className="list-disc space-y-0.5 pl-5">
-              {explanation.moduleFindings.map((finding) => <li key={finding}>{finding}</li>)}
-            </ul>
-          )}
-        <p>{explanation.coverage}</p>
-        <p>{explanation.nextStep}</p>
-        <p className="text-xs">Explicação local</p>
-      </div>
-    </details>
+    <MatrixContextExplanation>
+      <p className="font-medium text-foreground">{explanation.verdict}</p>
+      <p>{explanation.sources} {explanation.evidence}</p>
+      {explanation.moduleFindings.length > 0 && (
+        <ul className="list-disc space-y-0.5 pl-5">
+          {explanation.moduleFindings.map((finding) => <li key={finding}>{finding}</li>)}
+        </ul>
+      )}
+      <p>{explanation.coverage}</p>
+      <p>{explanation.nextStep}</p>
+    </MatrixContextExplanation>
   );
 }
 
