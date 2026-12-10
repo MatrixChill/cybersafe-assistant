@@ -30,7 +30,7 @@ test("cadeia completa: acesso, rede correlacionada, achado no histórico e expor
   h.emit({ type: "open", at: h.at(), pid: 77, start: 5, exe, path: `${HOME}${sep}Local State` });
   h.emit({ type: "open", at: h.at() + 1, pid: 77, start: 5, exe, path: `${HOME}${sep}Default${sep}Login Data` });
   h.rt.assessNow();
-  h.rt.noteConnections([{ processPid: 77, remoteAddress: "203.0.113.5", domain: "api.telegram.org", direction: "outbound", observedAt: "" }]);
+  h.rt.noteConnections([{ processPid: 77, processName: path.basename(exe), remoteAddress: "203.0.113.5", domain: "api.telegram.org", direction: "outbound", observedAt: "" }]);
   h.emit({ type: "open", at: h.at() + 2, pid: 77, start: 5, exe, path: `${HOME}${sep}Default${sep}Cookies` });
   h.rt.assessNow();
   const st = h.rt.getState();
@@ -38,10 +38,35 @@ test("cadeia completa: acesso, rede correlacionada, achado no histórico e expor
   assert.ok(st.findings.length >= 1);
   const top = st.findings[0];
   assert.notEqual(top.stage, "confirmed"); // sem outro motor, nunca é confirmado
+  assert.ok(top.reasons.some((reason) => reason.includes("api.telegram.org")));
   assert.ok(fs.existsSync(path.join(h.dir, "anti-stealer-history.json")));
   const rep = JSON.stringify(h.rt.exportReport());
   assert.ok(!rep.includes("demo"));
   h.rt.stop();
+});
+
+test("PID reutilizado não mistura leituras nem transfere ligações ambíguas", (t) => {
+  const h = harness();
+  t.after(() => {
+    h.rt.stop();
+    fs.rmSync(h.dir, { recursive: true, force: true });
+  });
+  h.rt.start();
+  h.emit({ type: "ready", pid: 1 });
+  h.emit({ type: "open", at: h.at(), pid: 77, start: 5, exe: "/tmp/first", path: `${HOME}/Default/Login Data` });
+  h.rt.assessNow();
+  h.tick(1000);
+  h.rt.noteConnections([{ processPid: 77, processName: "second", remoteAddress: "203.0.113.5", domain: "api.telegram.org", direction: "outbound", observedAt: "" }]);
+  h.emit({ type: "open", at: h.at(), pid: 77, start: 6, exe: "/tmp/second", path: `${HOME}/Default/Cookies` });
+  h.rt.assessNow();
+
+  const findings = h.rt.getState().findings;
+  assert.deepEqual(findings.map(({ processPath, categories }) => ({ processPath, categories })), [
+    { processPath: "/tmp/second", categories: ["browser-cookies"] },
+    { processPath: "/tmp/first", categories: ["browser-passwords"] },
+  ]);
+  assert.ok(findings.every(({ reasons }) => !reasons.some((reason) => reason.includes("api.telegram.org"))));
+  assert.deepEqual(h.rt.flaggedProcesses(), []);
 });
 
 test("histórico persiste entre reinícios do serviço", () => {
