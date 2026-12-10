@@ -13,6 +13,39 @@ function identity(stat: BigIntStats): string {
   return `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`;
 }
 
+async function snapshotStillMatches(
+  snapshot: string,
+  expectedIdentity: string,
+  expectedHash: string,
+  chunk: Buffer,
+  signal: AbortSignal,
+): Promise<boolean> {
+  try {
+    const file = await open(snapshot, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    try {
+      const before = await file.stat({ bigint: true });
+      if (!before.isFile() || identity(before) !== expectedIdentity) return false;
+      const size = Number(before.size);
+      const hash = createHash("sha256");
+      for (let offset = 0; offset < size;) {
+        signal.throwIfAborted();
+        const { bytesRead } = await file.read(chunk, 0, Math.min(chunk.length, size - offset), offset);
+        if (!bytesRead) return false;
+        hash.update(chunk.subarray(0, bytesRead));
+        offset += bytesRead;
+      }
+      const current = await lstat(snapshot, { bigint: true });
+      return current.isFile() && identity(current) === expectedIdentity &&
+        identity(await file.stat({ bigint: true })) === expectedIdentity && hash.digest("hex") === expectedHash;
+    } finally {
+      await file.close();
+    }
+  } catch {
+    signal.throwIfAborted();
+    return false;
+  }
+}
+
 export function inconclusiveInspection(reason: Inconclusive["reason"]): Inconclusive {
   return { verdict: "inconclusive", reason, launchAuthorised: false };
 }
@@ -46,6 +79,7 @@ export async function inspectLinuxExecutable(
       const hash = createHash("sha256");
       const size = Number(before.size);
       const chunk = Buffer.allocUnsafe(128 * 1024);
+      let snapshotIdentity: string;
       try {
         for (let offset = 0; offset < size;) {
           signal.throwIfAborted();
@@ -56,6 +90,7 @@ export async function inspectLinuxExecutable(
           await copy.writeFile(bytes);
           offset += bytesRead;
         }
+        snapshotIdentity = identity(await copy.stat({ bigint: true }));
       } finally {
         await copy.close();
       }
@@ -66,6 +101,11 @@ export async function inspectLinuxExecutable(
       if (!await stillCurrent()) return inconclusiveInspection("source-changed");
       if (!item || !item.sha256) return inconclusiveInspection("coverage-incomplete");
       if (item.sha256 !== sha256) return inconclusiveInspection("snapshot-unverified");
+      if (!await snapshotStillMatches(snapshot, snapshotIdentity, sha256, chunk, signal)) {
+        return inconclusiveInspection("snapshot-unverified");
+      }
+      signal.throwIfAborted();
+      if (!await stillCurrent()) return inconclusiveInspection("source-changed");
       if (item.verdict === "malicious") return { verdict: "threat", launchAuthorised: false, sha256, size };
       if (item.analysisState !== "completed" || item.verdict === "inconclusive") {
         return inconclusiveInspection("coverage-incomplete");
