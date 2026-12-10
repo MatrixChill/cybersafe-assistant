@@ -46,3 +46,41 @@ export function readUserProxy(platform: NodeJS.Platform = process.platform, exec
     exec(reg, ["query", KEY], (err, out) => resolve(err ? { state: "unavailable", enabled: false } : parseRegQuery(out)));
   });
 }
+
+export interface UserProxyEvent {
+  at: number;
+  kind: "proxy-enabled" | "proxy-changed" | "proxy-disabled";
+  severity: "info" | "warning";
+  summary: string;
+}
+
+const target = (p: UserProxy) => p.server ?? p.autoConfigUrl ?? "";
+
+/**
+ * Compara leituras sucessivas do proxy da conta e produz eventos de mudança.
+ * A primeira leitura válida é só referência; leituras indisponíveis não geram
+ * eventos nem apagam a referência (não se inventam mudanças). Fica em memória:
+ * só observa enquanto a app pede o estado.
+ */
+export function createUserProxyWatcher(limit = 50) {
+  let last: UserProxy | null = null;
+  const events: UserProxyEvent[] = [];
+  return {
+    observe(p: UserProxy, at = Date.now()): UserProxyEvent[] {
+      if (p.state !== "ok") return events.slice();
+      const prev = last;
+      last = p;
+      if (!prev) return events.slice();
+      let e: UserProxyEvent | null = null;
+      if (!prev.enabled && p.enabled) {
+        e = { at, kind: "proxy-enabled", severity: "warning", summary: `Foi ativado um proxy na sua conta${p.server ? ` (${p.server})` : ""}${p.autoConfigUrl ? " com configuração automática" : ""}. Se não foi você, verifique.` };
+      } else if (prev.enabled && !p.enabled) {
+        e = { at, kind: "proxy-disabled", severity: "info", summary: "O proxy da sua conta foi desativado." };
+      } else if (p.enabled && target(prev) !== target(p)) {
+        e = { at, kind: "proxy-changed", severity: "warning", summary: `O proxy da sua conta mudou para ${target(p) || "outro destino"}.` };
+      }
+      if (e) { events.push(e); if (events.length > limit) events.shift(); }
+      return events.slice();
+    },
+  };
+}
