@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ClamdUnixClient } from '../dist/clamd-linux.js';
 import { ClamavBridge, clamavSlotStats, probeDatabaseDir } from '../dist/clamav.js';
+import { LOAD_PROOF_SUMMARY } from './fixtures/clamav-load-proof.js';
 
 async function fixture(t, reply = 'stream: OK\0', delay = 0, version = '1.5.5') {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'cs-clamd-'));
@@ -123,6 +124,46 @@ test('a prova de saúde usa o daemon com as assinaturas corretas sem duplicar a 
   assert.equal(coldStarts, 0);
   assert.equal(b.databaseStatus.loadedVersion, '1');
   assert.equal(f.order.length, 1);
+});
+
+test('a base substituída aguarda nova prova antes de voltar a mostrar o ClamAV ativo', {...linux,timeout:5000}, async t => {
+  const f = await fixture(t);
+  const binary = path.join(f.root, 'clamscan');
+  await fs.writeFile(binary, '#!/bin/sh\nprintf "ClamAV 1.5.5\\n"\n', {mode:0o700});
+  const daily = path.join(f.root, 'daily.cvd');
+  const now = Math.floor(Date.now() / 1000);
+  const writeDaily = version => fs.writeFile(daily, `ClamAV-VDB:Test:${version}:10:90:hash:sig:builder:${now}`.padEnd(512));
+  await writeDaily(1);
+  const bridge = new ClamavBridge({datadir:f.root, requireDailyMetadata:true,
+    linuxDaemonSocket:f.socketPath, linuxDaemonDatabaseDir:f.root});
+  t.after(() => bridge.dispose());
+  t.mock.method(bridge, 'resolveBinaryPath', async () => ({path:binary, recusados:[]}));
+  assert.equal(await bridge.isAvailable(), true);
+  assert.equal(bridge.databaseStatus.loadedVersion, '1');
+  assert.equal(bridge.health.status, 'active');
+
+  await writeDaily(2);
+  let releaseProof;
+  const proofStarted = new Promise(resolve => {
+    t.mock.method(bridge, 'runLoadProof', async () => {
+      const proof = new Promise(release => { releaseProof = release; });
+      resolve();
+      return proof;
+    });
+  });
+  const probe = bridge.isAvailable(true);
+  try {
+    await proofStarted;
+    assert.equal(bridge.databaseStatus.diskVersion, '2');
+    assert.equal(bridge.databaseStatus.loadedVersion, null);
+    assert.notEqual(bridge.health.status, 'active');
+    assert.equal(bridge.health.busy, true);
+  } finally {
+    releaseProof({stdout:LOAD_PROOF_SUMMARY, stderr:'', exitCode:0});
+    await probe;
+  }
+  assert.equal(bridge.health.status, 'active');
+  assert.equal(bridge.databaseStatus.loadedVersion, '2');
 });
 
 test('stale daemon uses the explicit cold fallback, never reports it as persistent coverage',linux,async t=>{

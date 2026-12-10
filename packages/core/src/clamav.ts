@@ -3907,6 +3907,12 @@ export class ClamavBridge {
       this.loadedDatabase = null;
       this.daemonVersion = null;
       this.daemonUnavailableUntil = 0;
+      if (this._health.status === "active") {
+        this._health = {
+          status: "unavailable", busy: true, reason: "starting",
+          detail: "A confirmar a carga das definições ClamAV com a identidade atual do motor.",
+        };
+      }
     }
     this.selectedDatabase = chosen;
     this._dbDir = chosen?.dir ?? null;
