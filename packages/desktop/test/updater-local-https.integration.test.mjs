@@ -15,8 +15,8 @@ test('local HTTPS feed -> Ed25519 -> download -> SHA256/cache, invalid metadata,
   const root=await fs.mkdtemp(path.join(os.tmpdir(),'cs-update-local-'));
   t.after(()=>fs.rm(root,{recursive:true,force:true}));
   const keyFile=path.join(root,'tls.key'),certFile=path.join(root,'tls.crt');
-  const generated=spawnSync(openssl,['req','-x509','-newkey','rsa:2048','-nodes','-keyout',keyFile,'-out',certFile,'-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore',windowsHide:true,timeout:10000});
-  assert.equal(generated.status,0,'requires OpenSSL (CYBERSAFE_TEST_OPENSSL), creates only ephemeral TLS material');
+  const generated=spawnSync(openssl,['req','-x509','-newkey','ec','-pkeyopt','ec_paramgen_curve:prime256v1','-nodes','-keyout',keyFile,'-out',certFile,'-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore',windowsHide:true,timeout:10000});
+  assert.equal(generated.status,0,'requires OpenSSL (CYBERSAFE_TEST_OPENSSL), creates only ephemeral TLS material; signal='+generated.signal+' error='+(generated.error?.code||''));
   const signing=generateKeyPairSync('ed25519'),fingerprint=fingerprintFromPublicKey(signing.publicKey);
   const payload=Buffer.alloc(128*1024,0x41),sha=createHash('sha256').update(payload).digest('hex');
   const counts={manifests:0,artifacts:0};let origin;
