@@ -45,6 +45,16 @@ const unavailable = (at: number): NetworkPostureSnapshot => ({
   connections: { state: "unavailable", perProcess: false, items: [] },
 });
 
+function linuxProxyEndpoint(value: string): string | undefined {
+  try {
+    const url = new URL(value.includes("://") ? value : `http://${value}`);
+    if (!/^(https?|socks[45]?[ah]?):$/.test(url.protocol)) return undefined;
+    return url.host || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export class NetworkShieldRuntime {
   private readonly history = new NetworkEventHistory();
   private readonly historyFile: string;
@@ -52,6 +62,8 @@ export class NetworkShieldRuntime {
   private connections: ConnectionSnapshot[] = [];
   private connectionsAt = 0;
   private timer: NodeJS.Timeout | null = null;
+  private running = false;
+  private generation = 0;
   private profile: ProfileName = "balanced";
   private listeners = new Set<(e: NetworkShieldEvent[]) => void>();
   private cost = { collections: 0, lastCollectMs: 0, maxCollectMs: 0 };
@@ -72,8 +84,22 @@ export class NetworkShieldRuntime {
     } catch { /* histórico corrompido: começa vazio, não bloqueia o serviço */ }
   }
 
-  start(): void { this.schedule(0); }
-  stop(): void { if (this.timer) { clearTimeout(this.timer); this.timer = null; } this.save(); }
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.schedule(0);
+  }
+
+  stop(): void {
+    this.running = false;
+    this.generation++;
+    if (this.timer) {
+      clearTimeout(this.timer);
+      this.timer = null;
+    }
+    this.save();
+  }
+
   setProfile(p: ProfileName): void { this.profile = p; if (this.timer) { clearTimeout(this.timer); this.schedule(collectIntervalMs(p)); } }
   onEvents(cb: (e: NetworkShieldEvent[]) => void): () => void { this.listeners.add(cb); return () => { this.listeners.delete(cb); }; }
 
@@ -84,9 +110,11 @@ export class NetworkShieldRuntime {
   }
 
   async collectNow(): Promise<NetworkShieldEvent[]> {
+    const generation = this.generation;
     const t0 = performance.now();
     const at = this.now();
     const snap = await this.read(at);
+    if (generation !== this.generation) return [];
     // A primeira recolha é a referência: não há "alteração" sem um estado anterior real.
     const changes = this.cost.collections > 0 ? diffPosture(this.last, snap) : [];
     const corr = snap.connections.state === "ok" ? correlateFlagged(snap.connections.items, this.opts.flagged(), at) : [];
@@ -128,8 +156,9 @@ export class NetworkShieldRuntime {
       const rc = await safe(src.resolvConf);
       if (rc !== null) snap.dns = { state: "ok", servers: parseResolvConf(rc) };
       const env = src.proxyEnv?.() ?? {};
-      const server = env.https_proxy || env.HTTPS_PROXY || env.http_proxy || env.HTTP_PROXY;
-      snap.proxy = { state: "ok", enabled: !!server, server: server || undefined };
+      const configured = env.https_proxy || env.HTTPS_PROXY || env.http_proxy || env.HTTP_PROXY;
+      const server = configured ? linuxProxyEndpoint(configured) : undefined;
+      snap.proxy = { state: "ok", enabled: !!configured, ...(server ? { server } : {}) };
       // Firewall: só o estado dos serviços systemd (sem root não se leem as regras). Nenhum ativo = indisponível.
       const fw = await safe(src.firewall);
       if (fw && fw.length) snap.firewall = { state: "ok", profiles: fw, basis: "service" };
@@ -142,10 +171,11 @@ export class NetworkShieldRuntime {
   }
 
   private schedule(ms = collectIntervalMs(this.profile)) {
+    const generation = this.generation;
     this.timer = setTimeout(async () => {
       this.timer = null;
       try { await this.collectNow(); } catch (err) { console.error("[NetworkShield] recolha falhou:", err); }
-      this.schedule();
+      if (this.running && generation === this.generation) this.schedule();
     }, ms);
     this.timer.unref?.();
   }
