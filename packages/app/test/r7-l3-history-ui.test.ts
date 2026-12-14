@@ -104,24 +104,23 @@ describe("R7-L3-B 1 — PT-PT no documento de relatório, no simulador e no pain
   test("nenhum locale pt-BR em código de produto", () => {
     for (const [nome, fonte] of [["ReportsPage", reports], ["SimulatorPage", simulator], ["ScanHistoryPanel", painel]] as const) {
       assert.equal(/pt-BR/.test(fonte), false, `${nome}: ainda há locale pt-BR`);
-      if (nome === "SimulatorPage") assert.match(fonte, /const \{ language, text \} = useAppLanguage\(\)/);
+      if (nome === "SimulatorPage" || nome === "ReportsPage") assert.match(fonte, /const \{ language, text \} = useAppLanguage\(\)/);
       else assert.match(fonte, /"pt-PT"/, `${nome}: sem locale PT-PT explícito`);
     }
   });
 
   test("o HTML A4 do relatório declara a língua certa, uma vez por documento", () => {
-    const lang = reports.match(/<html lang="pt-PT">/g) ?? [];
+    const lang = reports.match(/<html lang="\$\{language\}">/g) ?? [];
     assert.equal(lang.length, 1, `esperava um só <html lang=…>, obtive ${lang.length}`);
-    assert.equal(/<html lang="(?!pt-PT)/.test(reports), false, "o documento declara outra língua");
+    assert.equal(/<html lang="(?!\$\{language\})/.test(reports), false, "o documento não herda um locale fixo");
     // O A4 de UM registo do histórico é outro documento, e também se declara.
     assert.match(painel, /<html lang="pt-PT">/);
     assert.equal(/<html lang="(?!pt-PT)/.test(painel), false, "o A4 do histórico declara outra língua");
   });
 
-  test("as datas do simulador seguem a opção do utilizador e os relatórios existentes mantêm PT-PT", () => {
-    const chamadas = [...reports.matchAll(/toLocale(?:String|DateString|DateTimeFormat)\("([A-Za-z-]+)"/g)];
-    assert.ok(chamadas.length >= 4, `esperava as datas do relatório todas medidas, vi ${chamadas.length}`);
-    for (const m of chamadas) assert.equal(m[1], "pt-PT", `locale errado: ${m[0]}`);
+  test("datas do simulador e relatório geral seguem o idioma, e o A4 individual mantém PT-PT", () => {
+    const chamadas = [...reports.matchAll(/toLocale(?:String|DateString|DateTimeFormat)\(language/g)];
+    assert.ok(chamadas.length >= 4, `esperava as datas do relatório todas traduzidas, vi ${chamadas.length}`);
     assert.match(simulator, /toLocaleDateString\(language\)/);
     assert.match(painel, /toLocaleString\("pt-PT", \{ dateStyle: "short", timeStyle: "short" \}\)/);
   });
@@ -484,7 +483,7 @@ describe("R7-L3-B 4 — o PDF do relatório liga-se ao caminho real", () => {
     assert.match(reports, /if \(result\.canceled === true\) \{\n\s*setPdfEstado\(\{ tipo: "inerte" \}\);/);
     assert.match(reports, /result\.success && typeof result\.path === "string" && result\.path !== ""/);
     assert.match(reports, /text\("PDF guardado em:\s*", "PDF saved to:\s*"\)\}\s*\{pdfEstado\.caminho\}/);
-    assert.match(reports, /result\.error \?\? "A gravação não devolveu caminho nem razão/);
+    assert.match(reports, /result\.error \?\? text\("A gravação não devolveu caminho nem razão/);
   });
 
   test("o caminho antigo de impressão continua disponível, como ação explícita", () => {

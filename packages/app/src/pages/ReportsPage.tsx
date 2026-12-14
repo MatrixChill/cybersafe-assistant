@@ -1,9 +1,10 @@
 import { useAppLanguage } from "../contexts/AppLanguageContext";
-﻿import { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { FileBarChart, Download, Filter, Calendar, AlertTriangle, Shield, Activity, ArrowUpRight, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
 // Fonte central de textos/classes do nível de proteção (consumo READ-ONLY).
 import { levelMeta, engineStatusText } from "@/lib/protectionHealth";
+import { resolveIdentity } from "@/lib/buildIdentity";
 import { wfpHealth } from "@cybersafe/shared-types";
 import type { SecurityEvent, ThreatEvent, QuarantineEntry, ProtectionState, PcState, EngineSubsystemHealth, EngineHealth, ProtectionStatus, PcStateLevel, EngineSubsystemStatus } from "@cybersafe/shared-types";
 
@@ -38,6 +39,16 @@ const TONE_BY_VERDICT: Record<ReportVerdict, ReportTone> = {
 const CATEGORY_LABELS: Record<ReportCategory["key"], string> = {
   security: "Segurança", performance: "Desempenho", system: "Sistema", privacy: "Privacidade",
 };
+const CATEGORY_LABELS_EN: typeof CATEGORY_LABELS = {
+  security: "Security", performance: "Performance", system: "System", privacy: "Privacy",
+};
+const VERDICT_LABELS_EN: Record<ReportVerdict, string> = {
+  unknown: "Status unknown", protected: "Protected", attention: "Attention", degraded: "Limited", critical: "Critical",
+};
+
+function reportTextHtml(value: string | undefined) {
+  return (value ?? "").replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char] ?? char);
+}
 
 function worst(a: ReportVerdict, b: ReportVerdict): ReportVerdict {
   return VERDICT_RANK[a] >= VERDICT_RANK[b] ? a : b;
@@ -140,16 +151,18 @@ interface ReportsPageProps {
 
 type SeverityFilter = "all" | "low" | "medium" | "high" | "critical";
 
-const severityLabel: Record<string, string> = {
-  all: "Todas",
-  critical: "Crítica",
-  high: "Alta",
-  medium: "Média",
-  low: "Baixa",
+const severityCopy: Record<SeverityFilter, [string, string]> = {
+  all: ["Todas", "All"],
+  critical: ["Crítica", "Critical"],
+  high: ["Alta", "High"],
+  medium: ["Média", "Medium"],
+  low: ["Baixa", "Low"],
 };
 
 export default function ReportsPage({ events, threats, quarantine, protection, pcState }: ReportsPageProps) {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
+  const severityLabel = (severity: SeverityFilter) => Object.hasOwn(severityCopy, severity)
+    ? text(...severityCopy[severity]) : text("Desconhecida", "Unknown");
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
   /* Estado do caminho do PDF. Cinco casos e cada um diz o que aconteceu:
      - inerte: ainda ninguém pediu nada;
@@ -195,7 +208,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
 
   // O veredicto vem das fontes centrais; o texto/classe do nível vem do
   // protectionHealth central. "unknown" não existe lá — tratamos como tal.
-  const verdictLabel = health.verdict === "unknown"
+  const verdictLabel = language === "en" ? VERDICT_LABELS_EN[health.verdict] : health.verdict === "unknown"
     ? "Estado desconhecido"
     : levelMeta(health.verdict as Exclude<ReportVerdict, "unknown">).shortLabel;
   const statusBadge: ReportTone = health.tone;
@@ -207,7 +220,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
         ? "badge-amber"
         : "badge-gray";
   const bigClass = statusBadge === "green" ? "green" : statusBadge === "unknown" ? "gray" : "amber";
-  const scoreText = health.score === null ? "Indisponível" : `${health.score}/100`;
+  const scoreText = health.score === null ? text("Indisponível", "Unavailable") : `${health.score}/100`;
 
   // Findings: vêm do PcState (fonte central). "Sem threats" ≠ "saudável".
   const findings = useMemo(() => {
@@ -280,7 +293,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
       }
       setPdfEstado({
         tipo: "erro",
-        mensagem: result.error ?? "A gravação não devolveu caminho nem razão; não se pode afirmar que guardou.",
+        mensagem: result.error ?? text("A gravação não devolveu caminho nem razão; não se pode afirmar que guardou.", "The save operation returned no path or reason. Saving could not be confirmed."),
       });
     } catch (e) {
       setPdfEstado({
@@ -296,14 +309,16 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
     // disponível e é a única rota fora do Electron.
     const now = new Date();
     const hostname = typeof window !== "undefined" && window.location?.hostname ? window.location.hostname : "";
-    const pcName = hostname || "Este computador";
+    const pcName = reportTextHtml(hostname || text("Este computador", "This computer"));
+    const buildVersion = resolveIdentity().version;
+    const version = buildVersion === "desconhecida" ? text("Não confirmada", "Unconfirmed") : reportTextHtml(buildVersion);
     const rows = filteredThreats.slice(0, 50).map((t) => `
       <tr>
-        <td>${new Date(t.createdAt).toLocaleString("pt-PT")}</td>
-        <td><span class="sev sev-${t.severity}">${t.severity.toUpperCase()}</span></td>
-        <td>${t.domain || t.source}</td>
-        <td>${t.source}</td>
-        <td>${t.summary}</td>
+        <td>${new Date(t.createdAt).toLocaleString(language)}</td>
+        <td><span class="sev sev-${reportTextHtml(t.severity)}">${severityLabel(t.severity)}</span></td>
+        <td>${reportTextHtml(t.domain || t.source)}</td>
+        <td>${reportTextHtml(t.source)}</td>
+        <td>${reportTextHtml(t.summary)}</td>
       </tr>`).join("");
 
     // Estado geral: veredicto das FONTES CENTRAIS (reportHealthFromCentralSources).
@@ -324,7 +339,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
         // (engine.ts:762-765 deriva-o de wfpFilter.isActive()). O Windows
         // Firewall e outra coisa, e o produto ainda nao o consulta — por isso
         // entra como desconhecido, nunca como desligado.
-        ["Filtro WFP (CyberSafe)", wfpHealth(engine)],
+        [text("Filtro WFP (CyberSafe)", "CyberSafe WFP filter"), wfpHealth(engine)],
       ];
       for (const [name, sub] of subsystems) {
         if (!sub) continue;
@@ -334,7 +349,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
           // Passa pela fonte unica de verdade. Antes isto duplicava a copy e
           // ainda mentia: um motor "degraded" ou "error" recebia "Indisponível",
           // que e um estado que o servico NAO reportou.
-          detail: sub.detail ?? engineStatusText(sub.status),
+          detail: sub.detail ?? engineStatusText(sub.status, language),
         });
       }
       // Linha do Windows Firewall: o produto ainda nao o consulta, e isso e o que
@@ -342,7 +357,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
       engineEntries.push({
         name: "Windows Firewall",
         status: "unknown",
-        detail: "Nao verificado — o CyberSafe ainda nao consulta o estado do Windows Firewall.",
+        detail: text("Não verificado — o CyberSafe ainda não consultou o estado do Firewall do Windows neste relatório.", "Windows Firewall status was not verified for this report."),
       });
     }
     // Estado por motor: o relatório espelha o status real. "degraded" nunca
@@ -352,36 +367,37 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
     const engineRows = engineEntries.map((e) => `
       <tr>
         <td>${e.name}</td>
-        <td><span class="sev sev-${subsystemTone(e.status)}">${engineStatusText(e.status as EngineSubsystemStatus)}</span></td>
-        <td>${e.detail}</td>
+        <td><span class="sev sev-${subsystemTone(e.status)}">${engineStatusText(e.status as EngineSubsystemStatus, language)}</span></td>
+        <td>${reportTextHtml(e.detail)}</td>
       </tr>`).join("");
     const engineEmpty = engineEntries.length === 0
-      ? '<tr><td colspan="3" class="lbl">Telemetria de motores indisponível — estado não avaliado.</td></tr>'
+      ? `<tr><td colspan="3" class="lbl">${text("Telemetria de motores indisponível — estado não avaliado.", "Engine readings unavailable. Status was not evaluated.")}</td></tr>`
       : engineRows;
 
     // Categorias: derivados do PcState. Sem PcState ⇒ "Indisponível" (nunca "Ok").
     const categoryRows = categories.map((c) => {
+      const label = language === "en" ? CATEGORY_LABELS_EN[c.key] : c.label;
       if (!c.available) {
-        return `<div class="mini"><span class="k">${c.label}</span><span class="v"><span class="sev sev-gray">Indisponível</span></span></div>`;
+        return `<div class="mini"><span class="k">${label}</span><span class="v"><span class="sev sev-gray">${text("Indisponível", "Unavailable")}</span></span></div>`;
       }
       const cls = c.tone === "green" ? "green" : c.verdict === "critical" ? "high" : "medium";
-      const text = c.verdict === "protected" ? "Bom" : c.verdict === "critical" ? "Crítico" : "Atenção";
-      return `<div class="mini"><span class="k">${c.label}</span><span class="v"><span class="sev sev-${cls}">${text}</span></span></div>`;
+      const status = c.verdict === "protected" ? text("Bom", "Good") : c.verdict === "critical" ? text("Crítico", "Critical") : text("Atenção", "Attention");
+      return `<div class="mini"><span class="k">${label}</span><span class="v"><span class="sev sev-${cls}">${status}</span></span></div>`;
     }).join("");
 
     // Findings: fonte central PcState. Ausentes ⇒ desconhecido, não "saudável".
     const findingsBlock = findings.length > 0
       ? findings.map((f) => {
         const cls = f.severity === "urgent" ? "high" : f.severity === "attention" ? "medium" : f.severity === "recommended" ? "low" : "gray";
-        return `<div class="mini"><span class="k"><span class="sev sev-${cls}">${f.severity.toUpperCase()}</span></span><span class="v">${f.title}</span></div>`;
-      }).join("") + (stats.totalThreats > 0 ? `<div class="mini"><span class="k"><span class="sev sev-medium">Atenção</span></span><span class="v">${stats.totalThreats} ameaça(s) registada(s)</span></div>` : "")
-      : `<div class="mini"><span class="k"><span class="sev sev-gray">Desconhecido</span></span><span class="v">Sem findings reportados pelo PC Center</span></div>`;
+        return `<div class="mini"><span class="k"><span class="sev sev-${cls}">${reportTextHtml(f.severity.toUpperCase())}</span></span><span class="v">${reportTextHtml(f.title)}</span></div>`;
+      }).join("") + (stats.totalThreats > 0 ? `<div class="mini"><span class="k"><span class="sev sev-medium">${text("Atenção", "Attention")}</span></span><span class="v">${text(`${stats.totalThreats} ameaça(s) registada(s)`, `${stats.totalThreats} recorded threat(s)`)}</span></div>` : "")
+      : `<div class="mini"><span class="k"><span class="sev sev-gray">${text("Desconhecido", "Unknown")}</span></span><span class="v">${text("Sem findings reportados pelo PC Center", "PC Center reported no findings")}</span></div>`;
 
     const html = `<!doctype html>
-<html lang="pt-PT">
+<html lang="${language}">
 <head>
 <meta charset="utf-8" />
-<title>Relatório de Segurança — CyberSafe</title>
+<title>${text("Relatório de Segurança — CyberSafe", "Security Report — CyberSafe")}</title>
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -436,73 +452,73 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
     <div class="brand">
       <div class="logo">CS</div>
       <div>
-        <h1>CyberSafe — Relatório de Segurança</h1>
-        <div class="sub">Resumo consolidado do estado de proteção do sistema</div>
+        <h1>${text("CyberSafe — Relatório de Segurança", "CyberSafe — Security Report")}</h1>
+        <div class="sub">${text("Resumo consolidado do estado de proteção do sistema", "Summary of system protection status")}</div>
       </div>
     </div>
     <div class="meta">
-      <b>Data/hora:</b> ${now.toLocaleString("pt-PT")}<br/>
-      <b>Computador:</b> ${pcName}<br/>
-      <b>Estado do PC:</b> ${pcState?.overall ?? "indisponivel"}<br/>
-      <b>Versão CyberSafe:</b> 0.1.1
+      <b>${text("Data/hora", "Date and time")}:</b> ${now.toLocaleString(language)}<br/>
+      <b>${text("Computador", "Computer")}:</b> ${pcName}<br/>
+      <b>${text("Estado do PC", "PC status")}:</b> ${pcState?.overall ? reportTextHtml(pcState.overall) : text("Indisponível", "Unavailable")}<br/>
+      <b>${text("Versão CyberSafe", "CyberSafe version")}:</b> ${version}
     </div>
   </div>
 
-  <h2>Resumo principal</h2>
+  <h2>${text("Resumo principal", "Summary")}</h2>
   <div class="summary">
     <div class="card status">
-      <div class="lbl">Estado geral (fontes centrais)</div>
+      <div class="lbl">${text("Estado geral (fontes centrais)", "Overall status (central readings)")}</div>
       <div style="margin-bottom:4px"><span class="badge ${badgeClass}">${statusLabel}</span></div>
-      <div class="lbl" style="margin-top:6px">Score de proteção (serviço)</div>
+      <div class="lbl" style="margin-top:6px">${text("Pontuação de proteção (serviço)", "Protection score (service)")}</div>
       <div class="big ${bigClass}" style="${health.score === null ? "font-size:15px" : ""}">${scoreText}</div>
-      <div class="lbl">${health.canClaimProtected ? "Proteção ativa nos componentes reportados" : "Ver abaixo o detalhe por componente"}</div>
+      <div class="lbl">${health.canClaimProtected ? text("Proteção ativa nos componentes reportados", "Protection active in the reported components") : text("Ver abaixo o detalhe por componente", "See the status of each component below")}</div>
     </div>
     <div class="card">
-      <div class="lbl">Ameaças detetadas</div>
+      <div class="lbl">${text("Ameaças detetadas", "Threats detected")}</div>
       <div class="big ${stats.totalThreats > 0 ? "amber" : "green"}">${stats.totalThreats}</div>
-      <div class="lbl" style="margin-top:6px">Alta + Crítica</div>
+      <div class="lbl" style="margin-top:6px">${text("Alta + Crítica", "High + Critical")}</div>
       <div class="lbl">${stats.highCritical}</div>
     </div>
     <div class="card">
-      <div class="lbl">Eventos analisados</div>
+      <div class="lbl">${text("Eventos analisados", "Events analysed")}</div>
       <div class="big">${stats.totalEvents}</div>
-      <div class="lbl" style="margin-top:6px">Em quarentena</div>
+      <div class="lbl" style="margin-top:6px">${text("Em quarentena", "In quarantine")}</div>
       <div class="lbl">${stats.quarantined}</div>
     </div>
   </div>
 
   <div class="grid2 section-break">
     <div>
-      <h2>Motores de análise</h2>
+      <h2>${text("Motores de análise", "Scan engines")}</h2>
       <table>
-        <thead><tr><th>Motor</th><th>Estado</th><th>Detalhe</th></tr></thead>
+        <thead><tr><th>${text("Motor", "Engine")}</th><th>${text("Estado", "Status")}</th><th>${text("Detalhe", "Details")}</th></tr></thead>
         <tbody>${engineEmpty}</tbody>
       </table>
     </div>
     <div>
-      <h2>Categorias <span class="accent">(PcState)</span></h2>
+      <h2>${text("Categorias", "Categories")} <span class="accent">(PcState)</span></h2>
       <div class="card" style="padding:6px 14px">
         ${categoryRows}
       </div>
 
-      <h2>Findings principais <span class="accent">(PcState)</span></h2>
+      <h2>${text("Observações principais", "Main findings")} <span class="accent">(PcState)</span></h2>
       <div class="card" style="padding:6px 14px">
         ${findingsBlock}
       </div>
     </div>
   </div>
 
-  <h2>Ameaças detetadas</h2>
+  <h2>${text("Ameaças detetadas", "Threats detected")}</h2>
   ${stats.totalThreats > 0 ? `
   <table class="section-break">
-    <thead><tr><th>Data/Hora</th><th>Severidade</th><th>Tipo</th><th>Fonte</th><th>Resumo</th></tr></thead>
+    <thead><tr><th>${text("Data/hora", "Date and time")}</th><th>${text("Gravidade", "Severity")}</th><th>${text("Tipo", "Type")}</th><th>${text("Fonte", "Source")}</th><th>${text("Resumo", "Summary")}</th></tr></thead>
     <tbody>${rows}</tbody>
-  </table>` : `<div class="nothreat">Nenhuma ameaça registada no período analisado. ${health.canClaimProtected ? "Proteção ativa nos componentes reportados." : "Isto não indica que o sistema esteja saudável — consulte o estado de proteção acima."}</div>`}
+  </table>` : `<div class="nothreat">${text("Nenhuma ameaça registada no período analisado.", "No threats recorded in the selected period.")} ${health.canClaimProtected ? text("Proteção ativa nos componentes reportados.", "Protection active in the reported components.") : text("Isto não indica que o sistema esteja saudável — consulte o estado de proteção acima.", "See the protection status above to assess system health.")}</div>`}
 
   <div class="footer">
-    <p>Este relatório resume o estado observado pelo CyberSafe e não constitui auditoria formal.</p>
-    <p>Ausência de ameaças detetadas não significa garantia absoluta de segurança.</p>
-    <p>Documento gerado pela aplicação CyberSafe Assistant em ${now.toLocaleString("pt-PT")}.</p>
+    <p>${text("Este relatório resume o estado observado pelo CyberSafe e não constitui auditoria formal.", "This report summarises the status observed by CyberSafe. It is not a formal audit.")}</p>
+    <p>${text("Ausência de ameaças detetadas não significa garantia absoluta de segurança.", "A scan without detections does not guarantee security.")}</p>
+    <p>${text("Documento gerado pela aplicação CyberSafe Assistant em", "Document generated by CyberSafe Assistant on")} ${now.toLocaleString(language)}.</p>
   </div>
 </body>
 </html>`;
@@ -515,7 +531,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
   };
 
   return (
-    <div className="p-8 h-full flex flex-col space-y-6 animate-in fade-in duration-500">
+    <div lang={language} className="p-8 h-full flex flex-col space-y-6 animate-in fade-in duration-500">
       <div className="flex items-center justify-between shrink-0">
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
@@ -584,7 +600,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
                 : "bg-secondary/50 text-muted-foreground border-border hover:bg-secondary/50"
             )}
           >
-            {severityLabel[f as SeverityFilter] ?? f.toUpperCase()}
+            {severityLabel(f)}
           </button>
         ))}
         <span className="text-xs text-muted-foreground font-mono ml-auto">
@@ -616,11 +632,11 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
                 >
                   <div className="col-span-2 text-xs font-mono text-muted-foreground flex items-center gap-2">
                     <Calendar className="w-3 h-3" />
-                    {new Date(threat.createdAt).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" })}
+                    {new Date(threat.createdAt).toLocaleString(language, { dateStyle: "short", timeStyle: "short" })}
                   </div>
                   <div className="col-span-2">
                     <span className={cn("text-[10px] font-mono uppercase px-2 py-1 rounded border", severityColor(threat.severity))}>
-                      {severityLabel[threat.severity] ?? threat.severity}
+                      {severityLabel(threat.severity)}
                     </span>
                   </div>
                   <div className="col-span-3 text-xs font-mono text-foreground truncate">{threat.domain || threat.source}</div>
