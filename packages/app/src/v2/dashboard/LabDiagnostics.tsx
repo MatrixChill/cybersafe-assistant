@@ -70,9 +70,9 @@ export function LabDiagnostics(p: DashboardProps) {
     score !== null && p.dashboard.engineHealth
       ? explainProtectionScore(score, p.dashboard.engineHealth)
       : null;
-  const cpu = cpuUsageDisplay(p.hardware?.cpu),
-    ram = ramUsageDisplay(p.hardware?.ram),
-    net = networkReadingDisplay(p.hardware?.network);
+  const cpu = cpuUsageDisplay(p.hardware?.cpu, language),
+    ram = ramUsageDisplay(p.hardware?.ram, language),
+    net = networkReadingDisplay(p.hardware?.network, language);
   const disk = p.hardware?.disk,
     volumes = disk?.volumes.filter((v) => v.kind === "working") ?? [];
   const volume =
@@ -178,7 +178,7 @@ export function LabDiagnostics(p: DashboardProps) {
       </section>
       <section>
         <h3>{text("Disco", "Disk")}</h3>
-        {disk && <p>{diskReadLabel(disk)}</p>}
+        {disk && <p>{diskReadLabel(disk, language)}</p>}
         {volumes.length > 1 && (
           <label>
             {text("Volume de trabalho", "Working volume")}

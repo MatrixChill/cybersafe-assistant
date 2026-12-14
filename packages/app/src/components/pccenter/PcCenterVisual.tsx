@@ -132,7 +132,7 @@ export default function PcCenterVisual({ hardware, dataOrigin, modo = "simples",
   const gpu = leituras.gpu;
   const presence = gpu?.presence ?? "pending";
   const usoGpu = estadoUsoGpu(hardware?.gpu ?? null, presence);
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const gpuPendente = text(GPU_PENDING_LABEL, "No GPU reading");
   const gpuAusente = text(GPU_ABSENT_LABEL, "Not detected");
 
@@ -163,7 +163,7 @@ export default function PcCenterVisual({ hardware, dataOrigin, modo = "simples",
   const ramPercent = val(ram.state === "available" ? ram.value : ram.state === "stale" ? ram.cachedValue : null);
   const discoValor = val(hardware?.disk?.usagePercent ?? null);
 
-  const ramDisp = ramUsageDisplay(hardware?.ram ?? null);
+  const ramDisp = ramUsageDisplay(hardware?.ram ?? null, language);
   const ramDetalhe = `${ramEstado === "stale" ? text("última leitura", "last reading") : ramEstado === "available" ? text("atual", "current") : text("sem leitura", "no reading")} · ${semLeitura ? "—" : ramDisp.usedText}${text(" de ", " of ")}${ramDisp.totalText}`;
   const instante = hardware?.timestamp ?? null;
   const origemTexto = origem === "LIVE" ? text("leitura atual", "current reading") : origem === "CACHED" ? `${text("última leitura guardada", "last saved reading")} · ${instante ?? text("instante não publicado", "time not published")}` : text("sem leitura nesta captura", "no reading in this capture");

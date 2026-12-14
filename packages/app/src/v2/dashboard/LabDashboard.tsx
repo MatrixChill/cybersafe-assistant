@@ -89,9 +89,9 @@ export default function LabDashboard(
   const engines = engineCards(p.dashboard.engineHealth, p.serviceConnected, language);
   const verdict = dashboardVerdict(p.dashboard, p.realtime, p.serviceConnected, language);
   const cpu = cpuUsageDisplay(
-      p.serviceConnected === true ? p.hardware?.cpu : null,
+      p.serviceConnected === true ? p.hardware?.cpu : null, language
     ),
-    ram = ramUsageDisplay(p.serviceConnected === true ? p.hardware?.ram : null);
+    ram = ramUsageDisplay(p.serviceConnected === true ? p.hardware?.ram : null, language);
   const samples = useTelemetryHistory("cpu", 2000);
   // GPU has the same measured-percentage/status contract; reuse the canonical
   // formatter without introducing another availability or percentage policy.
@@ -102,7 +102,7 @@ export default function LabDashboard(
           usageStatus: p.hardware.gpu.usageStatus,
           usageUpdatedAt: p.hardware.gpu.usageUpdatedAt,
         }
-      : null,
+      : null, language
   );
   const presence = gpuPresence(p.serviceConnected === true ? p.hardware?.gpu : null);
   const gpuText = presence === "absent"

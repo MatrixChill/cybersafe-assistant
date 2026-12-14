@@ -43,7 +43,8 @@ function measuredUsage(cpu: CpuUsageInput): number | null {
   return Math.round(usage);
 }
 
-export function cpuUsageDisplay(cpu: CpuUsageInput): CpuUsageDisplay {
+export function cpuUsageDisplay(cpu: CpuUsageInput, language: "pt-PT" | "en" = "pt-PT"): CpuUsageDisplay {
+  const L = (pt: string, en: string): string => (language === "en" ? en : pt);
   const value = measuredUsage(cpu);
   const status: TemperatureStatus | undefined = cpu?.usageStatus;
   const updatedAt = cpu?.usageUpdatedAt ?? null;
@@ -52,8 +53,8 @@ export function cpuUsageDisplay(cpu: CpuUsageInput): CpuUsageDisplay {
     return {
       state: "unavailable",
       value: null,
-      text: "Sem leitura",
-      hint: "A utilização de CPU não foi medida nesta leitura.",
+      text: L("Sem leitura", "No reading"),
+      hint: L("A utilização de CPU não foi medida nesta leitura.", "CPU usage was not measured in this reading."),
       updatedAt,
     };
   }
@@ -62,10 +63,10 @@ export function cpuUsageDisplay(cpu: CpuUsageInput): CpuUsageDisplay {
     return {
       state: "unavailable",
       value: null,
-      text: "Sem leitura",
+      text: L("Sem leitura", "No reading"),
       hint: updatedAt
-        ? "A leitura de utilização de CPU expirou; o último valor medido já não é atual."
-        : "Ainda sem leitura de utilização de CPU.",
+        ? L("A leitura de utilização de CPU expirou; o último valor medido já não é atual.", "The CPU usage reading expired; the last measured value is no longer current.")
+        : L("Ainda sem leitura de utilização de CPU.", "No CPU usage reading yet."),
       updatedAt,
     };
   }
@@ -74,8 +75,8 @@ export function cpuUsageDisplay(cpu: CpuUsageInput): CpuUsageDisplay {
     return {
       state: "stale",
       value,
-      text: `${value}% (última leitura)`,
-      hint: "A medição mais recente falhou; este é o último valor válido.",
+      text: `${value}% (${L("última leitura", "last reading")})`,
+      hint: L("A medição mais recente falhou; este é o último valor válido.", "The latest measurement failed; this is the last valid value."),
       updatedAt,
     };
   }

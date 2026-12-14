@@ -230,10 +230,10 @@ export default function OtimizarPage({
   onOptimizationChange?: (settings: OptimizationPreferences) => void;
   processes?: ProcessSnapshot[];
 }) {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const [cartoes, setCartoes] = useState<OptimizeCartao[]>(() => cartoesIniciais());
-  const cpuUsage = cpuUsageDisplay(hardware?.cpu);
-  const ramUsage = ramUsageDisplay(hardware?.ram);
+  const cpuUsage = cpuUsageDisplay(hardware?.cpu, language);
+  const ramUsage = ramUsageDisplay(hardware?.ram, language);
   const [aExecutar, setAExecutar] = useState<string | null>(null);
   /** Confirmação humana antes de operações longas ou caras. */
   const [aConfirmar, setAConfirmar] = useState<string | null>(null);

@@ -73,7 +73,8 @@ function decimals(v: number): string {
   return v.toFixed(1).replace(".", ",");
 }
 
-export function ramUsageDisplay(ram: RamInput): RamUsageDisplay {
+export function ramUsageDisplay(ram: RamInput, language: "pt-PT" | "en" = "pt-PT"): RamUsageDisplay {
+  const L = (pt: string, en: string): string => (language === "en" ? en : pt);
   const status: TemperatureStatus | undefined = ram?.usageStatus;
   const current = percent(ram?.usagePercent);
   const lastGood = percent(ram?.usageLastGoodPercent);
@@ -82,7 +83,7 @@ export function ramUsageDisplay(ram: RamInput): RamUsageDisplay {
   const updatedAt = ram?.usageUpdatedAt ?? null;
 
   // A capacidade é da máquina, não da leitura: sobrevive a uma leitura falhada.
-  const totalText = totalGb === null ? "total desconhecido" : `${decimals(totalGb)} GB`;
+  const totalText = totalGb === null ? L("total desconhecido", "unknown total") : `${decimals(totalGb)} GB`;
 
   if (status === "available") {
     const freeText =
@@ -93,12 +94,12 @@ export function ramUsageDisplay(ram: RamInput): RamUsageDisplay {
       state: "available",
       value: current,
       cachedValue: lastGood,
-      text: current === null ? "Sem leitura" : `${current}%`,
-      hint: current === null ? "Sem leitura de RAM" : null,
+      text: current === null ? L("Sem leitura", "No reading") : `${current}%`,
+      hint: current === null ? L("Sem leitura de RAM", "No RAM reading") : null,
       updatedAt,
       usedGb: rawUsedGb,
       totalGb,
-      usedText: rawUsedGb === null ? "usados desconhecidos" : `${decimals(rawUsedGb)} GB em uso`,
+      usedText: rawUsedGb === null ? L("usados desconhecidos", "used unknown") : `${decimals(rawUsedGb)} GB ${L("em uso", "in use")}`,
       totalText,
       freeText,
     };
@@ -109,12 +110,12 @@ export function ramUsageDisplay(ram: RamInput): RamUsageDisplay {
       state: "stale",
       value: null,
       cachedValue: lastGood,
-      text: lastGood === null ? "Sem leitura" : `${lastGood}% (última leitura)`,
-      hint: "Última leitura conhecida; a leitura mais recente falhou",
+      text: lastGood === null ? L("Sem leitura", "No reading") : `${lastGood}% (${L("última leitura", "last reading")})`,
+      hint: L("Última leitura conhecida; a leitura mais recente falhou", "Last known reading; the latest reading failed"),
       updatedAt,
       usedGb: null,
       totalGb,
-      usedText: "usados desconhecidos",
+      usedText: L("usados desconhecidos", "used unknown"),
       totalText,
       freeText: "—",
     };
@@ -125,12 +126,12 @@ export function ramUsageDisplay(ram: RamInput): RamUsageDisplay {
       state: "unavailable",
       value: null,
       cachedValue: lastGood,
-      text: "Sem leitura",
-      hint: "Sem leitura de RAM",
+      text: L("Sem leitura", "No reading"),
+      hint: L("Sem leitura de RAM", "No RAM reading"),
       updatedAt,
       usedGb: null,
       totalGb,
-      usedText: "usados desconhecidos",
+      usedText: L("usados desconhecidos", "used unknown"),
       totalText,
       freeText: "—",
     };
@@ -142,12 +143,12 @@ export function ramUsageDisplay(ram: RamInput): RamUsageDisplay {
     state: "unconfirmed",
     value: null,
     cachedValue: lastGood,
-    text: "Não confirmado",
-    hint: "Snapshot sem estado de leitura confirmado",
+    text: L("Não confirmado", "Not confirmed"),
+    hint: L("Snapshot sem estado de leitura confirmado", "Snapshot without a confirmed reading state"),
     updatedAt,
     usedGb: null,
     totalGb,
-    usedText: "usados desconhecidos",
+    usedText: L("usados desconhecidos", "used unknown"),
     totalText,
     freeText: "—",
   };

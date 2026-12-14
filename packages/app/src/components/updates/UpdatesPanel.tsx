@@ -143,7 +143,7 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
         >
           <p className="text-sm font-mono text-destructive">{readErrorMessage}</p>
           {readError.message.length > 0 && readError.message !== readErrorMessage && (
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{readError.message}</p>
+            <p lang="pt-PT" className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{readError.message}</p>
           )}
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
             {text("Não foi iniciada nenhuma verificação, transferência nem instalação. ", "No update check, download or installation was started. ")}
@@ -174,7 +174,7 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3" role="alert" data-testid="app-update-error">
               <p className="text-sm font-mono text-destructive">{mappedError}</p>
               {errorToShow.message.length > 0 && errorToShow.message !== mappedError && (
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{errorToShow.message}</p>
+                <p lang="pt-PT" className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{errorToShow.message}</p>
               )}
             </div>
           )}

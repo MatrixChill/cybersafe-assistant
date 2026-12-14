@@ -203,7 +203,7 @@ export function StorageCard({
   platform?: string | null;
   onAnalisarVolume?: (mount: string) => void;
 }) {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const primary = disk.primary;
   const rows = diskVolumeRows(disk);
   // As ações são a MESMA lista de volumes na MESMA ordem: ambas vêm de
@@ -279,7 +279,7 @@ export function StorageCard({
           <div className="mt-4 pt-3 border-t border-border space-y-1.5">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
-                {text("Unidades ", "Drives ")}{disk.readStatus === "ok" ? text("medidas agora", "measured now") : diskReadLabel(disk)}
+                {text("Unidades ", "Drives ")}{disk.readStatus === "ok" ? text("medidas agora", "measured now") : diskReadLabel(disk, language)}
               </span>
               <span className="text-[11px] font-mono text-muted-foreground">{text("Livre", "Free")}</span>
             </div>
@@ -495,10 +495,10 @@ function LoadingSkeleton() {
 
 
 function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSnapshot; pcState?: PcState | null; batteryOrigin: BatteryOrigin }) {
-  const { text } = useAppLanguage();
-  const cpuUsage = cpuUsageDisplay(hardware.cpu);
-  const ramUsage = ramUsageDisplay(hardware.ram);
-  const netReading = networkReadingDisplay(hardware.network);
+  const { language, text } = useAppLanguage();
+  const cpuUsage = cpuUsageDisplay(hardware.cpu, language);
+  const ramUsage = ramUsageDisplay(hardware.ram, language);
+  const netReading = networkReadingDisplay(hardware.network, language);
   const battery = batteryDisplay(hardware.battery, batteryOrigin);
   const nowMs = useNow();
   const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
@@ -679,7 +679,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
           <span className="text-xs text-muted-foreground">
             {hardware.disk.primary
               ? `Capacidade usada em ${hardware.disk.primary.mount}`
-              : diskReadLabel(hardware.disk)}
+              : diskReadLabel(hardware.disk, language)}
           </span>
         </div>
 
@@ -761,7 +761,7 @@ export function AdvancedView({
   onAnalisarVolume?: (mount: string) => void;
 }) {
   const { language, text } = useAppLanguage();
-  const ramUsage = ramUsageDisplay(hardware.ram);
+  const ramUsage = ramUsageDisplay(hardware.ram, language);
   const nowMs = useNow();
   const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
   const ramCardText = ramAgeText ? `${ramUsage.text} · ${ramAgeText}` : ramUsage.text;
@@ -769,8 +769,8 @@ export function AdvancedView({
   // "indisponível" da CPU não é reiniciado pelo da GPU (e vice-versa).
   const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu" });
   const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu" });
-  const cpuUsage = cpuUsageDisplay(hardware?.cpu);
-  const netReading = networkReadingDisplay(hardware?.network);
+  const cpuUsage = cpuUsageDisplay(hardware?.cpu, language);
+  const netReading = networkReadingDisplay(hardware?.network, language);
   // Bateria: decide pelo status (C2). Sem status, só o legado hasBattery.
   const batteryDisp = batteryDisplay(hardware?.battery, batteryOrigin);
   const temperatureHint = temperatureUnavailableHint(hardware?.system?.platform, TEMPERATURE_UNAVAILABLE_HINT);
