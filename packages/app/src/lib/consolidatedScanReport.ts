@@ -20,6 +20,8 @@ export interface ConsolidatedReportFilter {
   status?: ScanHistoryStatus | "all";
   type?: ScanType | "all";
   hidePersonalData?: boolean;
+  /** Idioma do texto do relatório; PT-PT por omissão. Não altera os números. */
+  language?: "pt-PT" | "en";
 }
 
 export interface ConsolidatedScanStats {
@@ -77,22 +79,24 @@ const sumKnown = (a: number | null, b: number | null) => a === null || b === nul
 /** Sanitiza uma entrada individual do histórico respeitando a política de privacidade */
 export function sanitizeHistoryEntry(
   entry: ScanHistoryEntry,
-  hidePersonalData = false
+  hidePersonalData = false,
+  language: "pt-PT" | "en" = "pt-PT",
 ): SanitizedHistoryEntry {
-  const outcome = describeScanHistoryOutcome(entry.status, entry.filesInconclusive);
+  const en = language === "en";
+  const outcome = describeScanHistoryOutcome(entry.status, entry.filesInconclusive, language);
   const inconclusive = typeof entry.filesInconclusive === "number" && Number.isFinite(entry.filesInconclusive)
     ? entry.filesInconclusive
     : null;
 
   return {
-    id: hidePersonalData ? "análise anonimizada" : entry.id,
+    id: hidePersonalData ? (en ? "anonymised scan" : "análise anonimizada") : entry.id,
     type: entry.type,
     target: entry.target,
     status: entry.status,
     startedAt: entry.startedAt,
     endedAt: entry.endedAt,
     durationMs: entry.durationMs,
-    durationFormatted: formatDuration(entry.durationMs),
+    durationFormatted: formatDuration(entry.durationMs, language),
     filesConsidered: counter(entry.filesConsidered),
     filesAnalyzed: counter(entry.filesAnalyzed),
     filesExcluded: counter(entry.filesExcluded),
@@ -101,9 +105,9 @@ export function sanitizeHistoryEntry(
     threatsFound: counter(entry.threatsFound),
     isPartial: outcome.partial || (entry.status === "completed" && (inconclusive === null || (counter(entry.filesFailed) ?? 0) > 0 || (entry.engineLimitations?.length ?? 0) > 0)),
     outcomeLabel: outcome.label,
-    inconclusiveReasons: inconclusiveReasonsLabel(asInconclusiveByReason(entry.inconclusiveByReason)),
-    inconclusiveEngines: inconclusiveEnginesLabel(asInconclusiveByEngine(entry.inconclusiveByEngine)),
-    engineLimitations: entry.engineLimitations ? entry.engineLimitations.map(lim => hidePersonalData ? "Limitação de motor reportada (detalhe ocultado por privacidade)." : lim) : [],
+    inconclusiveReasons: inconclusiveReasonsLabel(asInconclusiveByReason(entry.inconclusiveByReason), language),
+    inconclusiveEngines: inconclusiveEnginesLabel(asInconclusiveByEngine(entry.inconclusiveByEngine), language),
+    engineLimitations: entry.engineLimitations ? entry.engineLimitations.map(lim => hidePersonalData ? (en ? "Engine limitation reported (detail hidden for privacy)." : "Limitação de motor reportada (detalhe ocultado por privacidade).") : lim) : [],
   };
 }
 
@@ -146,7 +150,8 @@ export function buildConsolidatedScanReport(
 ): ConsolidatedScanReport {
   const filtered = filterHistoryEntries([...new Map(entries.map(entry => [entry.id, entry])).values()], filter);
   const hidePersonal = filter.hidePersonalData ?? false;
-  const sanitizedEntries = filtered.map((e) => sanitizeHistoryEntry(e, hidePersonal));
+  const language = filter.language ?? "pt-PT";
+  const sanitizedEntries = filtered.map((e) => sanitizeHistoryEntry(e, hidePersonal, language));
 
   const stats: ConsolidatedScanStats = {
     totalScans: sanitizedEntries.length,
@@ -200,7 +205,15 @@ export function buildConsolidatedScanReport(
 
   // Gera o resumo factual em português
   let summaryText = "";
-  if (stats.totalScans === 0) {
+  if (language === "en") {
+    if (stats.totalScans === 0) {
+      summaryText = "No past scan selected or matching the chosen filters.";
+    } else {
+      const scanWord = stats.totalScans === 1 ? "scan" : "scans";
+      const threatWord = stats.totalThreatsFound === 1 ? "detection occurrence" : "detection occurrences (not unique threats)";
+      summaryText = `Consolidated report of ${stats.totalScans} ${scanWord} (${stats.completedScans} completed, ${stats.partialScans} partial, ${stats.cancelledScans} cancelled, ${stats.failedScans} failed). ${stats.totalFilesAnalyzed ?? "Unknown"} of ${stats.totalFilesConsidered ?? "unknown"} files scanned by the engines in total, with ${stats.totalThreatsFound ?? "an unknown total of"} ${threatWord}.`;
+    }
+  } else if (stats.totalScans === 0) {
     summaryText = "Nenhuma análise histórica selecionada ou correspondente aos filtros definidos.";
   } else {
     const scanWord = stats.totalScans === 1 ? "análise" : "análises";

@@ -21,7 +21,7 @@ export function ConsolidatedReportModal({
   isOpen,
   onClose,
 }: ConsolidatedReportModalProps) {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isOpen) return;
@@ -94,8 +94,9 @@ export function ConsolidatedReportModal({
     if (selectedEntries.length === 0) return null;
     return buildConsolidatedScanReport(selectedEntries, {
       hidePersonalData: hidePersonal,
+      language,
     });
-  }, [selectedEntries, hidePersonal]);
+  }, [selectedEntries, hidePersonal, language]);
 
   if (!isOpen) return null;
 
@@ -346,7 +347,7 @@ export function ConsolidatedReportModal({
                 setIsExporting(true);
                 setExportFeedback(null);
                 try {
-                  const html = generateConsolidatedPdfHtml(report);
+                  const html = generateConsolidatedPdfHtml(report, language);
                   const suggested = `cybersafe-relatorio-consolidado-${new Date().toISOString().slice(0, 10)}.pdf`;
                   const api = window.electronAPI;
                   if (api?.exportReportPdf) {

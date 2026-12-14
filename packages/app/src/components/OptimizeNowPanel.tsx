@@ -3,6 +3,7 @@ import type { OptimizationRunReport, OptimizationRunStep } from "@cybersafe/shar
 import type { OptimizationPolicyState } from "@/electron";
 import { formatBytes } from "@/lib/tempCleanup";
 import { useAppLanguage } from "@/contexts/AppLanguageContext";
+import { optimizeDetailText } from "@/lib/optimizeDetailEn";
 import type { AppLanguage } from "@cybersafe/shared-types";
 
 const ACTION_LABEL: Record<OptimizationRunStep["action"], string> = {
@@ -116,7 +117,7 @@ export default function OptimizeNowPanel() {
           <ul className="space-y-1">
             {last.steps.map((s, i) => (
               <li key={i} className="text-sm text-foreground">
-                <strong>{actionLabel[s.action]}: {statusLabel[s.status]}.</strong> {s.detail}
+                <strong>{actionLabel[s.action]}: {statusLabel[s.status]}.</strong> {optimizeDetailText(s.detail, language)}
                 {describeMeasured(s, language) && <span className="row-meta block">{describeMeasured(s, language)}</span>}
               </li>
             ))}

@@ -162,6 +162,11 @@ const DEBOUNCE_TIME = 15000; // 15 segundos de silêncio para o mesmo arquivo
 // fundo sólido de sempre. Só um pedido explícito (ex.: um toggle futuro nas
 // Definições) liga o backdrop nativo — e mesmo assim apenas quando o
 // `window-material` confirmar que o sistema o suporta.
+/** Texto de interface do processo principal no idioma guardado; PT-PT por omissão. */
+function uiText(pt: string, en: string): string {
+  return languageText(preferences.language ?? DEFAULT_APP_LANGUAGE, pt, en);
+}
+
 let preferences: { notificationsEnabled: boolean; language?: AppLanguage; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences } = {
   notificationsEnabled: true,
   automaticUpdateCheckEnabled: false,
@@ -706,8 +711,11 @@ async function reconcilePendingInstalledUpdate(runtime: ApiRuntime): Promise<voi
         ? operation.installerExit : null;
       logStartup("update-startup", { status: operation.stage, reasonCode, installerExit });
       if (operation.stage === "recovery-required") dialog.showErrorBox(
-        "CyberSafe — Recuperação da atualização",
-        "Não foi possível confirmar a versão e os dados após a atualização. Não será iniciada outra instalação automaticamente. Preserve os dados e utilize o procedimento de recuperação com um instalador verificado."
+        uiText("CyberSafe — Recuperação da atualização", "CyberSafe — Update recovery"),
+        uiText(
+          "Não foi possível confirmar a versão e os dados após a atualização. Não será iniciada outra instalação automaticamente. Preserve os dados e utilize o procedimento de recuperação com um instalador verificado.",
+          "The version and data could not be confirmed after the update. No other installation will start automatically. Keep your data and use the recovery procedure with a verified installer.",
+        )
       );
     }
   } catch {
@@ -1090,7 +1098,11 @@ function updateTrayMenu() {
 const runTrayQuickScan = createTrayQuickScan(
   (topic, payload) => client.request(topic, payload),
   (state) => sendToRenderer("scanner", { state }),
-  (error) => sendToRenderer("scanner", { error }),
+  (error) => sendToRenderer("scanner", {
+    error: error === "Não foi possível comunicar com o serviço de análise. Tente novamente."
+      ? uiText(error, "Could not reach the scan service. Please try again.")
+      : error,
+  }),
 );
 
 function trayActionHandlers(): Pick<
@@ -1398,12 +1410,12 @@ async function askExitConfirmation(): Promise<boolean> {
 async function nativeExitFallback(): Promise<boolean> {
   const { response } = await dialog.showMessageBox({
     type: "warning",
-    buttons: ["Cancelar", "Sair"],
+    buttons: [uiText("Cancelar", "Cancel"), uiText("Sair", "Quit")],
     defaultId: 0,
     cancelId: 0,
-    title: "Sair do CyberSafe",
-    message: "Sair do CyberSafe?",
-    detail: "A proteção em tempo real será encerrada neste computador.",
+    title: uiText("Sair do CyberSafe", "Quit CyberSafe"),
+    message: uiText("Sair do CyberSafe?", "Quit CyberSafe?"),
+    detail: uiText("A proteção em tempo real será encerrada neste computador.", "Real-time protection will stop on this computer."),
   });
   return response === 1;
 }
@@ -2225,7 +2237,7 @@ function registerIpc(
     const reportWin = new BrowserWindow({
       width: 860,
       height: 640,
-      title: "CyberSafe — Relatório de Segurança",
+      title: uiText("CyberSafe — Relatório de Segurança", "CyberSafe — Security Report"),
       icon: resolveWindowIconPath(),
       webPreferences: reportWindowPreferences(),
       show: false,
@@ -2242,11 +2254,11 @@ function registerIpc(
   // no ficheiro. A janela de impressão manual (acima) não se altera.
   handle("app:export-pdf", async (_event, html: string, suggestedName: string) => {
     if (typeof html !== "string" || html.trim() === "") {
-      return { success: false, error: "Relatório vazio." };
+      return { success: false, error: uiText("Relatório vazio.", "Empty report.") };
     }
     const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
     const dialogOptions = {
-      title: "Guardar relatório como PDF",
+      title: uiText("Guardar relatório como PDF", "Save report as PDF"),
       defaultPath: ensurePdfExtension(
         typeof suggestedName === "string" && suggestedName.trim() !== ""
           ? suggestedName
@@ -2271,7 +2283,7 @@ function registerIpc(
       reportWin = new BrowserWindow({
         width: 860,
         height: 640,
-        title: "CyberSafe — Relatório de Segurança",
+        title: uiText("CyberSafe — Relatório de Segurança", "CyberSafe — Security Report"),
         icon: resolveWindowIconPath(),
         webPreferences: reportWindowPreferences(),
         show: false,
@@ -2290,7 +2302,7 @@ function registerIpc(
       // Segurança: mensagens de erro do fs podem conter o caminho
       // escolhido — não vão para o log nem para o renderer.
       console.error("[CyberSafe] Falha ao exportar o relatório PDF.");
-      return { success: false, error: "Não foi possível guardar o PDF." };
+      return { success: false, error: uiText("Não foi possível guardar o PDF.", "Could not save the PDF.") };
     }
   });
 }
@@ -2480,10 +2492,10 @@ if (!gotTheLock) {
       logStartup("api-unavailable", { status: "unavailable", port: DEFAULT_API_PORT });
       console.error(`Failed to start/reuse the background service: ${serviceStart.reason}`);
       dialog.showErrorBox(
-        "CyberSafe — Serviço indisponível",
-        "O serviço de proteção em segundo plano não está utilizável.\n\n" +
-          `Motivo: ${serviceStart.reason}\n\n` +
-          "Verifique os logs em %USERPROFILE%\\.cybersafe-service\\error.log."
+        uiText("CyberSafe — Serviço indisponível", "CyberSafe — Service unavailable"),
+        uiText("O serviço de proteção em segundo plano não está utilizável.", "The background protection service cannot be used.") + "\n\n" +
+          `${uiText("Motivo", "Reason")}: ${serviceStart.reason}\n\n` +
+          uiText("Verifique os logs em ", "Check the logs in ") + "%USERPROFILE%\\.cybersafe-service\\error.log."
       );
       // Também é um shutdown: o renderer não pode continuar a pedir dados.
       isQuitting = true;
