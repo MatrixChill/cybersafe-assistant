@@ -143,7 +143,7 @@ export function ReputationSection() {
             <button type="submit" className={button} disabled={pending || !confirm || !status?.secureStorage}>{text("Guardar e ativar", "Save and enable")}</button>
             <button type="button" className={button} disabled={pending || !status?.configured || (!status.enabled && !confirm)}
               onClick={() => void perform(async () => await api.enable(!status?.enabled, confirm) ? text("Preferência atualizada.", "Preference updated.") : text("Não foi possível alterar a preferência.", "Could not update the preference."))}>
-              {status?.enabled ? "Desativar" : text("Ativar chave guardada", "Enable saved key")}
+              {status?.enabled ? text("Desativar", "Disable") : text("Ativar chave guardada", "Enable saved key")}
             </button>
             <button type="button" className={button} disabled={pending} onClick={() => void perform(async () => await api.clear() ? text("Chave removida.", "Key removed.") : text("Não foi possível remover a chave.", "Could not remove the key."))}>{text("Remover chave", "Remove key")}</button>
             <button type="button" className={button} disabled={pending || !status?.enabled} onClick={() => void perform(async () => {

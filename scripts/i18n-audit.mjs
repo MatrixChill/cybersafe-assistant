@@ -21,7 +21,7 @@ const displayText = value => /\p{L}/u.test(value.replace(/&[a-z]+;/giu, "")) && 
   && !/^(?:true|false|legacy|page|step|location|date|time|active|inactive|polite|assertive|off|on|dialog|[a-z])$/u.test(value.trim());
 // Product and module names stay the same in both languages (see
 // docs/i18n/GLOSSARY.md). Keep this list short and exact.
-const productNames = new Set(["CyberSafe", "CyberSafe Assistant", "CYBERSAFE ASSISTANT", "Business Security Center", "Business Center", "PC Center", "MATRIX", "Ultra Lite", "Network Shield", "Developer Shield", "Archive Inspector", "Script Analyzer", "Orbital", "VirusTotal", "ClamAV", "YARA", "Windows Defender", "Microsoft Defender"]);
+const productNames = new Set(["CyberSafe", "CyberSafe Assistant", "CYBERSAFE ASSISTANT", "Business Security Center", "Business Center", "Matrix", "Email", "Electron", "Free", "PC Center", "MATRIX", "Ultra Lite", "Network Shield", "Developer Shield", "Archive Inspector", "Script Analyzer", "Orbital", "VirusTotal", "ClamAV", "YARA", "Windows Defender", "Microsoft Defender"]);
 // Attributes whose values are never shown to the user.
 const nonVisibleAttribute = /^(?:role|className|class|key|id|htmlFor|type|name|value|tone|variant|status|state|kind|mode|size|href|src|target|rel|lang|dir|aria-(?:current|live|hidden|expanded|pressed|selected|checked|controls|describedby|labelledby|haspopup|invalid|busy|disabled|modal|orientation|sort)|data-[\w-]+)$/u;
 // Text already inside a branch chosen by the active language, such as

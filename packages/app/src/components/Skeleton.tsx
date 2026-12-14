@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 export function Skeleton({ className }: { className?: string }) {
   return (
@@ -11,8 +12,9 @@ export function Skeleton({ className }: { className?: string }) {
  * ecrã (role=status + aria-busy), as barras são decorativas e ficam aria-hidden.
  */
 function LoadingShell({ children, className }: { children: React.ReactNode; className?: string }) {
+  const { text } = useAppLanguage();
   return (
-    <div role="status" aria-busy="true" aria-label="A carregar" className={className}>
+    <div role="status" aria-busy="true" aria-label={text("A carregar", "Loading")} className={className}>
       {children}
     </div>
   );

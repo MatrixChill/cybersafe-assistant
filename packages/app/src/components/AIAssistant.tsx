@@ -2453,9 +2453,10 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         </p>
       </div>
       <p className="text-[11px] leading-snug">
-        Envia só medições desta máquina ou deste processo: CPU %, RAM, nomes de
-        processos, Working Set e tendências. Nesta conversa, a autorização deste
-        alvo vale {Math.round(AMBITO_CONSENTIMENTO.duracaoMs / 60000)} minutos.
+        {translate(
+          `Envia só medições desta máquina ou deste processo: CPU %, RAM, nomes de processos, Working Set e tendências. Nesta conversa, a autorização deste alvo vale ${Math.round(AMBITO_CONSENTIMENTO.duracaoMs / 60000)} minutos.`,
+          `Sends only measurements from this machine or this process: CPU %, RAM, process names, Working Set and trends. In this conversation, authorisation for this target lasts ${Math.round(AMBITO_CONSENTIMENTO.duracaoMs / 60000)} minutes.`,
+        )}
       </p>
       <p data-matrix-consent-grant className="text-[10px] leading-snug text-muted-foreground">
         {autorizacaoUmaVez
@@ -2774,7 +2775,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             className="flex items-center gap-1 rounded-lg border border-border bg-card/90 px-2 py-1 text-[10px] font-mono text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
             <MoreHorizontal className="w-3.5 h-3.5" />
-            {launcherMode === "docked" ? "Fixada" : translate("Opções", "Options")}
+            {launcherMode === "docked" ? translate("Fixada", "Pinned") : translate("Opções", "Options")}
           </button>
           {menuOpen && (
             <div

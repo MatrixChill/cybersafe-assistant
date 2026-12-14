@@ -838,7 +838,7 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
           </fieldset>}
           {visualNotice && <p role="status" className="text-sm text-muted-foreground">{visualNotice==='webgl-unavailable'?text("O núcleo 3D não está disponível nesta sessão. Mantém-se a apresentação estática.", "The 3D core is unavailable in this session. The static view is still active."):text("Alguns efeitos foram reduzidos após instabilidade dos frames observada nesta sessão.", "Some effects were reduced after unstable frame timing in this session.")} <button type="button" onClick={dismissVisualNotice} className="underline">{text("Dispensar aviso", "Dismiss notice")}</button></p>}
           <p className="text-xs text-muted-foreground">{text("A disponibilidade é confirmada por cada cena. Sem WebGL, mantém-se a apresentação estática.", "Each scene checks availability. A static view remains available without WebGL.")}</p>
-          <p role="status" className="text-sm text-muted-foreground">{text("Movimento efetivo: ", "Effective motion: ")}{animate ? "ativo" : text("reduzido ou desligado", "reduced or off")}.{systemReduced ? " Movimento reduzido pedido pelo sistema." : lowPower ? " Perfil económico ativo." : ""}</p>
+          <p role="status" className="text-sm text-muted-foreground">{text("Movimento efetivo: ", "Effective motion: ")}{animate ? text("ativo", "on") : text("reduzido ou desligado", "reduced or off")}.{systemReduced ? text(" Movimento reduzido pedido pelo sistema.", " Reduced motion requested by the system.") : lowPower ? text(" Perfil económico ativo.", " Power-saving profile on.") : ""}</p>
           {storageError && <p role="alert" className="text-sm text-cyber-yellow">{text("A preferência foi aplicada nesta sessão, mas não foi possível guardá-la para o próximo arranque.", "The preference was applied for this session but could not be saved for next time.")}</p>}
         </section>
       </div>
@@ -949,7 +949,7 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
         )}
         {!retomaAviso && retomaOptin === "unknown" && retomaMotivo && retomaMotivo !== "documento_ausente" && (
           <p role="status" className="text-xs text-cyber-yellow mt-3 font-mono">
-            O registo de preferência não pôde ser lido ({retomaMotivo}). Nada foi assumido como ligado.
+            {text(`O registo de preferência não pôde ser lido (${retomaMotivo}). Nada foi assumido como ligado.`, `The preference record could not be read (${retomaMotivo}). Nothing was assumed to be on.`)}
           </p>
         )}
         <p className="text-xs text-muted-foreground mt-4 font-mono">
@@ -1061,7 +1061,7 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
         </dl>
         <div className="flex items-center justify-between gap-4 mt-4">
           <p className="text-xs text-muted-foreground font-mono">
-            {formatBuildBadge(resolveIdentity())} - estado de proteção e motores é mostrado em tempo real na barra lateral.
+            {formatBuildBadge(resolveIdentity())} - {text("estado de proteção e motores é mostrado em tempo real na barra lateral.", "protection and engine status is shown live in the sidebar.")}
           </p>
           <button
             onClick={() => {
