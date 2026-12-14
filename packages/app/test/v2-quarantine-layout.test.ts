@@ -163,7 +163,7 @@ describe("Q2 — o que a reestruturação não tinha direito de tocar", () => {
       assert.ok(pagina.includes(tipo), `faltou o desfecho ${tipo}`);
     }
     assert.match(pagina, /export const QUARENTENA_ATUALIZAR = "Atualizar"/);
-    assert.match(pagina, /aria-label=\{QUARENTENA_ATUALIZAR_ARIA\}/);
+    assert.match(pagina, /aria-label=\{text\(QUARENTENA_ATUALIZAR_ARIA, "Refresh quarantine from the service"\)\}/);
     assert.match(pagina, /aria-live=\{PAPEL_BANDEIRA\[bandeira\.tipo\] === "alert" \? "assertive" : "polite"\}/);
     assert.match(pagina, /await api\.restoreQuarantine\(entry\.id\)/);
     assert.match(pagina, /await api\.deleteQuarantine\(entry\.id\)/);

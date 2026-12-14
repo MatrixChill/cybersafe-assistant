@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { mapUpdaterSnapshot } from "../src/components/updates/updaterWindowModel";
+import { mapUpdaterSnapshot, updaterCopy, updaterCopyEn, type UpdaterPhase } from "../src/components/updates/updaterWindowModel";
 import { UpdaterWindow } from "../src/components/updates/UpdaterWindow";
+import { AppLanguageContext } from "../src/contexts/AppLanguageContext";
 import type { AppUpdateSnapshot } from "@cybersafe/shared-types";
 import {buildAmbitoAtualizacoes} from '../src/components/updates/updateScope';
 
@@ -15,6 +16,23 @@ test('assisted update never claims a Windows authenticated publisher',()=>{
   assert.doesNotMatch(mapUpdaterSnapshot(snapshot).detail ?? '', /Authenticode|assinado/i);
 });
 const base: AppUpdateSnapshot = { status: "unconfigured", channel: "stable", installed: { version: "0.2.0-rc.1" }, canInstall: false, automaticCheckEnabled: false };
+test("the Orbital update window renders status, security and accessible labels in both languages", () => {
+  for (const language of ["pt-PT", "en"] as const) {
+    const catalogue = language === "en" ? updaterCopyEn : updaterCopy;
+    for (const phase of Object.keys(catalogue) as UpdaterPhase[]) {
+      const html = renderToStaticMarkup(createElement(AppLanguageContext.Provider, {
+        value: { language, setLanguage: () => {} },
+      }, createElement(UpdaterWindow, {
+        view: { phase, currentVersion: "0.2.5", percent: null, cancelable: phase === "downloading" },
+      })));
+      assert.ok(html.includes(`lang="${language}"`), phase);
+      assert.ok(html.includes(catalogue[phase].title), phase);
+      assert.ok(html.includes(catalogue[phase].security), phase);
+      assert.ok(html.includes(language === "en" ? "Close update window" : "Fechar janela de atualização"), phase);
+      assert.doesNotMatch(html, /aria-valuenow=/);
+    }
+  }
+});
 test("unconfigured snapshot never offers downloading or installation", () => {
   const v = mapUpdaterSnapshot(base); assert.equal(v.phase, "unavailable"); assert.equal(v.primaryAction, undefined);
 });

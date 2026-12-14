@@ -144,7 +144,7 @@ describe("App — arranque sem atraso artificial e com o componente real", () =>
     // continuem a vir da POLÍTICA PURA — não que a lista esteja bit-a-bit igual.
     const politica = APP.match(/import \{([^}]*)\} from "\.\/lib\/bootReadiness"/);
     assert.ok(politica, "o App tem de importar a política de ./lib/bootReadiness");
-    for (const nome of ["deriveBootReadiness", "BOOT_COPY", "mostraAvisoDeModoLimitado"]) {
+    for (const nome of ["deriveBootReadiness", "bootCopy", "mostraAvisoDeModoLimitado"]) {
       assert.match(politica[1], new RegExp(`\\b${nome}\\b`), `${nome} tem de vir da política pura`);
     }
     assert.match(APP, /deriveBootReadiness\(\{/);
@@ -158,7 +158,7 @@ describe("App — arranque sem atraso artificial e com o componente real", () =>
 
   test("a copy do arranque vive numa só fonte (componente), não duplicada", () => {
     assert.match(COMPONENTE, /import \{ BOOT_BODY_COPY \} from "\.\.\/lib\/loadingStates"/);
-    assert.match(COMPONENTE, /\{BOOT_BODY_COPY\}/);
+    assert.match(COMPONENTE, /\{text\(BOOT_BODY_COPY, "Preparing your security centre…"\)\}/);
     assert.doesNotMatch(APP, /A preparar o seu centro de segurança\.\.\./, "a copy voltou a ser duplicada no App");
     assert.doesNotMatch(COMPONENTE, /A preparar o seu centro de segurança\.\.\./, "a copy voltou a ser duplicada no componente");
   });
@@ -168,8 +168,8 @@ describe("App — arranque sem atraso artificial e com o componente real", () =>
     // Local de chamada no App: o aviso é gateado pela política pura.
     assert.match(APP, /\{mostraAvisoDeModoLimitado\(bootPhase, bootReadiness\) && \(/,
       "o aviso do modo limitado tem de ser decidido pela política, no sítio certo");
-    assert.match(APP, /BOOT_COPY\.limitedBannerTitle/);
-    assert.match(APP, /bootReadiness\.limitation \?\? BOOT_COPY\.limitedBannerDetail/,
+    assert.match(APP, /bootMessages\.limitedBannerTitle/);
+    assert.match(APP, /bootReadiness\.limitation \?\? bootMessages\.limitedBannerDetail/,
       "o painel mostra a limitação REAL; a copy é só o texto de recurso");
     // A regra vive numa só fonte.
     assert.match(POLITICA, /bootPhase === "limited" && !readiness\.claimsReady/,

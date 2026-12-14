@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { getAuthToken } from "../lib/authSession";
 import { Shield, ExternalLink, CheckCircle2, XCircle, Trophy, RotateCcw, ArrowRight, Sparkles, Star, Target } from "lucide-react"
 import { useState, useEffect } from "react"
@@ -58,6 +59,7 @@ function authHeaders(): Record<string, string> {
 }
 
 export default function SimulatorPage() {
+  const { language, text } = useAppLanguage();
   const [gameState, setGameState] = useState<"menu" | "playing" | "result">("menu")
   const [currentIndex, setCurrentIndex] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<Answer>(null)
@@ -125,13 +127,13 @@ export default function SimulatorPage() {
   // ── MENU SCREEN ──
   if (gameState === "menu") {
     return (
-      <div className="p-8 space-y-8 animate-in fade-in duration-500">
+      <div className="p-8 space-y-8 animate-in fade-in duration-500" lang={language}>
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
-            Simulador de <span className="text-primary">Phishing</span>
+            {language === "en" ? <>Phishing <span className="text-primary">Simulator</span></> : <>Simulador de <span className="text-primary">Phishing</span></>}
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Treina a tua capacidade de identificar ligações perigosas
+            {text("Treina a tua capacidade de identificar ligações perigosas ", "Practise identifying dangerous links ")}
           </p>
         </div>
 
@@ -152,10 +154,10 @@ export default function SimulatorPage() {
           </div>
           
           <h2 className="text-xl font-bold font-mono text-foreground mb-3">
-            Desafio de Identificação de Phishing
+            {text("Desafio de Identificação de Phishing ", "Phishing identification challenge ")}
           </h2>
           <p className="text-sm text-muted-foreground max-w-lg mx-auto mb-8 leading-relaxed">
-            Vais receber 6 URLs reais para analisar. Em cada uma, decide se é
+            {text("Vais receber 6 URLs reais para analisar. Em cada uma, decide se é ", "Review six URLs. Decide whether each is ")}
             <span className="text-cyber-green font-semibold"> segura</span> ou 
             <span className="text-cyber-red font-semibold"> perigosa</span>. 
             Depois de cada resposta, recebes uma explicação detalhada.
@@ -166,17 +168,17 @@ export default function SimulatorPage() {
             className="px-8 py-3 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all cyber-glow inline-flex items-center gap-2"
           >
             <Sparkles className="w-4 h-4" />
-            Iniciar Desafio
+            {text("Iniciar Desafio ", "Start challenge ")}
           </button>
 
           <div className="grid grid-cols-3 gap-4 mt-8 max-w-sm mx-auto">
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-primary">6</div>
-              <div className="text-[10px] font-mono text-muted-foreground uppercase">Cenários</div>
+              <div className="text-[10px] font-mono text-muted-foreground uppercase">{text("Cenários", "Scenarios")}</div>
             </div>
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-cyber-yellow">~3min</div>
-              <div className="text-[10px] font-mono text-muted-foreground uppercase">Duração</div>
+              <div className="text-[10px] font-mono text-muted-foreground uppercase">{text("Duração", "Duration")}</div>
             </div>
             <div className="text-center">
               <div className="text-2xl font-bold font-mono text-cyber-green">Educativo</div>
@@ -190,7 +192,7 @@ export default function SimulatorPage() {
           <div className="cyber-border rounded-xl p-6">
             <h3 className="font-mono font-semibold text-foreground flex items-center gap-2 mb-4">
               <Trophy className="w-4 h-4 text-cyber-yellow" />
-              Os teus resultados anteriores
+              {text("Os teus resultados anteriores ", "Previous results ")}
             </h3>
             <div className="space-y-2">
               {pastScores.map((s, i) => (
@@ -226,12 +228,10 @@ export default function SimulatorPage() {
             </div>
             <div>
               <h4 className="font-mono font-semibold text-foreground mb-1">
-                Sobre o Simulador
+                {text("Sobre o Simulador ", "About the simulator ")}
               </h4>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Este simulador educativo utiliza cenários reais de phishing para ensinar a identificar 
-                URLs maliciosas. Aprende a reconhecer domínios lookalike, falta de HTTPS, 
-                engenharia social e outros padrões de ataque.
+                {text("Este simulador educativo utiliza cenários reais de phishing para ensinar a identificar URLs maliciosas. Aprende a reconhecer domínios lookalike, falta de HTTPS, engenharia social e outros padrões de ataque. ", "This simulator teaches you to identify malicious URLs using phishing scenarios. Learn to recognise lookalike domains, missing HTTPS, social engineering and other patterns. ")}
               </p>
             </div>
           </div>
@@ -253,10 +253,10 @@ export default function SimulatorPage() {
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold font-mono tracking-tight">
-              Cenário <span className="text-primary">{currentIndex + 1}/{scenarios.length}</span>
+              {text("Cenário ", "Scenario ")}<span className="text-primary">{currentIndex + 1}/{scenarios.length}</span>
             </h1>
             <p className="text-muted-foreground text-sm mt-1">
-              Analisa o URL e decide se é seguro ou perigoso
+              {text("Analisa o URL e decide se é seguro ou perigoso ", "Review the URL and decide whether it is safe or dangerous ")}
             </p>
           </div>
           
@@ -308,7 +308,7 @@ export default function SimulatorPage() {
               )} />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">URL para Analisar</div>
+              <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-2">{text("URL para Analisar", "URL to review")}</div>
               <div className="p-3 bg-black/30 rounded-lg border border-border/50 overflow-x-auto">
                 <code className="text-sm font-mono text-foreground break-all">{scenario.url}</code>
               </div>
@@ -363,7 +363,7 @@ export default function SimulatorPage() {
                   {isCorrect ? "Correto!" : "Incorreto!"}
                 </span>
                 <span className="text-xs font-mono text-muted-foreground ml-2">
-                  Este site é {scenario.isSafe ? "SEGURO" : "PERIGOSO"}
+                  {text("Este site é ", "This site is ")}{scenario.isSafe ? "SEGURO" : "PERIGOSO"}
                 </span>
               </div>
               
@@ -383,7 +383,7 @@ export default function SimulatorPage() {
               onClick={nextScenario}
               className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all cyber-glow"
             >
-              {currentIndex + 1 >= scenarios.length ? "Ver Resultado" : "Próximo Cenário"}
+              {currentIndex + 1 >= scenarios.length ? text("Ver Resultado", "View result") : text("Próximo Cenário", "Next scenario")}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -400,7 +400,7 @@ export default function SimulatorPage() {
           Resultado <span className="text-primary">Final</span>
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Vê como te saíste no desafio de phishing
+          {text("Vê como te saíste no desafio de phishing ", "Review your phishing challenge results ")}
         </p>
       </div>
 
@@ -423,10 +423,10 @@ export default function SimulatorPage() {
         </div>
         
         <h2 className="text-xl font-bold font-mono text-foreground mb-2">
-          {percentage >= 80 ? "Excelente! 🎉" : percentage >= 50 ? "Bom trabalho! 👍" : "Continua a praticar 💪"}
+          {percentage >= 80 ? "Excelente! 🎉" : percentage >= 50 ? text("Bom trabalho! 👍", "Well done! 👍") : text("Continua a praticar 💪", "Keep practising 💪")}
         </h2>
         <p className="text-sm text-muted-foreground mb-6">
-          Acertaste <span className="text-primary font-bold">{score}</span> de <span className="text-primary font-bold">{total}</span> cenários
+          Acertaste <span className="text-primary font-bold">{score}</span> de <span className="text-primary font-bold">{total}</span>{text(" cenários ", " scenarios ")}
         </p>
 
         {/* Score Bar */}
@@ -447,7 +447,7 @@ export default function SimulatorPage() {
       <div className="cyber-border rounded-xl p-6">
         <h3 className="font-mono font-semibold text-foreground mb-4 flex items-center gap-2">
           <Target className="w-4 h-4 text-primary" />
-          Detalhes por Cenário
+          {text("Detalhes por Cenário ", "Scenario details ")}
         </h3>
         <div className="space-y-3">
           {results.map((r, i) => (
@@ -471,7 +471,7 @@ export default function SimulatorPage() {
                   "text-[10px] font-mono uppercase px-2 py-1 rounded shrink-0",
                   r.scenario.isSafe ? "bg-cyber-green/10 text-cyber-green" : "bg-cyber-red/10 text-cyber-red"
                 )}>
-                  {r.scenario.isSafe ? "Seguro" : "Perigoso"}
+                  {r.scenario.isSafe ? text("Seguro", "Safe") : text("Perigoso", "Dangerous")}
                 </span>
               </div>
             </div>
@@ -486,14 +486,14 @@ export default function SimulatorPage() {
           className="flex items-center gap-2 px-6 py-3 bg-secondary text-foreground font-mono text-sm rounded-lg hover:bg-secondary/80 transition-all"
         >
           <RotateCcw className="w-4 h-4" />
-          Voltar ao Menu
+          {text("Voltar ao Menu ", "Back to menu ")}
         </button>
         <button
           onClick={startGame}
           className="flex items-center gap-2 px-6 py-3 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all cyber-glow"
         >
           <Sparkles className="w-4 h-4" />
-          Jogar Novamente
+          {text("Jogar Novamente ", "Play again ")}
         </button>
       </div>
     </div>

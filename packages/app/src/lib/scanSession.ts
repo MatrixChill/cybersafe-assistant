@@ -8,6 +8,7 @@ import type {
   ScanType,
   Severity,
 } from "@cybersafe/shared-types";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 
 /**
  * UI-facing scan status. It is a superset of the backend `ScanStatus`: the
@@ -83,7 +84,19 @@ const LINUX_SCAN_ACTION_CARDS = SCAN_ACTION_CARDS.map((card) =>
     : card
 );
 
-export function scanActionCards(linuxDesktop: boolean): readonly ScanActionCard[] {
+const scanCardsEn = [
+  { kind: "quick", title: "Quick computer scan", description: "Scan priority locations and areas at higher risk." },
+  { kind: "full", title: "Deep computer scan", description: "Scan your user folders and automatic startup locations. Windows and Program Files are excluded. This can take longer." },
+  { kind: "file", title: "Scan a file", description: "Choose a single file to inspect." },
+  { kind: "folder", title: "Scan a folder", description: "Inspect the files inside the selected folder." },
+] satisfies ScanActionCard[];
+
+const linuxScanCardsEn = scanCardsEn.map(card => card.kind === "full"
+  ? { ...card, description: "Scan your home folder thoroughly. This can take longer." }
+  : card);
+
+export function scanActionCards(linuxDesktop: boolean, language: AppLanguage = "pt-PT"): readonly ScanActionCard[] {
+  if (language === "en") return linuxDesktop ? linuxScanCardsEn : scanCardsEn;
   return linuxDesktop ? LINUX_SCAN_ACTION_CARDS : SCAN_ACTION_CARDS;
 }
 
@@ -862,7 +875,11 @@ export function scanScopeFor(
 }
 
 /** Nome completo da análise, como o utilizador a vê. */
-export function scopeTitle(scope: ScanScope, type: ScanType): string {
+export function scopeTitle(scope: ScanScope, type: ScanType, language: AppLanguage = "pt-PT"): string {
+  if (language === "en") {
+    const kind = scope === "computer" ? (type === "full" ? "full" : "quick") : scope;
+    return scanCardsEn.find(card => card.kind === kind)?.title ?? "Scan";
+  }
   if (scope === "computer") {
     return type === "full" ? "Análise Profunda do Computador" : "Análise Rápida do Computador";
   }
@@ -1346,22 +1363,23 @@ export type TerminalResultLabels = {
  * Com uma ameaça, os dois factos aparecem na frase E na cor — o cartão não fica
  * verde só porque o motor terminou.
  */
-export function terminalResultLabels(ui: ScanUiStatus, state: ScanState | null): TerminalResultLabels {
+export function terminalResultLabels(ui: ScanUiStatus, state: ScanState | null, language: AppLanguage = "pt-PT"): TerminalResultLabels {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (ui === "completed") {
     if ((state?.threatsFound ?? 0) > 0) {
-      return { titulo: "Análise concluída — ameaças encontradas", chip: "Ameaças encontradas", tom: "red" };
+      return { titulo: text("Análise concluída — ameaças encontradas", "Scan completed — threats found"), chip: text("Ameaças encontradas", "Threats found"), tom: "red" };
     }
     if (showNoThreatsReassurance("completed", state)) {
-      return { titulo: "Análise concluída", chip: "Concluída", tom: "green" };
+      return { titulo: text("Análise concluída", "Scan completed"), chip: text("Concluída", "Completed"), tom: "green" };
     }
     return {
-      titulo: "Análise concluída com verificações inconclusivas",
-      chip: "Parcial",
+      titulo: text("Análise concluída com verificações inconclusivas", "Scan completed with inconclusive checks"),
+      chip: text("Parcial", "Partial"),
       tom: "yellow",
     };
   }
-  if (ui === "cancelled") return { titulo: "Análise cancelada", chip: "Cancelada", tom: "yellow" };
-  return { titulo: "Análise falhada", chip: "Falhada", tom: "red" };
+  if (ui === "cancelled") return { titulo: text("Análise cancelada", "Scan cancelled"), chip: text("Cancelada", "Cancelled"), tom: "yellow" };
+  return { titulo: text("Análise falhada", "Scan failed"), chip: text("Falhada", "Failed"), tom: "red" };
 }
 
 /**

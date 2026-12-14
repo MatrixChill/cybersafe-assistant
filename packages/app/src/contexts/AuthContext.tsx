@@ -2,6 +2,7 @@ import { validateSavedSession } from "../lib/authSessionValidation";
 import {authSessionFailure} from "../lib/authSessionFailure";
 import { restoreAuthSession, saveAuthSession, clearAuthSession, discardVolatileAuthSession, getAuthToken, authTokenExpiresAt } from "../lib/authSession";
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode } from "react";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 import type { AccountType, PlanType, Role } from "../lib/featureControl";
 
 export interface Company {
@@ -58,8 +59,8 @@ interface AuthContextType {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (data: LoginData) => Promise<ResultadoDeAutenticacao>;
-  register: (data: RegisterData) => Promise<ResultadoDeAutenticacao>;
+  login: (data: LoginData, language?: AppLanguage) => Promise<ResultadoDeAutenticacao>;
+  register: (data: RegisterData, language?: AppLanguage) => Promise<ResultadoDeAutenticacao>;
   logout: () => void;
 }
 
@@ -92,42 +93,47 @@ const API_BASE =
 export function mensagemDeFalhaDeAutenticacao(
   status: number,
   corpo: { message?: unknown } | null | undefined,
+  language: AppLanguage = "pt-PT",
 ): { error: string; campo: CampoDeErro } {
   const mensagem = typeof corpo?.message === "string" ? corpo.message : "";
+  const text = (pt: string, en: string) => languageText(language, pt, en);
 
   if (status === 409) {
-    return { error: "Já existe uma conta com este email. Inicia sessão ou usa outro email.", campo: "email" };
+    return { error: text("Já existe uma conta com este email. Inicia sessão ou usa outro email.", "An account already uses this email address. Sign in or use a different address."), campo: "email" };
   }
   if (status === 401) {
-    return { error: "Email e palavra-passe não correspondem a nenhuma conta.", campo: "password" };
+    return { error: text("Email e palavra-passe não correspondem a nenhuma conta.", "The email address and password do not match an account."), campo: "password" };
   }
   if (status === 403) {
-    return { error: "Esta conta não tem permissão para o que foi pedido.", campo: "geral" };
+    return { error: text("Esta conta não tem permissão para o que foi pedido.", "This account does not have permission for the requested action."), campo: "geral" };
   }
   if (status === 400) {
     if (/email/i.test(mensagem)) {
-      return { error: "O formato do email não é válido.", campo: "email" };
+      return { error: text("O formato do email não é válido.", "Enter a valid email address."), campo: "email" };
     }
     if (/senha|password/i.test(mensagem)) {
-      return { error: "A palavra-passe tem de ter pelo menos 6 caracteres.", campo: "password" };
+      return { error: text("A palavra-passe tem de ter pelo menos 6 caracteres.", "The password must contain at least 6 characters."), campo: "password" };
     }
     if (/empresa/i.test(mensagem)) {
-      return { error: "O nome da empresa é obrigatório numa conta de empresa.", campo: "company" };
+      return { error: text("O nome da empresa é obrigatório numa conta de empresa.", "A company name is required for a business account."), campo: "company" };
     }
     if (/tipo/i.test(mensagem)) {
-      return { error: "O tipo de conta não é reconhecido.", campo: "type" };
+      return { error: text("O tipo de conta não é reconhecido.", "The account type was not recognised."), campo: "type" };
     }
     if (/obrigat/i.test(mensagem)) {
-      return { error: "Faltam dados obrigatórios para criar a conta.", campo: "name" };
+      return { error: text("Faltam dados obrigatórios para criar a conta.", "Required account information is missing."), campo: "name" };
     }
-    return { error: "O pedido foi recusado pelo servidor de contas.", campo: "geral" };
+    return { error: text("O pedido foi recusado pelo servidor de contas.", "The account server rejected the request."), campo: "geral" };
   }
   if (status === 503) {
-    return { error: "O servidor de contas recusou o pedido (503). Tenta novamente mais tarde.", campo: "geral" };
+    return { error: text("O servidor de contas recusou o pedido (503). Tenta novamente mais tarde.", "The account server rejected the request (503). Try again later."), campo: "geral" };
   }
   // 500 e restantes: diz o estado, não inventa causa, não ecoa nada do corpo.
   return {
-    error: `O servidor de contas não completou o pedido (estado ${status}). Não foi confirmado que a conta tenha sido criada.`,
+    error: text(
+      `O servidor de contas não completou o pedido (estado ${status}). Não foi confirmado que a conta tenha sido criada.`,
+      `The account server did not complete the request (status ${status}). Account creation was not confirmed.`,
+    ),
     campo: "geral",
   };
 }
@@ -140,6 +146,17 @@ export const FALHA_DE_LIGACAO = {
   error: "A API de contas não respondeu — não é possível saber se o pedido chegou. Verifica se o serviço está em execução.",
   campo: "geral" as CampoDeErro,
 };
+
+function connectionFailure(language: AppLanguage) {
+  return {
+    ...FALHA_DE_LIGACAO,
+    error: languageText(language, FALHA_DE_LIGACAO.error, "The account API did not respond. It is unclear whether the request reached it. Check that the service is running."),
+  };
+}
+
+function invalidSession(language: AppLanguage): ResultadoDeAutenticacao {
+  return { success: false, error: languageText(language, "O servidor não devolveu uma sessão válida.", "The server did not return a valid session."), campo: "geral" };
+}
 
 /**
  * O corpo do `POST /auth/register`, construído numa função pura para se poder
@@ -198,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => { active = false; controller.abort(); };
   }, []);
 
-  const login = useCallback(async (data: LoginData) => {
+  const login = useCallback(async (data: LoginData, language: AppLanguage = "pt-PT") => {
     restoreAbort.current?.abort();
     setIsLoading(false);
     const generation = ++authGeneration.current;
@@ -212,32 +229,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ email: data.email, password: data.password }),
       });
     } catch {
-      return { success: false, ...FALHA_DE_LIGACAO };
+      return { success: false, ...connectionFailure(language) };
     }
 
     // Um servidor a responder HTML (proxy, crash page) não é um corpo de erro:
     // ler `json()` rebentaria aqui e o ecrã ficava sem nenhuma explicação.
     const corpo = await res.json().catch(() => null);
     if (!res.ok) {
-      return { success: false, ...mensagemDeFalhaDeAutenticacao(res.status, corpo) };
+      return { success: false, ...mensagemDeFalhaDeAutenticacao(res.status, corpo, language) };
     }
 
-    if (!corpo?.user?.id || typeof corpo.token !== "string" || !corpo.token) return { success: false, error: "O servidor não devolveu uma sessão válida.", campo: "geral" as CampoDeErro };
+    if (!corpo?.user?.id || typeof corpo.token !== "string" || !corpo.token) return invalidSession(language);
     if (generation !== authGeneration.current) return { success: false };
     try { await saveAuthSession(corpo.token, data.remember === true); }
-    catch (error) { return {success:false,...authSessionFailure(error,data.remember === true)}; }
+    catch (error) { return {success:false,...authSessionFailure(error,data.remember === true,language)}; }
     if (generation !== authGeneration.current) return { success: false };
     setUser(normalizeUser(corpo.user));
     setIsLoading(false);
     return { success: true };
   }, []);
 
-  const register = useCallback(async (data: RegisterData) => {
+  const register = useCallback(async (data: RegisterData, language: AppLanguage = "pt-PT") => {
     restoreAbort.current?.abort();
     setIsLoading(false);
     const generation = ++authGeneration.current;
     setUser(null);
-    try { await clearAuthSession(); } catch { return { success: false, error: "Não foi possível limpar a sessão anterior.", campo: "geral" as CampoDeErro }; }
+    try { await clearAuthSession(); } catch {
+      return { success: false, error: languageText(language, "Não foi possível limpar a sessão anterior.", "Could not clear the previous session."), campo: "geral" as CampoDeErro };
+    }
     let res: Response;
     try {
       res = await fetch(`${API_BASE}/auth/register`, {
@@ -246,18 +265,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify(corpoDeRegisto(data)),
       });
     } catch {
-      return { success: false, ...FALHA_DE_LIGACAO };
+      return { success: false, ...connectionFailure(language) };
     }
 
     const corpo = await res.json().catch(() => null);
     if (!res.ok) {
-      return { success: false, ...mensagemDeFalhaDeAutenticacao(res.status, corpo) };
+      return { success: false, ...mensagemDeFalhaDeAutenticacao(res.status, corpo, language) };
     }
 
-    if (!corpo?.user?.id || typeof corpo.token !== "string" || !corpo.token) return { success: false, error: "O servidor não devolveu uma sessão válida.", campo: "geral" as CampoDeErro };
+    if (!corpo?.user?.id || typeof corpo.token !== "string" || !corpo.token) return invalidSession(language);
     if (generation !== authGeneration.current) return { success: false };
     try { await saveAuthSession(corpo.token, false); }
-    catch { return { success: false, error: "Não foi possível guardar a sessão com segurança.", campo: "geral" as CampoDeErro }; }
+    catch (error) { return { success: false, ...authSessionFailure(error, false, language) }; }
     if (generation !== authGeneration.current) return { success: false };
     setUser(normalizeUser(corpo.user));
     setIsLoading(false);

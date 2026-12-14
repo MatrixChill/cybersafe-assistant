@@ -72,6 +72,7 @@ import {
   type DecisaoSaida,
 } from "./dev-windows-readonly-boundary.js";
 import type { OptimizationPreferences, OptimizationRunReport, ResourceControllerState, SelfUsageProcess, SecurityEvent, ScanState } from "@cybersafe/shared-types";
+import { DEFAULT_APP_LANGUAGE, isAppLanguage, languageText, type AppLanguage } from "@cybersafe/shared-types";
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
@@ -161,7 +162,7 @@ const DEBOUNCE_TIME = 15000; // 15 segundos de silêncio para o mesmo arquivo
 // fundo sólido de sempre. Só um pedido explícito (ex.: um toggle futuro nas
 // Definições) liga o backdrop nativo — e mesmo assim apenas quando o
 // `window-material` confirmar que o sistema o suporta.
-let preferences: { notificationsEnabled: boolean; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences } = {
+let preferences: { notificationsEnabled: boolean; language?: AppLanguage; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences } = {
   notificationsEnabled: true,
   automaticUpdateCheckEnabled: false,
 };
@@ -177,6 +178,7 @@ function loadPreferences() {
     if (!fs.existsSync(path)) return;
     const raw = fs.readFileSync(path, "utf8");
     const parsed = JSON.parse(raw);
+    preferences.language = isAppLanguage(parsed.language) ? parsed.language : undefined;
     preferences.optimization = optimizationPreference(parsed.optimization);
     if (typeof parsed.notificationsEnabled === "boolean") {
       preferences.notificationsEnabled = parsed.notificationsEnabled;
@@ -242,6 +244,7 @@ const securityNotifications = createSecurityNotifications({
   notify: (title, body) => notificationDelivery.notify(title, body),
   notificationsEnabled: () => preferences.notificationsEnabled,
   isQuitting: () => isQuitting,
+  language: () => preferences.language ?? DEFAULT_APP_LANGUAGE,
 });
 
 // Preferência de ícones: CS Shield (símbolo oficial compacto) > logo > padrão.
@@ -1051,7 +1054,7 @@ function updateTrayMenu() {
   // funcionar" sempre que o servico estava de pe — e o servico estar de pe
   // nao diz nada sobre os motores. Agora segue o mesmo estado do icone.
   tray.setToolTip(
-    trayTooltipWithIdentity(trayTooltip(level, info.pausedUntil), {
+    trayTooltipWithIdentity(trayTooltip(level, info.pausedUntil, preferences.language), {
       isPackaged: app.isPackaged,
       devIsolated: devIsolamentoVerificado,
       pid: process.pid,
@@ -1073,7 +1076,7 @@ function updateTrayMenu() {
       const acoes = trayActionHandlers();
       return fronteiraLeituraWindows.activo ? suprimirAcoesTray(acoes) : acoes;
     })(),
-  });
+  }, preferences.language);
 
   tray.setContextMenu(Menu.buildFromTemplate(template as Electron.MenuItemConstructorOptions[]));
 }
@@ -1095,6 +1098,7 @@ function trayActionHandlers(): Pick<
   | "quickScan" | "showProtection" | "openQuarantine" | "openSettings"
   | "startProtection" | "stopProtection" | "pauseProtection"
 > {
+  const text = (pt: string, en: string) => languageText(preferences.language ?? DEFAULT_APP_LANGUAGE, pt, en);
   return {
     quickScan: () => {
       showWindow();
@@ -1126,12 +1130,12 @@ function trayActionHandlers(): Pick<
           mine,
           res.ok,
           {
-            title: "Proteção em tempo real ativada",
+            title: text("Proteção em tempo real ativada", "Real-time protection enabled"),
             body: res.degraded?.length
-              ? `Ficheiros e processos monitorizados. Limitação declarada: ${res.degraded[0].reason}`
-              : "A monitorização do CyberSafe foi ativada. Consulte os motores e as limitações no painel de proteção.",
+              ? text(`Monitorização ativada com uma limitação: ${res.degraded[0].reason}`, "Monitoring started with limited coverage. See the protection panel for details.")
+              : text("A monitorização do CyberSafe foi ativada. Consulte os motores e as limitações no painel de proteção.", "CyberSafe monitoring is enabled. See the protection panel for engine status and coverage limits."),
           },
-          protectionFailToast("ativar", res),
+          protectionFailToast("ativar", res, preferences.language),
         ),
       );
     },
@@ -1143,10 +1147,12 @@ function trayActionHandlers(): Pick<
           mine,
           res.ok,
           {
-            title: "Proteção em tempo real desativada",
-            body: res.reason ?? "O CyberSafe deixou de monitorizar novos ficheiros. As outras proteções do Windows são independentes.",
+            title: text("Proteção em tempo real desativada", "Real-time protection disabled"),
+            body: res.reason
+              ? text(res.reason, "Monitoring is off. The service did not confirm that automatic resumption was disabled. Check the startup preference in Settings.")
+              : text("O CyberSafe deixou de monitorizar novos ficheiros. As outras proteções do Windows são independentes.", "CyberSafe stopped monitoring new files. Other Windows protections operate independently."),
           },
-          protectionFailToast("desativar", res),
+          protectionFailToast("desativar", res, preferences.language),
         ),
       );
     },
@@ -1158,12 +1164,12 @@ function trayActionHandlers(): Pick<
           mine,
           ok,
           {
-            title: `Proteção em pausa (${minutes} min)`,
-            body: "A monitorização do CyberSafe está em pausa e tem reativação agendada.",
+            title: text(`Proteção em pausa (${minutes} min)`, `Protection paused (${minutes} min)`),
+            body: text("A monitorização do CyberSafe está em pausa e tem reativação agendada.", "CyberSafe monitoring is paused and scheduled to resume."),
           },
           {
-            title: "Não foi possível pausar a proteção",
-            body: "O serviço não confirmou a pausa.",
+            title: text("Não foi possível pausar a proteção", "Could not pause protection"),
+            body: text("O serviço não confirmou a pausa.", "The service did not confirm the pause."),
           },
         ),
       );
@@ -1216,7 +1222,7 @@ function notifyScanEnd(state: ScanState) {
   const now = Date.now();
   if (now - (notificationHistory.get(key) ?? 0) <= DEBOUNCE_TIME) return;
   notificationHistory.set(key, now);
-  const message = scanCompletionNotification(state);
+  const message = scanCompletionNotification(state, preferences.language);
   if (message) notifyUser("CyberSafe Assistant", message);
 }
 
@@ -1726,6 +1732,19 @@ function registerIpc(
       envolverLeituraWindows(channel, handler),
     ));
   registerSession(handle);
+  handle("app:language-get", () => preferences.language ?? null);
+  handle("app:language-set", (_event, language: unknown) => {
+    if (!isAppLanguage(language)) return null;
+    const previous = preferences.language;
+    if (previous === language) return language;
+    preferences.language = language;
+    if (!savePreferences()) {
+      preferences.language = previous;
+      return null;
+    }
+    updateTrayMenu();
+    return language;
+  });
   handle("app:optimization-get", () => preferences.optimization ?? optimizationPreference(undefined));
   const updateOptimization = (profile: unknown, undo: boolean) => {
     const previous = preferences.optimization;

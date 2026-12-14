@@ -1,5 +1,7 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { SecurityEventMessage } from "../components/SecurityEventMessage";
-import { securityEventPresentation } from "@/lib/securityEventPresentation";
+import { securityEventPresentation, securityEventTypeLabel } from "@/lib/securityEventPresentation";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 import { useState } from "react";
 import { Activity, AlertTriangle, Clock, Globe, Shield, Terminal, Lock, FileSearch, Download, Info, ChevronDown, ChevronRight } from "lucide-react";
 import type {
@@ -55,12 +57,12 @@ interface MonitorPageProps {
 // Traduz os tipos de evento para mensagens legíveis por qualquer pessoa.
 export type EventCategory = "all" | "security" | "processes" | "scans" | "system";
 
-export const EVENT_CATEGORIES: { id: EventCategory; label: string }[] = [
-  { id: "all", label: "Todos" },
-  { id: "security", label: "Segurança" },
-  { id: "processes", label: "Processos" },
-  { id: "scans", label: "Ficheiros e Análises" },
-  { id: "system", label: "Motores e Quarentena" },
+export const EVENT_CATEGORIES: { id: EventCategory; label: string; english: string }[] = [
+  { id: "all", label: "Todos", english: "All" },
+  { id: "security", label: "Segurança", english: "Security" },
+  { id: "processes", label: "Processos", english: "Processes" },
+  { id: "scans", label: "Ficheiros e Análises", english: "Files and scans" },
+  { id: "system", label: "Motores e Quarentena", english: "Engines and quarantine" },
 ];
 
 export function getEventCategory(type: string): EventCategory {
@@ -109,13 +111,6 @@ const EVENT_LABELS: Record<string, { label: string; icon: typeof Info; tone: "da
   "engine.health": { label: "Estado do motor", icon: Download, tone: "warning" },
 };
 
-function describeEvent(event: SecurityEvent): string {
-  if (event.type === "engine.health") return engineHealthPresentation(event).description;
-  if (event.type === "process.exited" || event.type === "process.killed") return securityEventPresentation(event).text;
-  if (event.summary) return event.summary;
-  return event.type.replace(/[._]/g, " ");
-}
-
 /**
  * O estado vazio do HISTÓRICO DE SEGURANÇA, dito pelo único facto que a página
  * tem: o estado de proteção confirmado pelo serviço.
@@ -144,31 +139,34 @@ function describeEvent(event: SecurityEvent): string {
  * dizer NÃO LIDO, nunca «desligado». Por isso há três saídas e a desconhecida é
  * dita como desconhecida.
  */
-export function estadoVazioEventos(protection: ProtectionState | null): { titulo: string; detalhe: string } {
+export function estadoVazioEventos(protection: ProtectionState | null, language: AppLanguage = "pt-PT"): { titulo: string; detalhe: string } {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (protection?.protectionEnabled === true) {
     return {
-      titulo: "Sem eventos no replay recente",
-      detalhe: "O serviço mostra os últimos eventos que retém em memória, até 500 — não um arquivo completo. Um evento aparece assim que algo é analisado, observado ou bloqueado.",
+      titulo: text("Sem eventos no replay recente", "No events in the recent replay"),
+      detalhe: text("O serviço mostra os últimos eventos que retém em memória, até 500 — não um arquivo completo. Um evento aparece assim que algo é analisado, observado ou bloqueado.", "The service shows up to 500 recent events retained in memory. An event appears when something is scanned, observed or blocked."),
     };
   }
   if (protection?.protectionEnabled === false) {
     return {
-      titulo: "A proteção contínua está desligada",
-      detalhe: "Isso não quer dizer que não possa haver eventos: análises manuais, estado dos motores e quarentena também publicam eventos. A lista de processos em baixo é uma leitura separada, feita ao sistema.",
+      titulo: text("A proteção contínua está desligada", "Real-time protection is off"),
+      detalhe: text("Isso não quer dizer que não possa haver eventos: análises manuais, estado dos motores e quarentena também publicam eventos. A lista de processos em baixo é uma leitura separada, feita ao sistema.", "Manual scans, engine status and quarantine can still publish events. The process list below is read separately from the system."),
     };
   }
   return {
-    titulo: "Estado da proteção não confirmado",
-    detalhe: "O serviço não confirmou se a proteção contínua está a correr, por isso não se sabe o que estará a ser observado. O inventário de processos é independente desta leitura.",
+    titulo: text("Estado da proteção não confirmado", "Protection status unconfirmed"),
+    detalhe: text("O serviço não confirmou se a proteção contínua está a correr, por isso não se sabe o que estará a ser observado. O inventário de processos é independente desta leitura.", "The service did not confirm whether real-time protection is running. Monitoring coverage is unknown. The process inventory is read separately."),
   };
 }
 
 export function EventLine({ event }: { event: SecurityEvent }) {
-  const provenance=securityEventPresentation(event).provenance;
+  const { language, text } = useAppLanguage();
+  const provenance=securityEventPresentation(event, language).provenance;
+  const health = event.type === "engine.health" ? engineHealthPresentation(event, language) : null;
   const meta = event.type === "process.killed"
-    ? {label:provenance === "confirmed" ? "Terminação confirmada" : provenance === "requested" ? "Terminação solicitada" : "Proveniência desconhecida",icon:Info,tone:"info" as const}
-    : event.type === "engine.health"
-    ? { ...engineHealthPresentation(event), icon: Info }
+    ? {label:provenance === "confirmed" ? text("Terminação confirmada", "Termination confirmed") : provenance === "requested" ? text("Terminação solicitada", "Termination requested") : text("Proveniência desconhecida", "Unknown provenance"),icon:Info,tone:"info" as const}
+    : health
+    ? { ...health, icon: Info }
     : EVENT_LABELS[event.type] ?? {
     label: event.type.replace(/[._]/g, " "),
     icon: Info,
@@ -176,7 +174,7 @@ export function EventLine({ event }: { event: SecurityEvent }) {
   };
   const Icon = meta.icon;
   return (
-    <div className="flex flex-wrap items-start gap-2.5 hover:bg-secondary/50 px-2 py-1.5 rounded transition-colors group">
+    <div lang={language} className="flex flex-wrap items-start gap-2.5 hover:bg-secondary/50 px-2 py-1.5 rounded transition-colors group">
       <Icon className={cn(
         "w-3.5 h-3.5 shrink-0",
         meta.tone === "danger" ? "text-cyber-red"
@@ -184,7 +182,7 @@ export function EventLine({ event }: { event: SecurityEvent }) {
           : meta.tone === "ok" ? "text-cyber-green"
           : "text-cyber-cyan",
       )} />
-      <span className="text-muted-foreground shrink-0">{new Date(event.timestamp).toLocaleTimeString()}</span>
+      <span className="text-muted-foreground shrink-0">{new Date(event.timestamp).toLocaleTimeString(language)}</span>
       <span className={cn(
         "shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-bold uppercase",
         meta.tone === "danger" ? "border-cyber-red/40 text-cyber-red"
@@ -192,9 +190,15 @@ export function EventLine({ event }: { event: SecurityEvent }) {
           : meta.tone === "ok" ? "border-cyber-green/40 text-cyber-green"
           : "border-cyber-cyan/40 text-cyber-cyan",
       )}>
-        {meta.label}
+        {language === "en" && !health && event.type !== "process.killed" ? securityEventTypeLabel(event.type, language) : meta.label}
       </span>
-      <div className="text-foreground min-w-0 grow basis-64">{event.type === "engine.health" ? <span tabIndex={0} className="block max-h-32 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{describeEvent(event)}</span> : <SecurityEventMessage event={event} />}</div>
+      <div className="text-foreground min-w-0 grow basis-64">{health ? <>
+        <span tabIndex={0} className="block max-h-32 overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere]">{health.description}</span>
+        {language === "en" && event.summary && <details>
+          <summary className="text-xs">View original record</summary>
+          <pre lang="pt-PT" className="max-h-32 overflow-y-auto whitespace-pre-wrap text-xs">{event.summary}</pre>
+        </details>}
+      </> : <SecurityEventMessage event={event} />}</div>
     </div>
   );
 }
@@ -210,7 +214,8 @@ export default function MonitorPage({
   quarantine,
   plataforma = null,
 }: MonitorPageProps) {
-  const redeLinux = camadaDeRedeLinux(plataforma);
+  const { language, text } = useAppLanguage();
+  const redeLinux = camadaDeRedeLinux(plataforma, language);
   const [activeCategory, setActiveCategory] = useState<EventCategory>("all");
   const filteredEvents = events.filter((ev) => {
     if (activeCategory === "all") return true;
@@ -222,7 +227,8 @@ export default function MonitorPage({
   const rows = buildEventRows(latestEvents);
   // O que dizer quando o histórico está vazio depende do estado CONFIRMADO da
   // proteção, não de uma suposição — ver `estadoVazioEventos`.
-  const vazio = estadoVazioEventos(protection);
+  const vazio = estadoVazioEventos(protection, language);
+  const categories = EVENT_CATEGORIES.map(cat => ({ ...cat, label: text(cat.label, cat.english) }));
   /**
    * A tabela é uma AMOSTRA, e o rótulo tinha de dizer isso. Porque isto existe:
    * a legenda dizia «N processos lidos ao sistema» sobre 20 linhas, e a leitura
@@ -278,14 +284,14 @@ export default function MonitorPage({
   };
 
   return (
-    <div className="p-8 space-y-8 animate-in fade-in duration-500">
+    <div lang={language} className="p-8 space-y-8 animate-in fade-in duration-500">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
-            Eventos de Segurança
+            {text("Eventos de Segurança ", "Security Events ")}
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Histórico de segurança em direto · o inventário de processos é uma leitura separada
+            {text("Histórico de segurança em direto · o inventário de processos é uma leitura separada ", "Live security history · the process inventory is read separately ")}
           </p>
         </div>
 
@@ -295,26 +301,26 @@ export default function MonitorPage({
           <span className="text-sm font-mono text-foreground font-bold">
             {protection?.status
               ? protectionStatusText(protection.status)
-              : "Sem dados do serviço"}
+              : text("Sem dados do serviço", "No service data")}
           </span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <MetricCard label="Eventos de segurança" value={events.length} />
+        <MetricCard label={text("Eventos de segurança", "Security events")} value={events.length} />
         <MetricCard
-          label="Processos no sistema"
+          label={text("Processos no sistema", "System processes")}
           value={processes.length}
           // Sem leitura válida não há contagem: o número 0 aqui era lido como
           // «não há processos» quando significa «o serviço não respondeu».
-          valorText={rotuloLista ? rotuloLista.carregando ? "…" : "sem leitura" : undefined}
+          valorText={rotuloLista ? rotuloLista.carregando ? "…" : text("sem leitura", "no reading") : undefined}
           nota={
             rotuloLista?.titulo ??
             avisoEnumeracao?.titulo ??
-            (fotografiaAntiga ? "Processos de uma leitura antiga" : undefined)
+            (fotografiaAntiga ? text("Processos de uma leitura antiga", "Processes from an older reading") : undefined)
           }
         />
-        <MetricCard label="Conexões" value={connections.length} />
+        <MetricCard label={text("Conexões", "Connections")} value={connections.length} />
         <MetricCard label="Quarentena" value={quarantine.length} />
       </div>
 
@@ -346,13 +352,15 @@ export default function MonitorPage({
         <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 border-b border-border/50 bg-sidebar/30">
           <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
             <Terminal className="w-4 h-4 text-primary" />
-            Histórico de eventos
+            {text("Histórico de eventos ", "Event history ")}
             <span className="font-mono text-xs font-normal text-muted-foreground">
-              {activeCategory === "all" ? `últimos ${latestEvents.length}` : `${latestEvents.length} em ${EVENT_CATEGORIES.find((c) => c.id === activeCategory)?.label ?? activeCategory}`}
+              {activeCategory === "all"
+                ? text(`últimos ${latestEvents.length}`, `latest ${latestEvents.length}`)
+                : text(`${latestEvents.length} em`, `${latestEvents.length} in`) + ` ${categories.find(c => c.id === activeCategory)?.label ?? ""}`}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Filtro de categorias de eventos">
-            {EVENT_CATEGORIES.map((cat) => (
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label={text("Filtro de categorias de eventos", "Event category filter")}>
+            {categories.map((cat) => (
               <button
                 key={cat.id}
                 role="tab"
@@ -373,7 +381,7 @@ export default function MonitorPage({
               diagnóstico consultável: quem precisa do detalhe técnico abre. */}
           <details className="ml-auto text-right">
             <summary className="cursor-pointer font-mono text-xs text-muted-foreground hover:text-foreground">
-              Detalhes técnicos
+              {text("Detalhes técnicos ", "Technical details ")}
             </summary>
             <code className="mt-1 block font-mono text-xs text-muted-foreground">
               security_event_bus.log
@@ -438,11 +446,11 @@ export default function MonitorPage({
         <div className="flex items-center justify-between mb-6">
           <h3 className="font-mono font-semibold text-foreground flex items-center gap-2">
             <Shield className="w-4 h-4 text-primary" />
-            Processos Ativos
+            {text("Processos Ativos ", "Active processes ")}
           </h3>
           <span className="text-xs font-mono text-muted-foreground">
             {processes.length === 0
-              ? "Nenhum processo no inventário recebido"
+              ? text("Nenhum processo no inventário recebido", "No processes in the received inventory")
               : `${mostrados.length} de ${processes.length} ${
                   processes.length === 1 ? "processo" : "processos"
                 } · a lista completa e ordenada está no Gestor de Tarefas`}
@@ -453,11 +461,11 @@ export default function MonitorPage({
           <table className="w-full">
             <thead>
               <tr className="border-b border-border">
-                <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Processo</th>
+                <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Processo", "Process")}</th>
                 <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">PID</th>
                 <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">CPU</th>
-                <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Memória</th>
-                <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Confiança</th>
+                <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Memória", "Memory")}</th>
+                <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Confiança", "Trust")}</th>
               </tr>
             </thead>
             <tbody>
@@ -488,7 +496,7 @@ export default function MonitorPage({
 
         <div className="space-y-2">
           {connections.length === 0 ? (
-            <div className="text-sm text-muted-foreground">Sem conexões observadas.</div>
+            <div className="text-sm text-muted-foreground">{text("Sem conexões observadas.", "No connections observed.")}</div>
           ) : (
             connections.slice(0, 20).map((connection, index) => (
               <div key={`${connection.remoteAddress}-${index}`} className="p-3 rounded-lg bg-secondary/30 flex items-center justify-between">

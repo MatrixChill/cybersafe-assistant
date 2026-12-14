@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { verifyMatrixProvider } from "@/lib/matrixProviderStatus";
 import { minimizeContextForAi } from "@/lib/aiContextBuilder";
 import { getAuthToken } from "../lib/authSession";
@@ -43,7 +44,7 @@ import {
   type Pos,
   type Size,
 } from "@/lib/matrixLauncherPosition"
-import type { ProcessIntelligenceContext } from "@cybersafe/shared-types"
+import { languageText, type AppLanguage, type ProcessIntelligenceContext } from "@cybersafe/shared-types"
 import { classificarIntencao, foraDoTema, pedidoPerigoso, respostaLocal, INTENCOES_DO_PRODUTO } from "@/lib/matrixKnowledge"
 import type { ProcessDiagnostic, EstadoIdentidade } from "@/lib/processIntelligence"
 import { buildProcessLocalReply, buildIdentityLostReply, isProcessDiagnosticRequest, isProcessListQuestion, perguntaApontaParaAlvo, processPayload, processChatHistory, matrixTelemetryContext, alvoDeExplicacao, alvoParaConsentimento, mesmoAlvo, rotuloDoProcessoEmCausa, consentValeParaAlvo, rotuloDeConsentimento, identidadeDeExplicacaoPerdida, deveReenviarExplicacaoAposAutorizacao, autorizarAlvo, revogarAlvo, autorizacaoValida, limparAutorizacoesExpiradas, AMBITO_CONSENTIMENTO, CAMPOS_AUTORIZADOS, CAMPOS_NUNCAS_AUTORIZADOS, type AlvoProcesso, type PendenteExplicacao, type AutorizacaoAlvo } from "@/lib/processMatrix"
@@ -227,24 +228,27 @@ function pickRandom(arr: string[]): string {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
-function offlineReply(input: string, page: Page, modo: MatrixChatMode = "online"): { content: string; isOffTopic?: boolean; isDanger?: boolean } {
+function offlineReply(input: string, page: Page, modo: MatrixChatMode = "online", language: AppLanguage = "pt-PT"): { content: string; isOffTopic?: boolean; isDanger?: boolean } {
   if (SECRET_PATTERN.test(input)) {
     return {
-      content: "**Atenção**: parece que colaste uma credencial (palavra-passe/chave). **Nunca** partilhes palavras-passe, tokens ou chaves API no chat — nem comigo. \n\nSe foi acidente, **revoga essa credencial** (troca a palavra-passe / regenera a chave) e usa um **gestor de palavras-passe**. Nenhum serviço legítimo te pede credenciais por chat.",
+      content: languageText(language,
+        "**Atenção**: parece que colaste uma credencial (palavra-passe/chave). **Nunca** partilhes palavras-passe, tokens ou chaves API no chat — nem comigo. \n\nSe foi acidente, **revoga essa credencial** (troca a palavra-passe / regenera a chave) e usa um **gestor de palavras-passe**. Nenhum serviço legítimo te pede credenciais por chat.",
+        "**Warning:** this looks like a credential. Never paste passwords, tokens or API keys into chat. Revoke or rotate it if you shared it by mistake.",
+      ),
     }
   }
 
   // Palavras inteiras (matrixKnowledge): substrings classificavam «foi isolado»
   // como saudação e «política de quarentena» como fora do tema.
   if (pedidoPerigoso(input)) {
-    return { content: pickRandom(DANGER_REPLIES), isDanger: true }
+    return { content: language === "en" ? "I can help with defensive detection and mitigation. I can’t help carry out an attack." : pickRandom(DANGER_REPLIES), isDanger: true }
   }
 
-  const intencao = classificarIntencao(input)
-  if (intencao) return { content: respostaLocal(intencao) }
+  const intencao = classificarIntencao(input, language)
+  if (intencao) return { content: respostaLocal(intencao, language) }
 
   if (foraDoTema(input)) {
-    return { content: pickRandom(OFF_TOPIC_REPLIES), isOffTopic: true }
+    return { content: language === "en" ? "Ask me about digital security, this computer or CyberSafe." : pickRandom(OFF_TOPIC_REPLIES), isOffTopic: true }
   }
 
   // Fallback educacional com indicação de página — nunca repete a mesma coisa literal.
@@ -260,7 +264,7 @@ function offlineReply(input: string, page: Page, modo: MatrixChatMode = "online"
   return {
     // A frase distingue a escolha «Local» de uma avaria real: o texto «não está
     // disponível» só pode aparecer quando o fornecedor falhou ou não existe.
-    content: respostaSemConhecimentoLocal(modo, hint),
+    content: respostaSemConhecimentoLocal(modo, language === "en" ? null : hint, language),
   }
 }
 
@@ -308,6 +312,7 @@ function renderInline(text: string) {
 }
 
 export default function AIAssistant({ currentPage = "dashboard", context = "", processDiagnostic = null, processContext = null, explainRequest = null, explainIdentity = "semAlvo" }: AIAssistantProps) {
+  const { language, text: translate } = useAppLanguage();
   const { user } = useAuth()
   /** Conta dona da conversa; uma troca de conta limpa o estado privado local. */
   const contaId = user?.id ?? null
@@ -630,11 +635,11 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     if (message.role === "assistant") intencaoExplicarRef.current = null
     if (message.role === "assistant" && message.origin === "ai") ultimaExplicacaoLocalRef.current = null
     setMessages((prev) => {
-      const next = acrescentarMensagem(prev, message)
+      const next = acrescentarMensagem(prev, message, language)
       messagesRef.current = next
       return next
     })
-  }, [])
+  }, [language])
 
   const suggestions = useMemo(() => SUGGESTIONS[currentPage] || DEFAULT_SUGGESTIONS, [currentPage])
 
@@ -660,10 +665,10 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         }
       }
     }
-    if (v) substituirMensagens(garantirSaudacao(messagesRef.current))
+    if (v) substituirMensagens(garantirSaudacao(messagesRef.current, language))
     isOpenRef.current = v
     setIsOpenState(v)
-  }, [launcherMode, substituirMensagens])
+  }, [language, launcherMode, substituirMensagens])
 
   useEffect(() => {
     if (!isOpen) return
@@ -962,7 +967,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // Só um pedido que leva medições pode ser bloqueado por consentimento: o
       // chat geral não carrega telemetria e continua utilizável sem autorização.
       if (bloqueioDeConsentimentoAplica(consentimentoBloqueadoRef.current, anexarContexto)) {
-        return { ok: false, code: "process_consent_grant_invalid", message: "A revogação do consentimento está por confirmar. Nada foi enviado ao fornecedor; volta a autorizar." }
+        return { ok: false, code: "process_consent_grant_invalid", message: translate("A revogação do consentimento está por confirmar. Nada foi enviado ao fornecedor; volta a autorizar.", "Revocation is unconfirmed. Nothing was sent to the provider. Grant permission again to continue.") }
       }
       // Só um pedido que leva medições do alvo pode usar o consentimento: um
       // chat geral nunca fica coberto por um grant, nem envia o grant, mesmo que
@@ -983,7 +988,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         if (!validado) {
           // Sem leitura não se assume que o grant continua válido. O envio pára
           // e a resposta fica local; não há cache de aceitação.
-          return { ok: false, code: "consent_api_unreachable", message: "Não foi possível confirmar o consentimento na API local. Nada foi enviado ao fornecedor." }
+          return { ok: false, code: "consent_api_unreachable", message: translate("Não foi possível confirmar o consentimento na API local. Nada foi enviado ao fornecedor.", "Could not confirm consent in the local API. Nothing was sent to the provider.") }
         }
         // O GET foi um `await`: revogação, troca de conta ou pedido substituído
         // podem ter acontecido enquanto ele corria. Primeira reavaliação, antes
@@ -1173,13 +1178,13 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             }
           }
           settle()
-          if (timedOut.current) return { ok: false, code: "timeout", message: "Tempo limite excedido. Tenta de novo." }
-          if (!completed || !content.trim()) return {ok: false, message: "A resposta da IA não foi concluída."}
+          if (timedOut.current) return { ok: false, code: "timeout", message: translate("Tempo limite excedido. Tenta de novo.", "The request timed out. Try again.") }
+          if (!completed || !content.trim()) return {ok: false, message: translate("A resposta da IA não foi concluída.", "The AI response did not complete.")}
           return { ok: true, content }
         } catch (err) {
           settle()
           if (signal.aborted) throw err
-          if (timedOut.current) return { ok: false, code: "timeout", message: "Tempo limite excedido. Tenta de novo." }
+          if (timedOut.current) return { ok: false, code: "timeout", message: translate("Tempo limite excedido. Tenta de novo.", "The request timed out. Try again.") }
           throw err
         }
       }
@@ -1204,7 +1209,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       const j = await res.json()
       return typeof j.response === "string" && j.response.trim()
         ? { ok: true, content: j.response }
-        : {ok: false, message: "A resposta da IA não foi concluída."}
+        : {ok: false, message: translate("A resposta da IA não foi concluída.", "The AI response did not complete.")}
     },
     [context, currentPage, processContext, consentimentoVivoAgora, aplicarConsentimentoExterno],
   )
@@ -1280,7 +1285,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // vez: a conversa mostrava a mesma pergunta duas vezes.
       const ultimaPergunta = [...messagesRef.current].reverse().find((m) => m.role === "user")
       const jaPerguntada = isRetry && ultimaPergunta?.content === trimmed
-      const nextMessages = jaPerguntada ? messagesRef.current : acrescentarMensagem(messagesRef.current, userMessage)
+      const nextMessages = jaPerguntada ? messagesRef.current : acrescentarMensagem(messagesRef.current, userMessage, language)
       substituirMensagens(nextMessages)
       setInput("")
       // Uma pergunta nova substitui a oferta de IA do «Explicar» anterior: a
@@ -1298,7 +1303,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         ? {content: buildIdentityLostReply(explainRequest?.pid, explainIdentity === "sumido" ? "sumido" : "reutilizado"), isDanger: false, isOffTopic: false}
         : processQuestion
         ? {content: buildProcessLocalReply(processDiagnostic, processContext?.selectedProcess?.pid ?? explainRequest?.pid, processContext?.selectedProcess), isDanger: false, isOffTopic: false}
-        : offlineReply(trimmed, currentPage, modoDoPedido)
+        : offlineReply(trimmed, currentPage, modoDoPedido, language)
 
       // UMA decisão para todas as perguntas: responde primeiro o que já está na
       // máquina, e só vai ao fornecedor o que não tem motivo de intercepção. Antes
@@ -1309,7 +1314,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // e "Quanto armazenamento tenho?" sem rota local — a função nova nunca era
       // chamada. `general` continua a não abrir este caminho.
       const topicoLocal = classifyMatrixTopic(trimmed)
-      const intencaoLocal = identityLost || processQuestion ? null : classificarIntencao(trimmed)
+      const intencaoLocal = identityLost || processQuestion ? null : classificarIntencao(trimmed, language)
       const rota = {
         texto: trimmed,
         // O gate de consentimento só se aplica quando há MESMO contexto do alvo a
@@ -1495,7 +1500,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 ? mensagemDeRecusaDoFornecedor(result.message)
                 : result.message || (codigoDeConsentimentoRecusado(result.code)
                   ? mensagemDeConsentimento(result.code)
-                  : "O pedido foi recusado pelo serviço de IA. Nada foi enviado ao fornecedor."),
+                  : translate("O pedido foi recusado pelo serviço de IA. Nada foi enviado ao fornecedor.", "The AI service refused the request. Nothing was sent to the provider.")),
               privateProcessData: processQuestion,
               privateTarget: processQuestion ? alvoDoHistorico : undefined,
               origin: "local" as const,
@@ -1526,14 +1531,14 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // caixote de tudo que o gate humano lia como «offline».
       anexarMensagem({
         role: "assistant",
-        content: "Não foi possível contactar o fornecedor de IA neste momento. Tenta novamente.",
+        content: translate("Não foi possível contactar o fornecedor de IA neste momento. Tenta novamente.", "Could not reach the AI provider. Try again."),
         privateProcessData: processQuestion,
         privateTarget: processQuestion ? alvoDoHistorico : undefined,
         origin: originDaResposta({ pediuProvider: true, ok: false, code: "network" }),
         state: estadoDoResultado({ motivo: null, pediuProvider: true, ok: false, code: "network" }),
       })
     },
-    [messages, phase, currentPage, sendToServer, mode, consentimentoVivoAgora, conversationId, processContext, processDiagnostic, explainRequest, explainIdentity, alvoActual, anexarMensagem, substituirMensagens, aplicarConsentimentoExterno],
+    [messages, phase, currentPage, sendToServer, mode, language, translate, consentimentoVivoAgora, conversationId, processContext, processDiagnostic, explainRequest, explainIdentity, alvoActual, anexarMensagem, substituirMensagens, aplicarConsentimentoExterno],
   )
 
   // O efeito de «Explicar na MATRIX» precisa da versão mais recente desta função;
@@ -1599,8 +1604,8 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     ultimaExplicacaoLocalRef.current = null
     setAutorizacaoAberta(false)
     setConsentErro(null)
-    substituirMensagens(initialMatrixMessages())
-  }, [substituirMensagens])
+    substituirMensagens(initialMatrixMessages(language))
+  }, [language, substituirMensagens])
 
   /**
    * TROCA DE CONTA / LOGOUT: não pode haver histórico privado da conta A a ser
@@ -1696,7 +1701,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         }
         // O await e a janela onde conta/fornecedor podem mudar: falha fechada.
         if (contaIdRef.current !== contaInicio) {
-          setConsentErro("A conta mudou durante a autorização. Nada foi enviado; autoriza de novo.")
+          setConsentErro(translate("A conta mudou durante a autorização. Nada foi enviado; autoriza de novo.", "The account changed during authorisation. Nothing was sent. Grant permission again."))
           return
         }
         if (consentimentoExternoRef.current.descriptor?.providerKey !== descriptor.providerKey) {
@@ -2107,10 +2112,11 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         type="button"
         onClick={() => persistLauncherMode("floating")}
         style={{ left: mini.x, bottom: mini.bottom }}
-        aria-label="Restaurar a Matrix"
-        title="Matrix minimizada. Clica para restaurar."
+        aria-label={translate("Restaurar a Matrix", "Restore MATRIX")}
+        title={translate("Matrix minimizada. Clica para restaurar.", "MATRIX is minimised. Click to restore it.")}
         className="fixed z-[100] h-10 w-10 rounded-full cybersafe-focus flex items-center justify-center border border-primary/40 bg-card/90 shadow-lg text-primary transition-colors hover:bg-primary/10"
         data-matrix-mode="minimized"
+        lang={language}
       >
         <MatrixAvatar mood="mini" size="sm" rounded className="h-8 w-8" />
       </button>
@@ -2147,6 +2153,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       className="fixed z-[100] flex flex-col items-start gap-3"
       style={{ left: origin.x, bottom: origin.bottom }}
       data-matrix-pos-x={origin.x}
+      lang={language}
       data-matrix-pos-bottom={origin.bottom}
       data-matrix-reserved-bottom={reservedBottom}
       data-matrix-sidebar-w={sidebarWidth}
@@ -2191,7 +2198,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 <div className="min-w-0">
                   <h3 className="text-xs font-bold font-mono text-primary uppercase tracking-widest">Matrix</h3>
                   <p className="truncate text-[9px] text-muted-foreground font-mono uppercase tracking-tighter">
-                    Assistente de IA do CyberSafe ·{" "}
+                    {translate("Assistente de IA do CyberSafe ·", "CyberSafe AI assistant ·")}{" "}
                     <span className={mode === "online" ? "text-cyber-green" : "text-cyber-yellow"}>
                       {matrixConfigLabelHonesto(mode)}
                     </span>
@@ -2203,7 +2210,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   descrição diz o que a escolha faz (e não faz). */}
               <div
                 role="group"
-                aria-label="Modo da conversa"
+                aria-label={translate("Modo da conversa", "Conversation mode")}
                 data-matrix-chat-mode-switch
                 data-matrix-chat-mode-active={modoConversa}
                 className="flex shrink-0 rounded-lg border border-border bg-background/30 p-0.5"
@@ -2215,7 +2222,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                     data-matrix-chat-mode={m}
                     aria-pressed={modoConversa === m}
                     aria-label={`Modo ${matrixChatModeLabel(m)}`}
-                    title={matrixChatModeDescription(m)}
+                    title={matrixChatModeDescription(m, language)}
                     onClick={() => mudarModoConversa(m)}
                     className={cn(
                       "rounded px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
@@ -2233,8 +2240,8 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   type="button"
                   onClick={() => setConfigModalAberta(true)}
                   className="p-1 hover:bg-secondary rounded transition-colors"
-                  aria-label="Configurar fornecedor de IA"
-                  title="Configurar IA (Groq / OpenAI)"
+                  aria-label={translate("Configurar fornecedor de IA", "Configure AI provider")}
+                  title={translate("Configurar IA (Groq / OpenAI)", "Configure AI (Groq / OpenAI)")}
                 >
                   <KeyRound className="w-4 h-4 text-muted-foreground" />
                 </button>
@@ -2242,8 +2249,8 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   type="button"
                   onClick={resetConversation}
                   className="p-1 hover:bg-secondary rounded transition-colors"
-                  aria-label="Nova conversa"
-                  title="Nova conversa"
+                  aria-label={translate("Nova conversa", "New conversation")}
+                  title={translate("Nova conversa", "New conversation")}
                 >
                   <Plus className="w-4 h-4 text-muted-foreground" />
                 </button>
@@ -2253,8 +2260,8 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                       type="button"
                       onClick={() => persistLauncherMode("floating")}
                       className="p-1 hover:bg-secondary rounded transition-colors"
-                      aria-label="Voltar a flutuar"
-                      title="Voltar a flutuar"
+                      aria-label={translate("Voltar a flutuar", "Float again")}
+                      title={translate("Voltar a flutuar", "Float again")}
                     >
                       <Move className="w-4 h-4 text-muted-foreground" />
                     </button>
@@ -2262,8 +2269,8 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                       type="button"
                       onClick={() => persistLauncherMode("minimized")}
                       className="p-1 hover:bg-secondary rounded transition-colors"
-                      aria-label="Minimizar a Matrix"
-                      title="Minimizar a Matrix"
+                      aria-label={translate("Minimizar a Matrix", "Minimise MATRIX")}
+                      title={translate("Minimizar a Matrix", "Minimise MATRIX")}
                     >
                       <Minimize2 className="w-4 h-4 text-muted-foreground" />
                     </button>
@@ -2273,7 +2280,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   type="button"
                   onClick={() => setUpOpenState(false)}
                   className="p-1 hover:bg-secondary rounded transition-colors"
-                  aria-label="Fechar assistente"
+                  aria-label={translate("Fechar assistente", "Close assistant")}
                 >
                   <X className="w-4 h-4 text-muted-foreground" />
                 </button>
@@ -2308,7 +2315,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 data-matrix-request-state
                 className={cn("shrink-0", estadoVisivel === "generativa" ? "text-cyber-green" : estadoVisivel ? "text-cyber-yellow" : "text-muted-foreground")}
               >
-                {matrixRoutingStateLabel(estadoVisivel) ?? "Sem pedido em curso"}
+                {matrixRoutingStateLabel(estadoVisivel, language) ?? translate("Sem pedido em curso", "No request in progress")}
               </span>
             </div>
 
@@ -2320,15 +2327,15 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
   className="shrink-0 px-4 py-1 border-b border-border flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
 >
   <span className="truncate">
-    Privacidade · {fornecedor ? `fornecedor ${fornecedor}` : "fornecedor externo"} · {grantPersistenteActivo && alvoAutorizado === null
-      ? "autorizado para futuras explicações"
+    {translate("Privacidade · ", "Privacy · ")}{fornecedor ? `fornecedor ${fornecedor}` : translate("fornecedor externo", "external provider")} · {grantPersistenteActivo && alvoAutorizado === null
+      ? translate("autorizado para futuras explicações", "authorised for future explanations")
       : rotuloDeConsentimento(consentimentoProcessoEfectivo, alvoAutorizado, alvoConsentimento)}
     <span data-matrix-consent-indicator className="ml-2 normal-case tracking-normal text-foreground/80">
       {autorizacaoUmaVez
-        ? "só esta explicação"
+        ? translate("só esta explicação", "this explanation only")
         : consentimentoExterno.grant
-          ? "guardado nesta conta e computador"
-          : "sem autorização guardada"}
+          ? translate("guardado nesta conta e computador", "saved for this account and device")
+          : translate("sem autorização guardada", "no saved permission")}
     </span>
   </span>
   <button
@@ -2338,7 +2345,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     onClick={() => setAutorizacaoAberta(!autorizacaoAberta)}
     className="shrink-0 rounded border border-border px-2 py-0.5 normal-case tracking-normal hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
   >
-    {autorizacaoAberta ? "Fechar autorização" : consentimentoProcessoEfectivo ? "Rever autorização" : "Autorizar"}
+    {autorizacaoAberta ? translate("Fechar autorização", "Close consent") : consentimentoProcessoEfectivo ? translate("Rever autorização", "Review consent") : "Autorizar"}
   </button>
 </div>
 
@@ -2373,7 +2380,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                       // igual nos dois eixos, e um «local» sem causa continuaria a
                       // confundir autorização com indisponibilidade.
                       const rotulo = msg.role === "assistant"
-                        ? matrixRoutingStateLabel(msg.state) ?? matrixOriginLabel(msg.origin)
+                        ? matrixRoutingStateLabel(msg.state, language) ?? matrixOriginLabel(msg.origin, language)
                         : null
                       if (!rotulo) return null
                       return (
@@ -2411,7 +2418,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       }}
       className="rounded-full border border-border bg-secondary/60 px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
     >
-      Perguntar à MATRIX com IA
+      {translate("Perguntar à MATRIX com IA ", "Ask MATRIX with external AI ")}
     </button>
   </div>
 )}
@@ -2420,7 +2427,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     ref={consentCardRef}
     data-matrix-consent-card
     role="group"
-    aria-label={`Autorização para enviar medições ${explicacaoPendente?.pid != null ? "do PID " + explicacaoPendente.pid : "desta máquina"}`}
+    aria-label={`Autorização para enviar medições ${explicacaoPendente?.pid != null ? "do PID " + explicacaoPendente.pid : translate("desta máquina", "for this device")}`}
     className="flex justify-start"
   >
     {/* Compacto por omissão: a lista completa fica em «Ver detalhes». Um bloco
@@ -2429,10 +2436,10 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
         <p className="font-mono uppercase tracking-wider text-[10px] text-primary">
           {explicacaoPendente
-            ? "Aguarda autorização"
+            ? translate("Aguarda autorização", "Awaiting consent")
             : consentimentoProcessoEfectivo
-              ? "Autorização activa"
-              : "Sem autorização"}
+              ? translate("Autorização activa", "Consent active")
+              : translate("Sem autorização", "No consent")}
         </p>
         <p data-matrix-consent-target className="font-mono text-[10px] text-muted-foreground">
           {rotuloDoProcessoEmCausa({
@@ -2442,7 +2449,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             nome: processContext?.selectedProcess?.name ?? null,
           })}
           {" · "}
-          {fornecedor ? `fornecedor ${fornecedor}` : "fornecedor externo"}
+          {fornecedor ? `fornecedor ${fornecedor}` : translate("fornecedor externo", "external provider")}
         </p>
       </div>
       <p className="text-[11px] leading-snug">
@@ -2452,12 +2459,12 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       </p>
       <p data-matrix-consent-grant className="text-[10px] leading-snug text-muted-foreground">
         {autorizacaoUmaVez
-          ? "Esta autorização vale só para a próxima explicação; não é guardada nesta conta e computador."
+          ? translate("Esta autorização vale só para a próxima explicação; não é guardada nesta conta e computador.", "This permission covers only the next explanation. It is not saved for this account or device.")
           : consentimentoExterno.grant
             ? `Consentimento guardado nesta conta e computador até ${new Date(consentimentoExterno.grant.expiresAt).toLocaleDateString("pt-PT")} (${consentimentoExterno.descriptor?.validityDays ?? 30} dias), para futuras explicações de processos nesta instalação.`
             : consentimentoExterno.descriptor
               ? `Ao autorizar, podes escolher: só esta explicação, ou guardar nesta conta e computador por ${consentimentoExterno.descriptor.validityDays} dias para futuras explicações de processos nesta instalação.`
-              : "O descriptor local ainda não está disponível; sem ele nada é enviado ao fornecedor."}
+              : translate("O descriptor local ainda não está disponível; sem ele nada é enviado ao fornecedor.", "The local consent descriptor is unavailable. Nothing is sent to the provider without it.")}
       </p>
       {consentErro && (
         <p data-matrix-consent-error role="status" className="text-[10px] leading-snug text-cyber-yellow">
@@ -2465,16 +2472,16 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         </p>
       )}
       <details data-matrix-consent-details className="text-[10px] leading-snug text-muted-foreground">
-        <summary className="cursor-pointer select-none">Ver detalhes</summary>
+        <summary className="cursor-pointer select-none">{translate("Ver detalhes", "View details")}</summary>
         <div className="mt-1 space-y-1">
-          <p>Finalidade: explicação de processos.</p>
-          <p>Envia ao fornecedor de IA apenas: {CAMPOS_AUTORIZADOS.join(", ")}.</p>
-          <p>Nunca envia: {CAMPOS_NUNCAS_AUTORIZADOS.join(", ")}.</p>
+          <p>{translate("Finalidade: explicação de processos.", "Purpose: process explanations.")}</p>
+          <p>{translate("Envia ao fornecedor de IA apenas: ", "The AI provider receives only: ")}{CAMPOS_AUTORIZADOS.join(", ")}.</p>
+          <p>{translate("Nunca envia: ", "Never shared: ")}{CAMPOS_NUNCAS_AUTORIZADOS.join(", ")}.</p>
           <p>
             {grantPersistenteActivo && !autorizacaoUmaVez
               ? `Guardada nesta conta e computador para futuras explicações de processos nesta instalação até ${consentimentoExterno.grant ? new Date(consentimentoExterno.grant.expiresAt).toLocaleDateString("pt-PT") : ""}. O histórico privado continua limitado ao alvo de cada pedido.`
               : `Vale por esta conversa, para este processo e esta instância, até ${Math.round(AMBITO_CONSENTIMENTO.duracaoMs / 60000)} minutos.`}
-            {" "}A autorização pode ser retirada a qualquer momento, aqui, na barra de privacidade ou em Configurações.
+            {" "}{translate("A autorização pode ser retirada a qualquer momento, aqui, na barra de privacidade ou em Configurações. ", "You can revoke permission here, in the privacy bar or in Settings. ")}
           </p>
         </div>
       </details>
@@ -2484,20 +2491,20 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
           data-matrix-consent-checkbox
           checked={consentimentoProcessoEfectivo}
           readOnly
-          aria-label="Estado da autorização para este alvo"
+          aria-label={translate("Estado da autorização para este alvo", "Consent status for this target")}
         />
         <span>{consentimentoProcessoEfectivo
           ? (autorizacaoUmaVez
-            ? "Autorização activa só para esta explicação"
+            ? translate("Autorização activa só para esta explicação", "Permission active for this explanation only")
             : grantPersistenteActivo && alvoAutorizado === null
-              ? "Autorização persistente activa para futuras explicações"
-              : "Autorização persistente activa para este alvo")
-          : "Sem autorização para este alvo; escolhe uma das opções abaixo."}
+              ? translate("Autorização persistente activa para futuras explicações", "Saved permission active for future explanations")
+              : translate("Autorização persistente activa para este alvo", "Saved permission active for this target"))
+          : translate("Sem autorização para este alvo; escolhe uma das opções abaixo.", "There is no permission for this target. Choose an option below.")}
         </span>
       </label>
       {!consentimentoProcessoEfectivo && !explicacaoPendente && (
         <p className="text-[10px] leading-snug text-muted-foreground">
-          Nenhuma opção está pré-selecionada. A oferta A vale para um único envio; a oferta B guarda o consentimento nesta conta e computador.
+          {translate("Nenhuma opção está pré-selecionada. A oferta A vale para um único envio; a oferta B guarda o consentimento nesta conta e computador. ", "Neither option is preselected. Option A covers one request. Option B saves consent for this account and device. ")}
         </p>
       )}
       <div className="flex flex-wrap gap-2 pt-1">
@@ -2510,7 +2517,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
               onClick={() => { void autorizarAlvoEmCausa("uma-vez"); }}
               className="rounded border border-primary/40 px-2 py-1 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
             >
-              Só esta explicação
+              {translate("Só esta explicação ", "This explanation only ")}
             </button>
             <button
               type="button"
@@ -2519,7 +2526,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
               onClick={() => { void autorizarAlvoEmCausa("persistente"); }}
               className="rounded border border-primary/40 px-2 py-1 hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
             >
-              Guardar para futuras explicações
+              {translate("Guardar para futuras explicações ", "Save for future explanations ")}
             </button>
           </>
         )}
@@ -2530,7 +2537,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             onClick={revogarAlvoEmCausa}
             className="rounded border border-border px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            Revogar autorização
+            {translate("Revogar autorização ", "Revoke permission ")}
           </button>
         )}
         {explicacaoPendente && (
@@ -2540,7 +2547,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             onClick={() => recusarExplicacaoPendente()}
             className="rounded border border-border px-2 py-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
-            Continuar localmente, sem partilhar
+            {translate("Continuar localmente, sem partilhar ", "Continue locally without sharing ")}
           </button>
         )}
       </div>
@@ -2557,7 +2564,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                     <Sparkles className="w-3 h-3 text-primary" />
                   </motion.span>
                   <span className="text-[9px] font-mono uppercase text-muted-foreground tracking-widest">
-                    {phase === "streaming" ? "A Matrix está a escrever..." : "A Matrix está a pensar..."}
+                    {phase === "streaming" ? translate("A Matrix está a escrever...", "MATRIX is writing…") : translate("A Matrix está a pensar...", "MATRIX is thinking…")}
                   </span>
                 </div>
               )}
@@ -2601,14 +2608,14 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSend()}
-                  placeholder="Pergunta sobre segurança digital..."
+                  placeholder={translate("Pergunta sobre segurança digital...", "Ask about digital security…")}
                   className="w-full bg-background/50 border border-primary/30 rounded-xl pl-4 pr-16 py-2.5 text-xs font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
                 />
                 {canCancel ? (
                   <button
                     onClick={handleStop}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-destructive/20 text-destructive rounded-lg hover:scale-105 transition-transform"
-                    aria-label="Cancelar"
+                    aria-label={translate("Cancelar", "Cancel")}
                   >
                     <StopCircle className="w-3.5 h-3.5" />
                   </button>
@@ -2617,7 +2624,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                     onClick={handleSend}
                     disabled={!input.trim() || canCancel}
                     className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-primary text-primary-foreground rounded-lg hover:scale-105 transition-transform disabled:opacity-50 disabled:scale-100"
-                    aria-label="Enviar"
+                    aria-label={translate("Enviar", "Send")}
                   >
                     <Send className="w-3.5 h-3.5" />
                   </button>
@@ -2625,7 +2632,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
               </div>
               {(phase === "error" || phase === "rate_limited") && (
                 <button onClick={handleRetry} className="mt-2 flex items-center gap-1.5 text-[11px] font-mono text-cyber-yellow hover:text-primary">
-                  <RefreshCw className="w-3 h-3" /> Tentar novamente
+                  <RefreshCw className="w-3 h-3" />{translate(" Tentar novamente ", " Try again ")}
                 </button>
               )}
             </div>
@@ -2653,7 +2660,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         providerState={providerState}
         onVerify={async () => {
           const generation = credentialGeneration.current;
-          setProviderState("Ligação em verificação");
+          setProviderState(translate("Ligação em verificação", "Checking connection"));
           const result = await verifyMatrixProvider(API_BASE, authHeaders(), AbortSignal.timeout(6000));
           if (generation !== credentialGeneration.current) return;
           setMode(result.operational ? "online" : "local");
@@ -2676,11 +2683,11 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 origem: res.origem ?? atual.origem ?? null,
                 mecanismo: res.mecanismo ?? atual.mecanismo ?? null,
               }));
-              setProviderState(res.applied ? "Provider configurado — ligação não verificada" : "Chave guardada — API ainda não confirmou a configuração");
+              setProviderState(res.applied ? translate("Provider configurado — ligação não verificada", "Provider configured — connection not verified") : translate("Chave guardada — API ainda não confirmou a configuração", "Key saved — the API has not confirmed the configuration"));
             }
             return res;
           }
-          return { ok: false, error: "Bridge de credenciais seguras não disponível." };
+          return { ok: false, error: translate("Bridge de credenciais seguras não disponível.", "Secure credential bridge unavailable.") };
         }}
         onClearKey={async () => {
           credentialGeneration.current++;
@@ -2699,7 +2706,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 origem: null,
                 mecanismo: res.mecanismo ?? atual.mecanismo ?? null,
               }));
-              setProviderState(res.applied ? "Chave removida — modo local" : "Chave removida — API ainda não confirmou a remoção");
+              setProviderState(res.applied ? translate("Chave removida — modo local", "Key removed — local mode") : translate("Chave removida — API ainda não confirmou a remoção", "Key removed — the API has not confirmed removal"));
             }
             return res;
           }
@@ -2735,12 +2742,12 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             }
             setUpOpenState(!isOpen)
           }}
-          title="Olá! Sou a Matrix. Posso ajudar-te com segurança digital e com o CyberSafe."
+          title={translate("Olá! Sou a Matrix. Posso ajudar-te com segurança digital e com o CyberSafe.", "Hello! I’m MATRIX. Ask me about digital security or CyberSafe.")}
           className={cn(
             "relative w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-500 overflow-hidden group",
             isOpen ? "bg-card cyber-border rotate-90" : "bg-primary shadow-primary/40"
           )}
-          aria-label="Abrir assistente Matrix AI"
+          aria-label={translate("Abrir assistente Matrix AI", "Open MATRIX AI assistant")}
         >
           {isOpen ? (
             <X className="w-6 h-6 text-primary" />
@@ -2763,16 +2770,16 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             onClick={() => setMenuOpen((aberto) => !aberto)}
             aria-haspopup="menu"
             aria-expanded={menuOpen}
-            aria-label="Opções da Matrix"
+            aria-label={translate("Opções da Matrix", "MATRIX options")}
             className="flex items-center gap-1 rounded-lg border border-border bg-card/90 px-2 py-1 text-[10px] font-mono text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
             <MoreHorizontal className="w-3.5 h-3.5" />
-            {launcherMode === "docked" ? "Fixada" : "Opções"}
+            {launcherMode === "docked" ? "Fixada" : translate("Opções", "Options")}
           </button>
           {menuOpen && (
             <div
               role="menu"
-              aria-label="Opções da Matrix"
+              aria-label={translate("Opções da Matrix", "MATRIX options")}
               className="absolute bottom-full left-0 z-[110] mb-2 w-56 overflow-hidden rounded-xl border border-primary/30 bg-card/95 shadow-2xl backdrop-blur-xl"
             >
               {launcherMode === "docked" ? (
@@ -2783,7 +2790,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-mono text-foreground transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <PinOff className="w-3.5 h-3.5 text-primary" />
-                  Soltar na página
+                  {translate("Soltar na página ", "Undock ")}
                 </button>
               ) : (
                 <button
@@ -2793,7 +2800,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-mono text-foreground transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <PanelLeft className="w-3.5 h-3.5 text-primary" />
-                  Fixar na sidebar
+                  {translate("Fixar na sidebar ", "Dock to sidebar ")}
                 </button>
               )}
               <button
@@ -2806,7 +2813,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-mono text-foreground transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <PanelRight className="w-3.5 h-3.5 text-primary" />
-                Abrir painel lateral
+                {translate("Abrir painel lateral ", "Open side panel ")}
               </button>
               <button
                 type="button"
@@ -2815,7 +2822,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-mono text-foreground transition-colors hover:bg-primary/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
               >
                 <Minimize2 className="w-3.5 h-3.5 text-primary" />
-                Minimizar
+                {translate("Minimizar ", "Minimise ")}
               </button>
               {launcherMode === "floating" && (
                 <button
@@ -2825,7 +2832,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-mono text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Move className="w-3.5 h-3.5" />
-                  Repor posição
+                  {translate("Repor posição ", "Reset position ")}
                 </button>
               )}
             </div>

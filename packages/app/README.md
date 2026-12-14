@@ -4,13 +4,15 @@
 
 ## Internacionalização / Internationalisation
 
-Português de Portugal é o idioma inicial. A escolha de português ou inglês está no ecrã de entrada e em **Configurações → Geral**. A preferência é local ao perfil do renderer e não utiliza a conta ou os serviços.
+Português de Portugal é o idioma inicial. Escolhe **Português (Portugal)** ou **English** no ecrã de entrada ou em **Configurações → Geral → Idioma da interface**. No Electron, a preferência local aplica-se à aplicação, ao menu da tray e às notificações suportadas. Não é enviada à conta nem ao serviço de proteção.
 
-- A primeira etapa traduz o formulário de entrada, a navegação lateral, as breadcrumbs, os controlos de sessão e avisos na barra, e o cabeçalho das configurações.
-- As superfícies que continuam em português herdam o idioma do documento. As regiões traduzidas declaram `lang` e os nomes das opções de idioma usam o seu idioma próprio.
-- Para ampliar a cobertura, adiciona as duas versões ao catálogo `src/lib/appMessages.ts`. Mantém rotas, permissões, identificadores e valores de veredicto independentes do idioma. Traduções de erros do serviço devem usar códigos e parâmetros estáveis, preservando a distinção entre indisponível, inconclusivo e deteção.
-- Etapas seguintes: registo, onboarding e diálogos; Scanner, Ameaças, Monitor e Dashboard; MATRIX, PC Center, Otimização e restantes settings; por fim, tray, instalador, atualizador, notificações e exportações.
-- Antes da submissão ao AlternativeTo, verifica a cobertura PT/EN nos fluxos principais, revê capturas e descrições dos idiomas e confirma as plataformas distribuídas e o estado experimental de cada edição.
+Esta etapa abrange os textos principais de entrada, registo e onboarding, os 12 ecrãs principais, as configurações de aparência, os avisos de cobertura, as notificações desktop e a interface de atualização. O MATRIX inclui explicações offline traduzidas; os diagnósticos contextuais e as respostas de fornecedores podem ter um idioma diferente.
+
+Ao acrescentar mensagens, usa `src/lib/appMessages.ts` para a cópia partilhada e `useAppLanguage()` para a cópia específica de um componente. Traduz os estados do serviço a partir de códigos e parâmetros estáveis. Preserva as diferenças entre «indisponível», «inconclusivo» e «deteção», e disponibiliza os registos originais para diagnóstico. Mantém permissões, rotas e veredictos independentes do idioma.
+
+Antes de apresentar suporte bilingue completo, revê os detalhes técnicos sem códigos de origem, as lições do Simulador, as exportações, o instalador e os utilitários de serviço. Confirma os diálogos nativos em execução no Windows e nas edições Linux distribuídas.
+
+**English.** Portuguese is the default. Change the language on the sign-in screen or under **Settings → General → Interface language**. The choice is stored locally and applies to the app, the Electron tray menu and supported desktop notifications. Core screens and common status messages are available in both languages. Original diagnostic records, some exercise and report content, and external provider replies may still be in another language.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

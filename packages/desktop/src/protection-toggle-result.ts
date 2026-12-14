@@ -1,4 +1,4 @@
-import type { ProtectionCause, ProtectionToggleConfirmation, ServiceResponseMap } from "@cybersafe/shared-types";
+import { DEFAULT_APP_LANGUAGE, type AppLanguage, type ProtectionCause, type ProtectionToggleConfirmation, type ServiceResponseMap } from "@cybersafe/shared-types";
 
 /**
  * PONTE DE CONFIRMAÇÃO DA PROTEÇÃO (P0 contrato, 15/10).
@@ -158,7 +158,20 @@ export async function requestProtectionToggle(
  * Texto do toast de falha, com os dois sentidos separados: "o serviço não
  * confirmou" (não sabemos) não é "o serviço confirmou que não" (sabemos).
  */
-export function protectionFailToast(acao: "ativar" | "desativar", res: ProtectionActionResult): { title: string; body: string } {
+export function protectionFailToast(
+  acao: "ativar" | "desativar",
+  res: ProtectionActionResult,
+  language: AppLanguage = DEFAULT_APP_LANGUAGE,
+): { title: string; body: string } {
+  if (language === "en") {
+    const action = acao === "ativar" ? "enable" : "disable";
+    return {
+      title: `Could not ${action} protection`,
+      body: res.protectionEnabled === null
+        ? "The service did not confirm the current state. The protection panel shows the last valid reading."
+        : `The service confirmed that protection is ${res.protectionEnabled ? "on" : "off"}. See the protection panel for details.`,
+    };
+  }
   const causa = res.reason ? ` ${res.reason}.` : "";
   const title = `Não foi possível ${acao} a proteção`;
   if (res.protectionEnabled === null) {

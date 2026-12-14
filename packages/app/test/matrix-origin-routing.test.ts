@@ -342,6 +342,8 @@ import { isProcessListQuestion } from ${JSON.stringify(urlModulo("src/lib/proces
 import { acrescentarMensagem } from ${JSON.stringify(urlModulo("src/lib/matrixConversation.ts"))};
 import { isLocalSecurityQuestion } from ${JSON.stringify(urlModulo("src/lib/localSecurityReply.ts"))};
 const R = ((globalThis.__matrixSpies ??= { chamadas: [] as any[], anexadas: [] as any[] }));
+const language = 'pt-PT';
+const translate = (pt) => pt;
 const useCallback = (fn: any) => fn;
 const chamadasLocais = { protection: 0, hardware: 0 };
 const window = ${janelaFake};

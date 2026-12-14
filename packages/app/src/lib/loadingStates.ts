@@ -4,7 +4,7 @@ import type {
   EngineSubsystemStatus,
   ProtectionState,
 } from "@cybersafe/shared-types";
-import { wfpHealth } from "@cybersafe/shared-types";
+import { languageText, wfpHealth, type AppLanguage } from "@cybersafe/shared-types";
 
 /**
  * ── CONTRATO DE ESTADOS DE CARREGAMENTO ──────────────────────────────────────
@@ -128,6 +128,34 @@ export const LOADING_COPY = {
     "e repetir a sincronização não altera o âmbito da sessão.",
 } as const;
 
+const LOADING_COPY_EN = {
+  initializing: "Preparing the engine…",
+  initializingDetail: "Reading protection and system status.",
+  stillInitializing: "Still preparing the engine…",
+  stillInitializingDetail: "Startup is taking longer than usual. If it does not finish, check that the background service is running.",
+  unavailable: "Protection service unavailable.",
+  unavailableDetail: "The background service cannot be reached. CyberSafe will reconnect when it is available.",
+  unavailableDetailEngineStopped: "The service responded and reported that the engine is not running.",
+  ready: "Protection available.",
+  readyDetail: "The service responded and no components are missing.",
+  degraded: "Protection available with limited components.",
+  errorSubsystem: "A protection component reported an error.",
+  errorSync: "Could not synchronise with the service.",
+  refused: "Requests outside this session's scope.",
+  refusedDetail: "The service responded. Session policy refused the requested readings. Without confirmed readings, protection status is unknown. Retrying does not change this session's scope.",
+} satisfies Record<keyof typeof LOADING_COPY, string>;
+
+export function loadingCopy(language: AppLanguage) {
+  return language === "en" ? LOADING_COPY_EN : LOADING_COPY;
+}
+
+export function refusedReadingsText(count: number, language: AppLanguage): string {
+  return languageText(language,
+    `${count} ${count === 1 ? "leitura recusou" : "leituras recusaram"} por política desta sessão.`,
+    `${count} ${count === 1 ? "reading was" : "readings were"} refused by the session policy.`,
+  );
+}
+
 /** Rótulos PT-PT, iguais aos usados nos detalhes da proteção. */
 const CORE_SUBSYSTEMS: { key: keyof EngineHealth; label: string }[] = [
   { key: "yara", label: "YARA" },
@@ -140,28 +168,30 @@ const WFP_LABEL = "Proteção de rede avançada";
 
 function subsystemEntries(
   engine: EngineHealth | undefined,
+  language: AppLanguage,
 ): { label: string; status: EngineSubsystemStatus; busy?: boolean }[] {
   const entries: { label: string; status: EngineSubsystemStatus; busy?: boolean }[] = [];
   for (const { key, label } of CORE_SUBSYSTEMS) {
     const sub = engine?.[key] as EngineSubsystemHealth | undefined;
-    if (sub) entries.push({ label, status: sub.status, busy: sub.busy === true });
+    if (sub) entries.push({ label: key === "nativeEngine" ? languageText(language, label, "Native engine") : label, status: sub.status, busy: sub.busy === true });
   }
   const wfp = wfpHealth(engine);
-  if (wfp) entries.push({ label: WFP_LABEL, status: wfp.status });
+  if (wfp) entries.push({ label: languageText(language, WFP_LABEL, "Advanced network protection"), status: wfp.status });
   return entries;
 }
 
 function describeSubsystems(
   engine: EngineHealth | undefined,
   statuses: EngineSubsystemStatus[],
+  language: AppLanguage,
 ): string[] {
-  return subsystemEntries(engine)
+  return subsystemEntries(engine, language)
     .filter((entry) => entry.busy !== true && statuses.includes(entry.status))
     .map((entry) => {
       const palavra =
-        entry.status === "degraded" ? "degradado"
-          : entry.status === "error" ? "em erro"
-            : "indisponível";
+        entry.status === "degraded" ? languageText(language, "degradado", "degraded")
+          : entry.status === "error" ? languageText(language, "em erro", "error")
+            : languageText(language, "indisponível", "unavailable");
       return `${entry.label} (${palavra})`;
     });
 }
@@ -171,7 +201,9 @@ function describeSubsystems(
  * verificações é a ordem de honestidade: uma indisponibilidade confirmada nunca
  * pode ser rebaixada a «a carregar».
  */
-export function deriveLoadingState(input: LoadingInput): LoadingState {
+export function deriveLoadingState(input: LoadingInput, language: AppLanguage = "pt-PT"): LoadingState {
+  const copy = loadingCopy(language);
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   const timeoutMs = input.timeoutMs ?? DEFAULT_STARTUP_TIMEOUT_MS;
   const elapsedMs = input.elapsedMs ?? 0;
 
@@ -184,8 +216,8 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
       busy: false,
       canRetry: false,
       tone: "warn",
-      text: LOADING_COPY.unavailable,
-      detail: LOADING_COPY.unavailableDetail,
+      text: copy.unavailable,
+      detail: copy.unavailableDetail,
     };
   }
 
@@ -204,12 +236,12 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
         busy: false,
         canRetry: false,
         tone: "warn",
-        text: LOADING_COPY.unavailable,
-        detail: LOADING_COPY.unavailableDetailEngineStopped,
+        text: copy.unavailable,
+        detail: copy.unavailableDetailEngineStopped,
       };
     }
 
-    const emErro = describeSubsystems(engine, ["error"]);
+    const emErro = describeSubsystems(engine, ["error"], language);
     if (emErro.length > 0) {
       return {
         state: "ERROR",
@@ -217,12 +249,12 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
         busy: false,
         canRetry: true,
         tone: "warn",
-        text: LOADING_COPY.errorSubsystem,
-        detail: `Confirmado pelo serviço: ${emErro.join(", ")}. Isto é um estado confirmado, não uma espera.`,
+        text: copy.errorSubsystem,
+        detail: text(`Confirmado pelo serviço: ${emErro.join(", ")}. Isto é um estado confirmado, não uma espera.`, `The service confirmed: ${emErro.join(", ")}.`),
       };
     }
 
-    const limitados = describeSubsystems(engine, ["degraded", "unavailable"]);
+    const limitados = describeSubsystems(engine, ["degraded", "unavailable"], language);
     if (limitados.length > 0) {
       return {
         state: "DEGRADED",
@@ -230,8 +262,8 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
         busy: false,
         canRetry: false,
         tone: "warn",
-        text: LOADING_COPY.degraded,
-        detail: `Confirmado pelo serviço: ${limitados.join(", ")}.`,
+        text: copy.degraded,
+        detail: text(`Confirmado pelo serviço: ${limitados.join(", ")}.`, `The service confirmed: ${limitados.join(", ")}.`),
       };
     }
 
@@ -241,8 +273,8 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
       busy: false,
       canRetry: false,
       tone: "ok",
-      text: LOADING_COPY.ready,
-      detail: LOADING_COPY.readyDetail,
+      text: copy.ready,
+      detail: copy.readyDetail,
     };
   }
 
@@ -256,8 +288,8 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
       busy: false,
       canRetry: true,
       tone: "warn",
-      text: LOADING_COPY.errorSync,
-      detail: `${syncError} Podes repetir a sincronização.`,
+      text: copy.errorSync,
+      detail: text(`${syncError} Podes repetir a sincronização.`, "You can retry synchronisation."),
     };
   }
 
@@ -275,8 +307,8 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
       busy: false,
       canRetry: false,
       tone: "neutral",
-      text: LOADING_COPY.refused,
-      detail: `${recusas} ${recusas === 1 ? "leitura recusou" : "leituras recusaram"} por política desta sessão. ${LOADING_COPY.refusedDetail}`,
+      text: copy.refused,
+      detail: `${refusedReadingsText(recusas, language)} ${copy.refusedDetail}`,
     };
   }
 
@@ -290,8 +322,8 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
       busy: true,
       canRetry: false,
       tone: "neutral",
-      text: LOADING_COPY.stillInitializing,
-      detail: LOADING_COPY.stillInitializingDetail,
+      text: copy.stillInitializing,
+      detail: copy.stillInitializingDetail,
     };
   }
 
@@ -301,7 +333,7 @@ export function deriveLoadingState(input: LoadingInput): LoadingState {
     busy: true,
     canRetry: false,
     tone: "neutral",
-    text: LOADING_COPY.initializing,
-    detail: LOADING_COPY.initializingDetail,
+    text: copy.initializing,
+    detail: copy.initializingDetail,
   };
 }

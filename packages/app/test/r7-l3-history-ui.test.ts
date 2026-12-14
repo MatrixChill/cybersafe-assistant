@@ -482,7 +482,7 @@ describe("R7-L3-B 4 — o PDF do relatório liga-se ao caminho real", () => {
   test("canceled não é erro; sucesso só afirma o caminho devolvido", () => {
     assert.match(reports, /if \(result\.canceled === true\) \{\n\s*setPdfEstado\(\{ tipo: "inerte" \}\);/);
     assert.match(reports, /result\.success && typeof result\.path === "string" && result\.path !== ""/);
-    assert.match(reports, /PDF guardado em: \{pdfEstado\.caminho\}/);
+    assert.match(reports, /text\("PDF guardado em:\s*", "PDF saved to:\s*"\)\}\s*\{pdfEstado\.caminho\}/);
     assert.match(reports, /result\.error \?\? "A gravação não devolveu caminho nem razão/);
   });
 

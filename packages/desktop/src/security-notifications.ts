@@ -1,3 +1,5 @@
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
+
 /**
  * RECOVERY-SECURITY-20261014 (P0, qoder): decisao de notificacoes de
  * seguranca do desktop, separada do Electron para ser testavel com mocks
@@ -29,6 +31,7 @@ export type SecurityNotificationsDeps = {
   notificationsEnabled: () => boolean;
   isQuitting: () => boolean;
   now?: () => number;
+  language?: () => AppLanguage;
 };
 
 const DEFAULT_WINDOW_MS = 15_000;
@@ -150,6 +153,8 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
   function handleEvent(event: SecurityEventLike): void {
     if (deps.isQuitting() || !deps.notificationsEnabled()) return;
 
+    const language = deps.language?.() ?? "pt-PT";
+    const text = (pt: string, en: string) => languageText(language, pt, en);
     const data = asRecord(event.data);
 
     switch (event.type) {
@@ -158,43 +163,46 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
         // motor classificou como suspeito ou desconhecido.
         const verdict = typeof data.verdict === "string" ? data.verdict : undefined;
         const prefix =
-          verdict === "malicious" ? "Ameaça detetada em"
-            : verdict === "suspicious" ? "Ficheiro suspeito detetado:"
-              : "Deteção registada sobre";
-        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${prefix} ${subjectOf(data, "um ficheiro")}`);
+          verdict === "malicious" ? text("Ameaça detetada em", "Threat detected in")
+            : verdict === "suspicious" ? text("Ficheiro suspeito detetado:", "Suspicious file detected:")
+              : text("Deteção registada sobre", "Detection recorded for");
+        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${prefix} ${subjectOf(data, text("um ficheiro", "a file"))}`);
         return;
       }
 
       case "process.blocked":
         // O bloqueio real e de EXECUCAO (script.blocked/AMSI); dizer
         // "processo bloqueado" inferiria que o processo inteiro foi terminado.
-        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `Execução bloqueada: ${subjectOf(data, "processo")}`);
+        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${text("Execução bloqueada:", "Execution blocked:")} ${subjectOf(data, text("processo", "process"))}`);
         return;
 
       case "process.suspicious": {
         // Suspeito de baixa severidade fica fora: o motor publica varios
         // por minuto e o utilizador deixaria de ler os que importam.
         if (!HIGH_SEVERITIES.has(event.severity)) return;
-        emit(fingerprint(event, data), SUSPICIOUS_WINDOW_MS, `Comportamento suspeito: ${subjectOf(data, "processo")}`);
+        emit(fingerprint(event, data), SUSPICIOUS_WINDOW_MS, `${text("Comportamento suspeito:", "Suspicious behaviour:")} ${subjectOf(data, text("processo", "process"))}`);
         return;
       }
 
       case "quarantine.added": {
-        const file = safeBasename(textOf(data.fileName, data.artifactPath) ?? "ficheiro");
+        const file = safeBasename(textOf(data.fileName, data.artifactPath) ?? text("ficheiro", "file"));
         emit(
           fingerprint(event, data),
           DEFAULT_WINDOW_MS,
-          `Quarentena confirmada: ${file} foi colocado em quarentena.`,
+          text(`Quarentena confirmada: ${file} foi colocado em quarentena.`, `Quarantine confirmed: ${file} was quarantined.`),
         );
         return;
       }
 
       case "quarantine.failed": {
-        const file = safeBasename(textOf(data.fileName, data.artifactPath) ?? "ficheiro");
+        const file = safeBasename(textOf(data.fileName, data.artifactPath) ?? text("ficheiro", "file"));
         emit(
           fingerprint(event, data),
           DEFAULT_WINDOW_MS,
-          `Falha ao colocar ${file} em quarentena; isolamento não confirmado. Verifique a quarentena antes de repetir.`,
+          text(
+            `Falha ao colocar ${file} em quarentena; isolamento não confirmado. Verifique a quarentena antes de repetir.`,
+            `Could not quarantine ${file}. Isolation was not confirmed. Check quarantine before retrying.`,
+          ),
         );
         return;
       }
@@ -218,10 +226,10 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
           // só "desativada" escondia o estado intermedio. A copy do OFF nao
           // infere Windows/Defender — fala so do CyberSafe.
           const body = paused
-            ? "Proteção em tempo real em pausa."
+            ? text("Proteção em tempo real em pausa.", "Real-time protection is paused.")
             : !enabled
-              ? "O CyberSafe deixou de monitorizar novos ficheiros."
-              : "A proteção em tempo real foi reativada.";
+              ? text("O CyberSafe deixou de monitorizar novos ficheiros.", "CyberSafe stopped monitoring new files.")
+              : text("A proteção em tempo real foi reativada.", "Real-time protection has resumed.");
           deps.notify(TITLE, body);
         }
         return;
@@ -233,11 +241,11 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
         if (!["high", "critical"].includes(event.severity)) return;
         const essential = data.essentialUnavailable;
         if (essential !== true) return;
-        const name = safeBasename(textOf(data.name, data.engine) ?? "motor essencial");
+        const name = safeBasename(textOf(data.name, data.engine) ?? text("motor essencial", "essential engine"));
         emit(
           `engine.health:${name}`,
           ENGINE_WINDOW_MS,
-          `Motor essencial indisponível: ${name}. Proteção em modo degradado.`,
+          text(`Motor essencial indisponível: ${name}. Proteção em modo degradado.`, `Essential engine unavailable: ${name}. Protection is degraded.`),
         );
         return;
       }
@@ -252,6 +260,11 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
 
   function handleConnectionState(connected: boolean): void {
     if (deps.isQuitting() || !deps.notificationsEnabled()) return;
+    const language = deps.language?.() ?? "pt-PT";
+    const unavailable = languageText(language,
+      "O motor de proteção deixou de responder — proteção essencial indisponível.",
+      "The protection engine stopped responding. Essential protection is unavailable.",
+    );
     const down = !connected;
     if (motorDownKnown === undefined) {
       // Primeira noticia do motor no arranque: ligado e baseline silenciosa;
@@ -260,7 +273,7 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
       if (down) {
         deps.notify(
           TITLE,
-          "O motor de proteção deixou de responder — proteção essencial indisponível.",
+          unavailable,
         );
       }
       return;
@@ -270,8 +283,8 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
     deps.notify(
       TITLE,
       down
-        ? "O motor de proteção deixou de responder — proteção essencial indisponível."
-        : "O motor de proteção está restabelecido e disponível.",
+        ? unavailable
+        : languageText(language, "O motor de proteção está restabelecido e disponível.", "The protection engine has recovered and is available."),
     );
   }
 

@@ -78,7 +78,7 @@ test("painel é colocado pelo helper ancorado ao launcher (não por classe fixa)
 });
 
 test("identidade e ações do FAB permanecem (isto é só posicionamento)", () => {
-  assert.match(SRC, /aria-label="Abrir assistente Matrix AI"/, "ação/FAB do launcher alterada");
+  assert.match(SRC, /aria-label=\{translate\("Abrir assistente Matrix AI", "Open MATRIX AI assistant"\)\}/, "ação/FAB do launcher alterada");
   assert.match(SRC, />Matrix</, "identidade (título Matrix) do painel alterada");
   assert.match(SRC, /w-14 h-14 rounded-full/, "o FAB mudou de dimensão/shape");
 });

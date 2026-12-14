@@ -1,22 +1,24 @@
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 import type {UpdatesActions,UpdatesViewState} from "./appUpdateController";
 import {deriveControls,errorCodeMessage} from "./appUpdateModel";
 import {mapUpdaterSnapshot,type UpdaterAction,type UpdaterWindowView} from "./updaterWindowModel";
 
 /** State-to-view adapter; does not call IPC, derive trust or infer installation success. */
-export function deriveUpdaterFlow(state:UpdatesViewState):UpdaterWindowView {
+export function deriveUpdaterFlow(state:UpdatesViewState, language: AppLanguage = "pt-PT"):UpdaterWindowView {
+ const text = (pt: string, en: string) => languageText(language, pt, en);
  const {snapshot,busy,bridgeAvailable,loading,actionError,failedOperation}=state;
  if(!snapshot){
   return {phase:actionError?"error":bridgeAvailable?"idle":"unavailable",currentVersion:"",percent:null,cancelable:false,
    primaryAction:bridgeAvailable&&!loading&&actionError?"retry":undefined,
-   detail:actionError?errorCodeMessage(actionError.code):loading?"A consultar o estado do atualizador…":undefined};
+   detail:actionError?errorCodeMessage(actionError.code, language):loading?text("A consultar o estado do atualizador…", "Reading updater status…"):undefined};
  }
- const view=mapUpdaterSnapshot(snapshot);
+ const view=mapUpdaterSnapshot(snapshot, language);
  const controls=deriveControls(snapshot,busy,bridgeAvailable);
  view.cancelable=bridgeAvailable&&snapshot.status==="downloading"&&(busy===null||busy==="download"||busy==="check");
  if(snapshot.status==="error"){
   if(failedOperation==="install"){
    view.primaryAction=undefined;
-   view.detail="A instalação não será repetida automaticamente. Verifique o estado de recuperação antes de iniciar outra instalação.";
+   view.detail=text("A instalação não será repetida automaticamente. Verifique o estado de recuperação antes de iniciar outra instalação.", "Installation will not retry automatically. Check the recovery state before starting another installation.");
   }else if(failedOperation==="download"&&snapshot.latest&&snapshot.error&&["cancelled","offline","timeout","interrupted","integrity"].includes(snapshot.error.code)){
    view.primaryAction="retry-download";
   }else{
@@ -34,8 +36,8 @@ export function deriveUpdaterFlow(state:UpdatesViewState):UpdaterWindowView {
  if(view.primaryAction&&!allowedActions[view.primaryAction])view.primaryAction=undefined;
  if(actionError){
   const handoff=actionError.code==="installation"&&actionError.message.match(/^external installation handoff failed \(([A-Za-z0-9_.-]{1,100})\); recovery may be required$/);
-  const handoffDetail=handoff?`O handoff externo falhou. Motivo registado: ${handoff[1]}.`:errorCodeMessage(actionError.code);
-  view.detail=failedOperation==="install"?`${handoffDetail} Verifique o estado de recuperação antes de tentar instalar novamente.`:handoffDetail;
+  const handoffDetail=handoff?text(`O handoff externo falhou. Motivo registado: ${handoff[1]}.`, `The installer handoff failed. Recorded reason: ${handoff[1]}.`):errorCodeMessage(actionError.code, language);
+  view.detail=failedOperation==="install"?`${handoffDetail} ${text("Verifique o estado de recuperação antes de tentar instalar novamente.", "Check the recovery state before attempting another installation.")}`:handoffDetail;
  }
  return view;
 }

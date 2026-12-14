@@ -1,4 +1,6 @@
 import { resolveIdentity } from "./buildIdentity";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
+import { englishMatrixReplies } from "./matrixKnowledge.en";
 /**
  * Conhecimento LOCAL da MATRIX: respostas determinísticas, sem fornecedor de IA.
  *
@@ -107,7 +109,38 @@ const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
   ["saudacao", (t) => algum(t, ["oi", "ola", "bom dia", "boa tarde", "boa noite", "hello", "hey", "tudo bem"])],
 ];
 
-export function classificarIntencao(texto: string): MatrixIntent | null {
+const englishRules: ReadonlyArray<readonly [MatrixIntent, (text: string) => boolean]> = [
+  ["quarentena-restauro", t => algum(t, ["restore", "restoring"]) && algum(t, ["quarantine", "file", "isolated"])],
+  ["quarentena-motivo", t => algum(t, ["why", "reason"]) && algum(t, ["quarantine", "quarantined", "isolated"])],
+  ["quarentena", t => algum(t, ["quarantine", "quarantined"])],
+  ["clamav-degradado", t => algum(t, ["clamav", "clamscan"]) && algum(t, ["degraded", "unavailable", "failed", "timeout"])],
+  ["prova-carga", t => algum(t, ["engine health check", "signature loading check"])],
+  ["cobertura-recuperacao", t => algum(t, ["coverage recovery", "recovering coverage"])],
+  ["inconclusivo", t => algum(t, ["inconclusive", "incomplete scan"])],
+  ["usb", t => algum(t, ["usb", "removable drive", "external disk"])],
+  ["arranque", t => algum(t, ["startup", "start up", "slow to open"])],
+  ["versao", t => algum(t, ["what version", "installed version", "cybersafe version"])],
+  ["degradado", t => algum(t, ["degraded protection", "limited protection", "limited coverage", "protection is degraded", "protection limitations"])],
+  ["motores", t => algum(t, ["scan engines", "four engines", "4 engines", "security engines"])],
+  ["tempo-real", t => algum(t, ["real-time protection", "real time monitoring", "real-time monitor"])],
+  ["scanner", t => algum(t, ["quick scan", "deep scan", "folder scan", "scan modes", "how do i scan"])],
+  ["atualizacoes", t => algum(t, ["update", "updates", "new version"])],
+  ["otimizar", t => algum(t, ["optimise", "optimize", "temporary files", "free up space"])],
+  ["lento", t => algum(t, ["slow computer", "pc is slow", "computer is slow"])],
+  ["phishing", t => algum(t, ["fake email", "suspicious email"])],
+  ["engenharia-social", t => algum(t, ["social engineering"])],
+  ["melhorar-seguranca", t => algum(t, ["improve security", "improve my security", "protect my computer"])],
+  ["capacidades", t => algum(t, ["what can you do", "how can you help"])],
+  ["identidade", t => algum(t, ["who are you", "what is matrix"])],
+  ["saudacao", t => algum(t, ["hi", "good morning", "good evening"])],
+];
+
+export function classificarIntencao(texto: string, language: AppLanguage = "pt-PT"): MatrixIntent | null {
+  if (language === "en") {
+    // Keep established names and more specific intents before broad English matches.
+    if (contemTermo(texto, "eicar")) return "eicar";
+    for (const [intent, matches] of englishRules) if (matches(texto)) return intent;
+  }
   for (const [intencao, teste] of REGRAS) if (teste(texto)) return intencao;
   return null;
 }
@@ -256,15 +289,18 @@ export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixInt
   "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao",
 ]);
 
-export function respostaLocal(intencao: MatrixIntent): string {
+export function respostaLocal(intencao: MatrixIntent, language: AppLanguage = "pt-PT"): string {
   if (intencao === "versao") {
     const id = resolveIdentity();
     const v = id?.version && id.version !== "desconhecida" ? id.version : null;
     return v
-      ? `Tens o **CyberSafe Assistant ${v}**. Para procurar uma versão nova, abre **Atualizações** nas Definições: a atualização é verificada (assinatura Ed25519 e SHA-256) e instalada por ti.`
-      : "Não consigo ler a versão desta compilação. Vê-a em **Definições → Sobre**.";
+      ? languageText(language,
+        `Tens o **CyberSafe Assistant ${v}**. Para procurar uma versão nova, abre **Atualizações** nas Definições: a atualização é verificada (assinatura Ed25519 e SHA-256) e instalada por ti.`,
+        `You are running **CyberSafe Assistant ${v}**. Open **Settings → Updates** to see whether your installation can check for updates.`,
+      )
+      : languageText(language, "Não consigo ler a versão desta compilação. Vê-a em **Definições → Sobre**.", "The version of this build is unavailable. See **Settings → About**.");
   }
-  return RESPOSTAS[intencao];
+  return language === "en" ? englishMatrixReplies[intencao] : RESPOSTAS[intencao];
 }
 
 /** Guarda de tema: palavras inteiras, para «política de quarentena» não ser política. */

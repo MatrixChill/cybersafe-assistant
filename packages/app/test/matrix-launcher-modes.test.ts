@@ -168,7 +168,7 @@ describe("ligações na interface — o modo chega ao componente e à barra", ()
     assert.match(assistant, /aria-haspopup="menu"/, "o menu não é anunciado como menu");
     assert.match(assistant, /Fixar na sidebar/, "falta a ação de fixar no menu");
     assert.match(assistant, /Soltar na página/, "falta a ação de soltar no menu");
-    assert.match(assistant, />\s*Minimizar\s*</, "falta a ação de minimizar no menu");
+    assert.match(assistant, />\s*\{translate\("Minimizar\s*", "Minimise\s*"\)\}\s*</, "falta a ação de minimizar no menu");
   });
 
   test("o arrasto marca a zona de encaixe e larga-a em modo fixado", () => {
@@ -191,7 +191,7 @@ describe("ligações na interface — o modo chega ao componente e à barra", ()
   });
 
   test("minimizado é um botão real, com nome acessível e restauro", () => {
-    assert.match(assistant, /aria-label="Restaurar a Matrix"/, "o botão minimizado não tem nome");
+    assert.match(assistant, /aria-label=\{translate\("Restaurar a Matrix", "Restore MATRIX"\)\}/, "o botão minimizado não tem nome");
     assert.match(assistant, /persistLauncherMode\("floating"\)/, "minimizar não pode ser um caminho sem volta");
     assert.match(assistant, /computeMinimizedPos\(viewport\(\), launcherSize, sidebarWidth\)/, "o botão minimizado não usa a geometria contida");
   });

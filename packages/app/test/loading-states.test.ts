@@ -207,7 +207,7 @@ describe("loadingStates — integração mínima no App", () => {
     assert.match(app, /import \{ deriveLoadingState, DEFAULT_STARTUP_TIMEOUT_MS \} from "\.\/lib\/loadingStates"/);
     assert.match(app, /deriveLoadingState\(\{/);
     assert.match(boot, /import \{ BOOT_BODY_COPY \} from "\.\.\/lib\/loadingStates"/);
-    assert.match(boot, /\{BOOT_BODY_COPY\}/);
+    assert.match(boot, /\{text\(BOOT_BODY_COPY, "Preparing your security centre…"\)\}/);
     assert.doesNotMatch(app, /A preparar o seu centro de segurança.../, "a copy de arranque voltou a ser duplicada");
     assert.doesNotMatch(boot, /A preparar o seu centro de segurança.../, "a copy de arranque voltou a ser duplicada");
     // O banner lê o estado, não uma string solta.

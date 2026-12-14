@@ -250,7 +250,7 @@ describe("TP QUARANTINE V2 — prova estática dos ramos que o SSR não clica", 
     assert.notEqual(lugarTexto, -1, "faltava o texto do resultado");
     assert.ok(lugarPapel < lugarTexto, "o papel vem depois do texto, não anuncia nada");
     portadorAntesDoTexto(ramo("{emCurso && ("), "status", "A comunicar com o serviço", "voo em curso");
-    assert.match(fontePagina, /aria-label=\{QUARENTENA_ATUALIZAR_ARIA\}/, "a recarga é anunciada por nome");
+    assert.match(fontePagina, /aria-label=\{text\(QUARENTENA_ATUALIZAR_ARIA, "Refresh quarantine from the service"\)\}/, "a recarga é anunciada por nome");
   });
 
   test("V4: nada do resultado fica dependente da linha existir", () => {

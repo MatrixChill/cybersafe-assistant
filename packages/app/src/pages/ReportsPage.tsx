@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 ﻿import { useState, useMemo } from "react";
 import { FileBarChart, Download, Filter, Calendar, AlertTriangle, Shield, Activity, ArrowUpRight, Printer } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -148,6 +149,7 @@ const severityLabel: Record<string, string> = {
 };
 
 export default function ReportsPage({ events, threats, quarantine, protection, pcState }: ReportsPageProps) {
+  const { text } = useAppLanguage();
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
   /* Estado do caminho do PDF. Cinco casos e cada um diz o que aconteceu:
      - inerte: ainda ninguém pediu nada;
@@ -240,7 +242,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
     }
     const win = window.open("", "_blank", "width=860,height=640");
     if (!win) {
-      setPdfEstado({ tipo: "erro", mensagem: "O navegador bloqueou a janela de impressão; nada foi guardado." });
+      setPdfEstado({ tipo: "erro", mensagem: text("O navegador bloqueou a janela de impressão; nada foi guardado.", "The browser blocked the print window. Nothing was saved.") });
       return;
     }
     win.document.write(html);
@@ -261,7 +263,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
     if (typeof api !== "function") {
       setPdfEstado({
         tipo: "erro",
-        mensagem: "Esta janela não tem o guardador de PDF do CyberSafe. Usa «Abrir para imprimir».",
+        mensagem: text("Esta janela não tem o guardador de PDF do CyberSafe. Usa «Abrir para imprimir».", "PDF saving is unavailable in this window. Use ‘Open for printing’."),
       });
       return;
     }
@@ -283,7 +285,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
     } catch (e) {
       setPdfEstado({
         tipo: "erro",
-        mensagem: e instanceof Error ? e.message : "A gravação do PDF falhou sem mensagem.",
+        mensagem: e instanceof Error ? e.message : text("A gravação do PDF falhou sem mensagem.", "PDF saving failed without an error message."),
       });
     }
   }
@@ -517,10 +519,10 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
       <div className="flex items-center justify-between shrink-0">
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
-            Relatórios <span className="text-primary">&amp; Análise</span>
+            {text("Relatórios ", "Reports ")}<span className="text-primary">{text("&amp; Análise", "and Analysis")}</span>
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Resumo consolidado de segurança e histórico de eventos
+            {text("Resumo consolidado de segurança e histórico de eventos ", "Consolidated security summary and event history ")}
           </p>
         </div>
         {/* Duas ações separadas porque são duas coisas diferentes: gravar o
@@ -535,7 +537,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-colors text-sm font-mono disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Download className="w-4 h-4" />
-            {pdfEstado.tipo === "a_guardar" ? "A guardar…" : "Guardar PDF"}
+            {pdfEstado.tipo === "a_guardar" ? text("A guardar…", "Saving…") : text("Guardar PDF", "Save PDF")}
           </button>
           <button
             type="button"
@@ -543,7 +545,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
             className="flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-foreground hover:bg-secondary/60 transition-colors text-sm font-mono"
           >
             <Printer className="w-4 h-4" />
-            Abrir para imprimir
+            {text("Abrir para imprimir ", "Open for printing ")}
           </button>
         </div>
       </div>
@@ -551,11 +553,11 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 shrink-0">
         {[
-          { label: "Eventos Totais", value: stats.totalEvents, icon: Activity, color: "text-primary" },
-          { label: "Ameaças", value: stats.totalThreats, icon: AlertTriangle, color: stats.totalThreats > 0 ? "text-cyber-yellow" : "text-cyber-green" },
-          { label: "Alta + Crítica", value: stats.highCritical, icon: AlertTriangle, color: stats.highCritical > 0 ? "text-cyber-red" : "text-cyber-green" },
-          { label: "Em Quarentena", value: stats.quarantined, icon: Shield, color: "text-cyber-cyan" },
-          { label: "Fontes Ativas", value: stats.sources.length, icon: ArrowUpRight, color: "text-primary" },
+          { label: text("Eventos Totais", "Total events"), value: stats.totalEvents, icon: Activity, color: "text-primary" },
+          { label: text("Ameaças", "Threats"), value: stats.totalThreats, icon: AlertTriangle, color: stats.totalThreats > 0 ? "text-cyber-yellow" : "text-cyber-green" },
+          { label: text("Alta + Crítica", "High and critical"), value: stats.highCritical, icon: AlertTriangle, color: stats.highCritical > 0 ? "text-cyber-red" : "text-cyber-green" },
+          { label: text("Em Quarentena", "Quarantined"), value: stats.quarantined, icon: Shield, color: "text-cyber-cyan" },
+          { label: text("Fontes Ativas", "Active sources"), value: stats.sources.length, icon: ArrowUpRight, color: "text-primary" },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-card cyber-border rounded-xl p-4">
             <div className="flex items-center gap-2 mb-2">
@@ -570,7 +572,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
       {/* Severity Filter */}
       <div className="flex items-center gap-3 shrink-0">
         <Filter className="w-4 h-4 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground font-mono uppercase">Severidade:</span>
+        <span className="text-xs text-muted-foreground font-mono uppercase">{text("Severidade:", "Severity:")}</span>
         {(["all", "critical", "high", "medium", "low"] as SeverityFilter[]).map(f => (
           <button
             key={f}
@@ -586,24 +588,24 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
           </button>
         ))}
         <span className="text-xs text-muted-foreground font-mono ml-auto">
-          {filteredThreats.length} resultado(s)
+          {filteredThreats.length}{text(" resultado(s) ", " results ")}
         </span>
       </div>
 
       {/* Threat Table */}
       <div className="cyber-border rounded-xl flex-1 overflow-hidden flex flex-col">
         <div className="grid grid-cols-12 gap-4 items-center p-4 border-b border-border/50 bg-sidebar/50 text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
-          <div className="col-span-2">Data / Hora</div>
-          <div className="col-span-2">Severidade</div>
-          <div className="col-span-3">Tipo</div>
-          <div className="col-span-4">Resumo</div>
-          <div className="col-span-1 text-right">Fonte</div>
+          <div className="col-span-2">{text("Data / Hora", "Date / time")}</div>
+          <div className="col-span-2">{text("Severidade", "Severity")}</div>
+          <div className="col-span-3">{text("Tipo", "Type")}</div>
+          <div className="col-span-4">{text("Resumo", "Summary")}</div>
+          <div className="col-span-1 text-right">{text("Fonte", "Source")}</div>
         </div>
         <div className="flex-1 overflow-y-auto scrollbar-hide">
           {filteredThreats.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-muted-foreground space-y-4">
               <FileBarChart className="w-12 h-12 opacity-20" />
-              <p className="font-mono text-sm">Nenhuma ameaça registada com esta severidade</p>
+              <p className="font-mono text-sm">{text("Nenhuma ameaça registada com esta severidade", "No threats recorded at this severity")}</p>
             </div>
           ) : (
             <div className="flex flex-col">
@@ -644,13 +646,13 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
         <div className="fixed bottom-6 right-6 z-[110] animate-in slide-in-from-bottom-4 max-w-[min(100%-3rem,42rem)]" role="status" aria-live="polite">
           <div className="px-4 py-3 rounded-lg bg-card border border-primary/30 shadow-lg text-sm font-mono text-primary flex items-start gap-2">
             <Download className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
-            <span className="break-all">PDF guardado em: {pdfEstado.caminho}</span>
+            <span className="break-all">{text("PDF guardado em: ", "PDF saved to: ")}{pdfEstado.caminho}</span>
             <button
               type="button"
               onClick={() => setPdfEstado({ tipo: "inerte" })}
               className="ml-auto shrink-0 underline underline-offset-2 text-xs"
             >
-              Fechar
+              {text("Fechar ", "Close ")}
             </button>
           </div>
         </div>
@@ -660,13 +662,13 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
         <div className="fixed bottom-6 right-6 z-[110] animate-in slide-in-from-bottom-4 max-w-[min(100%-3rem,32rem)]" role="status" aria-live="polite">
           <div className="px-4 py-3 rounded-lg bg-card border border-primary/30 shadow-lg text-sm font-mono text-primary flex items-start gap-2">
             <Printer className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
-            <span>Relatório aberto na janela de impressão — aí escolhe «Guardar como PDF».</span>
+            <span>{text("Relatório aberto na janela de impressão — aí escolhe «Guardar como PDF».", "The report opened in the print window. Choose ‘Save as PDF’ there.")}</span>
             <button
               type="button"
               onClick={() => setPdfEstado({ tipo: "inerte" })}
               className="ml-auto shrink-0 underline underline-offset-2 text-xs"
             >
-              Fechar
+              {text("Fechar ", "Close ")}
             </button>
           </div>
         </div>
@@ -682,7 +684,7 @@ export default function ReportsPage({ events, threats, quarantine, protection, p
               onClick={() => setPdfEstado({ tipo: "inerte" })}
               className="ml-auto shrink-0 underline underline-offset-2 text-xs"
             >
-              Fechar
+              {text("Fechar ", "Close ")}
             </button>
           </div>
         </div>

@@ -98,7 +98,7 @@ describe("contagens que descrevem o que está em ecrã", () => {
   });
 
   test("lista vazia não é contada como amostra de zero em zero", () => {
-    assert.match(monitor, /processes\.length === 0\n?\s*\?\s*"Nenhum processo no inventário recebido"/,
+    assert.match(monitor, /processes\.length === 0\n?\s*\?\s*text\("Nenhum processo no inventário recebido", "No processes in the received inventory"\)/,
       "sem linhas não há «X de Y» a mostrar");
   });
 

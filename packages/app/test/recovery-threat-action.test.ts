@@ -266,7 +266,7 @@ describe("threat manual quarantine — confirmacao visivel de sucesso (UI)", () 
     assert.match(fonte, /Quarentena confirmada pelo serviço\./);
     const onReloadBlock = fonte.slice(fonte.indexOf("onReload: () => {"), fonte.indexOf("onSettled: () => setQuarantineBusy(false)"))
     assert.ok(onReloadBlock.length > 0 && onReloadBlock.length < 600, "bloco onReload encontrado")
-    assert.match(onReloadBlock, /setQuarantineNotice\("Quarentena confirmada pelo serviço\."\)/);
+    assert.match(onReloadBlock, /setQuarantineNotice\(text\("Quarentena confirmada pelo serviço\.", "Quarantine confirmed by the service\."\)\)/);
     assert.doesNotMatch(onReloadBlock, /setQuarantineAlert\(null\)/, "o sucesso nao esconde o alerta na propria callback");
   });
 });

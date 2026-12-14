@@ -2969,3 +2969,4 @@ export interface ResourceControllerState {
   self: SelfUsageProcess[];
   sampledAt: string;
 }
+export { DEFAULT_APP_LANGUAGE, isAppLanguage, languageText, type AppLanguage } from "./language.js";

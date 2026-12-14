@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { useEffect, useMemo, useState } from "react"
 import {
   ShieldCheck, HardDrive, RefreshCw,
@@ -229,6 +230,7 @@ export default function OtimizarPage({
   onOptimizationChange?: (settings: OptimizationPreferences) => void;
   processes?: ProcessSnapshot[];
 }) {
+  const { text } = useAppLanguage();
   const [cartoes, setCartoes] = useState<OptimizeCartao[]>(() => cartoesIniciais());
   const cpuUsage = cpuUsageDisplay(hardware?.cpu);
   const ramUsage = ramUsageDisplay(hardware?.ram);
@@ -321,7 +323,7 @@ export default function OtimizarPage({
       substituir(cartao.id, {
         ...cartao,
         estado: "nao-aplicavel",
-        mensagem: "Sem ligação ao motor de proteção nesta janela: nada foi medido nem alterado.",
+        mensagem: text("Sem ligação ao motor de proteção nesta janela: nada foi medido nem alterado.", "The protection engine is disconnected. Nothing was measured or changed."),
       });
       return;
     }
@@ -338,7 +340,7 @@ export default function OtimizarPage({
         if (!saude) {
           substituir(cartao.id, aplicarDesfecho(cartao, "verificacao", {
             ok: false,
-            mensagem: "O serviço devolveu uma leitura vazia: não é possível afirmar nada.",
+            mensagem: text("O serviço devolveu uma leitura vazia: não é possível afirmar nada.", "The service returned an empty reading. The state is unknown."),
           }));
           return;
         }
@@ -367,7 +369,7 @@ export default function OtimizarPage({
           ok: true,
           severidade: piorSeveridade ?? estado.severidade,
           evidencia: `estado medido: ${estado.rotulo} · nota do serviço ${saude.score}/100 · ${saude.recommendations.length} recomendação(ões) · lido às ${agora()}`,
-          mensagem: pior ? `${pior.title}: ${pior.suggestion || pior.description}` : "Sem recomendações com severidade medida.",
+          mensagem: pior ? `${pior.title}: ${pior.suggestion || pior.description}` : text("Sem recomendações com severidade medida.", "No recommendations with measured severity."),
         }));
         return;
       }
@@ -405,7 +407,7 @@ export default function OtimizarPage({
 
       substituir(cartao.id, aplicarDesfecho(cartao, "correcao", {
         ok: false,
-        mensagem: "Esta linha não tem nenhuma operação ligada: nada foi feito.",
+        mensagem: text("Esta linha não tem nenhuma operação ligada: nada foi feito.", "This check has no action attached. No changes were made."),
       }));
     } catch (erro) {
       substituir(cartao.id, aplicarDesfecho(cartao, "correcao", {
@@ -453,12 +455,12 @@ export default function OtimizarPage({
           em uma linha; a explicação longa de cada lista vive na lista dela. */}
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="min-w-[260px] flex-1">
-          <p className="eyebrow-label">Segurança do sistema</p>
+          <p className="eyebrow-label">{text("Segurança do sistema", "System security")}</p>
           <h1 className="page-title mt-1.5 text-2xl font-bold font-mono tracking-tight leading-tight text-foreground">
-            Otimizar Sistema
+            {text("Otimizar Sistema ", "Optimise system ")}
           </h1>
           <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
-            O que foi medido nesta máquina, o que vale a pena fazer e o que só tu podes confirmar.
+            {text("O que foi medido nesta máquina, o que vale a pena fazer e o que só tu podes confirmar. ", "See what was measured, what could help and which actions require your confirmation. ")}
           </p>
         </div>
 
@@ -486,7 +488,7 @@ export default function OtimizarPage({
             aria-valuenow={progresso.percentagem}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Progresso das linhas vistas"
+            aria-label={text("Progresso das linhas vistas", "Progress on reviewed checks")}
           >
             <div className="progress-bar-fill" style={{ width: `${progresso.percentagem}%` }} />
           </div>
@@ -497,7 +499,7 @@ export default function OtimizarPage({
             <span className={progresso.corrigidos > 0 ? CHIP.ok : CHIP.neutro}>
               {progresso.corrigidos} correç{progresso.corrigidos === 1 ? "ão" : "ões"}
             </span>
-            <span className="row-meta">«Vistos» é o que já foi medido ou tentado.</span>
+            <span className="row-meta">{text("«Vistos» é o que já foi medido ou tentado.", "Reviewed checks have been measured or attempted.")}</span>
           </div>
         </div>
       </header>
@@ -526,23 +528,23 @@ export default function OtimizarPage({
         {/* 1 · Proteção global — o painel do serviço, com a origem escrita. */}
         <div className="stat-card flex flex-col gap-3 p-4">
           <div className="min-w-0">
-            <p className="eyebrow-label">Estado global da proteção</p>
+            <p className="eyebrow-label">{text("Estado global da proteção", "Overall protection status")}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
               {aLerEstado ? (
                 <span className="state-chip state-chip--proc">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                  A ler o estado de proteção…
+                  {text("A ler o estado de proteção… ", "Reading protection status… ")}
                 </span>
               ) : semLeitura ? (
-                <span className={CHIP.neutro}>{metaNivel.label} · sem leitura do motor</span>
+                <span className={CHIP.neutro}>{metaNivel.label}{text(" · sem leitura do motor", " · no engine reading")}</span>
               ) : (
                 <span className={CHIP[TOM_DO_NIVEL[protecao.nivel]]}>{metaNivel.label}</span>
               )}
             </div>
             <div className="row-meta mt-2 flex flex-wrap gap-x-3 gap-y-1">
-              <span>Tempo real: {tempoReal ? tempoReal.text : "sem leitura"}</span>
-              <span>Motores: {motoresRespostas === null ? "sem leitura" : `${motoresRespostas} de ${MOTORES.length} a responder`}{motoresAVerificar > 0 ? ` · ${motoresAVerificar} a verificar` : ""}</span>
-              {protecao.pontuacao != null && <span>Nota do motor: {protecao.pontuacao}/100</span>}
+              <span>{text("Tempo real: ", "Real time: ")}{tempoReal ? tempoReal.text : text("sem leitura", "no reading")}</span>
+              <span>Motores: {motoresRespostas === null ? text("sem leitura", "no reading") : `${motoresRespostas} de ${MOTORES.length} a responder`}{motoresAVerificar > 0 ? ` · ${motoresAVerificar} a verificar` : ""}</span>
+              {protecao.pontuacao != null && <span>{text("Nota do motor: ", "Engine note: ")}{protecao.pontuacao}/100</span>}
             </div>
             <p className="row-meta mt-2">
               {protecao.servicoLigado === false
@@ -563,14 +565,14 @@ export default function OtimizarPage({
             className="mt-auto inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/60"
           >
             <ShieldCheck className="h-4 w-4" aria-hidden />
-            Ver detalhes da proteção
+            {text("Ver detalhes da proteção ", "View protection details ")}
           </button>
         </div>
 
         {/* 2 · Verificações automáticas — o número é o das que JÁ responderam
             (medidas, corrigidas ou falhadas), não o das que o catálogo tem. */}
         <div className="stat-card flex flex-col gap-3 p-4">
-          <p className="eyebrow-label">Verificações automáticas</p>
+          <p className="eyebrow-label">{text("Verificações automáticas", "Automatic checks")}</p>
           <div className="flex items-baseline gap-2">
             <span className="text-2xl font-semibold tabular-nums text-foreground">
               {progressoVerificacoes.vistos}
@@ -580,7 +582,7 @@ export default function OtimizarPage({
             </span>
           </div>
           <p className="row-meta">
-            Medem esta máquina sem pedir decisão e sem escrever nada. O que falhou volta a correr.
+            {text("Medem esta máquina sem pedir decisão e sem escrever nada. O que falhou volta a correr. ", "These checks read system data without making changes or requesting confirmation. Failed checks are retried. ")}
           </p>
 
           <div className="mt-auto space-y-1.5">
@@ -591,8 +593,8 @@ export default function OtimizarPage({
               className="cyber-glow inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-all hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {aExecutar ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              {aExecutar ? "A verificar…"
-                : porVerificar.length === 0 ? "Nada por verificar"
+              {aExecutar ? text("A verificar…", "Checking…")
+                : porVerificar.length === 0 ? text("Nada por verificar", "No pending checks")
                 : `Verificar tudo agora (${porVerificar.length})`}
             </button>
 
@@ -632,29 +634,29 @@ export default function OtimizarPage({
               {progresso.vistos > 0 ? <CircleCheck className="h-4 w-4" /> : <Info className="h-4 w-4" />}
             </span>
             <div className="min-w-0">
-              <p className="eyebrow-label">Problemas comprovados</p>
+              <p className="eyebrow-label">{text("Problemas comprovados", "Confirmed issues")}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{problemasComprovados}</p>
             </div>
           </div>
           <p className="row-meta">
             {problemasComprovados > 0
-              ? "Cada um veio de uma medição desta máquina. As linhas marcadas estão nas listas abaixo."
+              ? text("Cada um veio de uma medição desta máquina. As linhas marcadas estão nas listas abaixo.", "Each issue was measured on this computer. The affected checks are highlighted below.")
               : progresso.vistos > 0
-                ? "As verificações que correram não encontraram falhas. Isto não é uma aprovação do que ainda não foi visto."
-                : "Ainda não há problemas comprovados: esta contagem só sobe com uma medição — não com recomendações."}
+                ? text("As verificações que correram não encontraram falhas. Isto não é uma aprovação do que ainda não foi visto.", "The checks that ran found no failures. Checks that have not run are still unverified.")
+                : text("Ainda não há problemas comprovados: esta contagem só sobe com uma medição — não com recomendações.", "No issues have been confirmed yet. Only measured issues count here.")}
           </p>
         </div>
 
         {/* 4 · Este PC agora — telemetria. É OUTRA medida e fica fora da faixa
             do motor de proteção, sem se somar a ela. */}
         <div className="stat-card flex flex-col gap-3 p-4">
-          <p className="eyebrow-label">Este PC agora</p>
+          <p className="eyebrow-label">{text("Este PC agora", "This PC now")}</p>
           {hardware && cpuUsage.value != null && ramUsage.value != null ? (
             <p className="text-2xl font-semibold tabular-nums text-foreground">
               CPU {cpuUsage.text} · RAM {ramUsage.text}
             </p>
           ) : (
-            <p className="text-2xl font-semibold text-muted-foreground">Sem leitura</p>
+            <p className="text-2xl font-semibold text-muted-foreground">{text("Sem leitura", "No reading")}</p>
           )}
           <p className="row-meta">
             {espaco && espaco.urgency !== "unknown" && espaco.freeGb != null
@@ -731,7 +733,7 @@ export default function OtimizarPage({
             Definições de segurança
           </h2>
           <span className="row-meta tabular-nums">
-            {fontesDefinicoes === null ? "sem leitura" : `${fontesDefinicoes.length} fonte(s)`}
+            {fontesDefinicoes === null ? text("sem leitura", "no reading") : `${fontesDefinicoes.length} fonte(s)`}
           </span>
         </div>
         <p className="row-meta -mt-2 mb-3">

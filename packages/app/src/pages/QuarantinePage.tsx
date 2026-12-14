@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { QuarantineEntry } from "@cybersafe/shared-types";
 import { AlertCircle, Archive, RotateCcw, Trash2, ChevronDown, ChevronRight, CheckCircle2, Loader2 } from "lucide-react";
@@ -289,6 +290,7 @@ function isolationLine(entry: QuarantineEntry): { text: string; warn: boolean } 
  * Lab V2 exclui explicitamente efeitos de tabelas, relatórios e texto crítico.
  */
 export default function QuarantinePage({ entries, onChanged, embedded = false, quarantinePolicy, estadoLeitura }: QuarantinePageProps) {
+  const { language, text } = useAppLanguage();
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -360,7 +362,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
     setResumoLote(null);
     const api = window.electronAPI;
     if (!api) {
-      setResumoLote({ tipo: "sem_confirmacao", texto: "Sem ligação ao serviço de quarentena nesta janela; nada foi tentado." });
+      setResumoLote({ tipo: "sem_confirmacao", texto: text("Sem ligação ao serviço de quarentena nesta janela; nada foi tentado.", "The quarantine service is disconnected in this window. No operation was attempted.") });
       return;
     }
     if (alvos.length === 0) return;
@@ -390,7 +392,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
     setPending(null);
     setBandeira(null);
     if (!api) {
-      setBandeira({ id: entry.id, fileName: entry.fileName, tipo: "sem_confirmacao", mensagem: "Sem ligação ao serviço de quarentena nesta janela." });
+      setBandeira({ id: entry.id, fileName: entry.fileName, tipo: "sem_confirmacao", mensagem: text("Sem ligação ao serviço de quarentena nesta janela.", "The quarantine service is disconnected in this window.") });
       return;
     }
     setBusyId(entry.id);
@@ -416,7 +418,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
 
   const total = entries.length;
   const lista = decideEstadoLista(estadoLeitura, total);
-  const politica = quarantinePolicyLabel(quarantinePolicy);
+  const politica = quarantinePolicyLabel(quarantinePolicy, language);
   // O resumo conta POR ESTADO: chamar "isolados" a tudo era a mentira do
   // cabeçalho (RECOVERY-SECURITY-20261014).
   const counts = useMemo(
@@ -439,8 +441,8 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
             {counts.confirmed} {counts.confirmed === 1 ? "confirmado" : "confirmados"}
           </span>
         )}
-        {counts.recovery > 0 && <span className="state-chip state-chip--warn">{counts.recovery} a recuperar</span>}
-        {counts.legacy > 0 && <span className="state-chip state-chip--na">{counts.legacy} por verificar</span>}
+        {counts.recovery > 0 && <span className="state-chip state-chip--warn">{counts.recovery}{text(" a recuperar", " recovering")}</span>}
+        {counts.legacy > 0 && <span className="state-chip state-chip--na">{counts.legacy}{text(" por verificar", " unverified")}</span>}
       </div>
     );
 
@@ -455,10 +457,10 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
       {chapas}
       {selecionados.size > 0 && (
         <>
-          <span className="row-meta">{selecionados.size} selecionado{selecionados.size === 1 ? "" : "s"}</span>
-          <button type="button" disabled={aLote || busyId !== null} onClick={() => { setBandeira(null); setResumoLote(null); setLote({ acao: "restore" }); }} className={BOTAO_NEUTRO}>Restaurar selecionados</button>
-          <button type="button" disabled={aLote || busyId !== null} onClick={() => { setBandeira(null); setResumoLote(null); setLote({ acao: "delete" }); }} className={BOTAO_DESTRUTIVO}>Eliminar selecionados</button>
-          <button type="button" disabled={aLote} onClick={() => setSelecionados(new Set())} className={BOTAO_NEUTRO}>Limpar seleção</button>
+          <span className="row-meta">{text(`${selecionados.size} selecionado${selecionados.size === 1 ? "" : "s"}`, `${selecionados.size} selected`)}</span>
+          <button type="button" disabled={aLote || busyId !== null} onClick={() => { setBandeira(null); setResumoLote(null); setLote({ acao: "restore" }); }} className={BOTAO_NEUTRO}>{text("Restaurar selecionados", "Restore selected")}</button>
+          <button type="button" disabled={aLote || busyId !== null} onClick={() => { setBandeira(null); setResumoLote(null); setLote({ acao: "delete" }); }} className={BOTAO_DESTRUTIVO}>{text("Eliminar selecionados", "Delete selected")}</button>
+          <button type="button" disabled={aLote} onClick={() => setSelecionados(new Set())} className={BOTAO_NEUTRO}>{text("Limpar seleção", "Clear selection")}</button>
         </>
       )}
       <button
@@ -466,20 +468,20 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
         onClick={() => void recarregar()}
         disabled={aRecarregar || estadoLeitura === "a_ler" || busyId !== null}
         className={falhouLeitura ? BOTAO_LIGADO : BOTAO_NEUTRO}
-        aria-label={QUARENTENA_ATUALIZAR_ARIA}
+        aria-label={text(QUARENTENA_ATUALIZAR_ARIA, "Refresh quarantine from the service")}
       >
         {aRecarregar || estadoLeitura === "a_ler" ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
         ) : (
           <RotateCcw className="h-3.5 w-3.5" aria-hidden />
         )}
-        {falhouLeitura ? QUARENTENA_TENTAR_NOVAMENTE : QUARENTENA_ATUALIZAR}
+        {falhouLeitura ? text(QUARENTENA_TENTAR_NOVAMENTE, "Try again") : text(QUARENTENA_ATUALIZAR, "Refresh")}
       </button>
     </div>
   );
 
   return (
-    <div className={cn(embedded ? "v2-quarantine flex flex-col gap-4" : "v2-quarantine page-shell mx-auto max-w-5xl")}>
+    <div className={cn(embedded ? "v2-quarantine flex flex-col gap-4" : "v2-quarantine page-shell mx-auto max-w-5xl")} lang={language}>
       {/* P0-3 (15/10): o estado REAL da politica de quarentena, dito pelo
           servico — visivel antes de qualquer lista. */}
       <p role="status" className={cn("row-note", POLITICA_TINTA[politica.tone])}>
@@ -514,21 +516,21 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
             className={BOTAO_NEUTRO}
             aria-label={`Fechar o resultado da operação sobre ${bandeira.fileName}`}
           >
-            Fechar
+            {text("Fechar ", "Close ")}
           </button>
         </div>
       )}
 
       {recuperada && (
         <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2">
-          <p className="row-note min-w-0 flex-1 text-cyber-green">{QUARENTENA_RECUPERADA_NOTE}</p>
+          <p className="row-note min-w-0 flex-1 text-cyber-green">{text(QUARENTENA_RECUPERADA_NOTE, "Connection restored. This list reflects the latest reading.")}</p>
           <button
             type="button"
             onClick={() => setRecuperada(false)}
             className={BOTAO_NEUTRO}
-            aria-label="Fechar a nota de ligação recuperada"
+            aria-label={text("Fechar a nota de ligação recuperada", "Dismiss reconnection notice")}
           >
-            Entendido
+            {text("Entendido ", "Got it ")}
           </button>
         </div>
       )}
@@ -542,9 +544,9 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
               <Archive className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <h1 className="row-title text-base">Quarentena</h1>
+              <h1 className="row-title text-base">{text("Quarentena", "Quarantine")}</h1>
               <p className="row-note">
-                Registos da quarentena. O isolamento só é afirmado quando confirmado; restaurar ou eliminar é permanente.
+                {text("Registos da quarentena. O isolamento só é afirmado quando confirmado; restaurar ou eliminar é permanente. ", "Quarantine records. Isolation is shown only when confirmed. Restoring or deleting an item is permanent. ")}
               </p>
             </div>
           </div>
@@ -565,7 +567,9 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
               lista.banner === "falhou" ? "text-cyber-yellow" : "text-muted-foreground",
             )}
           >
-            {lista.banner === "falhou" ? QUARENTENA_FALHA_NOTE : QUARENTENA_LER_NOTE}
+            {lista.banner === "falhou"
+              ? text(QUARENTENA_FALHA_NOTE, "Could not read quarantine. Any entries shown come from the last confirmed reading. The current contents are unknown.")
+              : text(QUARENTENA_LER_NOTE, "Reading quarantine from the service…")}
           </p>
         </div>
       )}
@@ -576,7 +580,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
       {resumoLote && (
         <div role={PAPEL_BANDEIRA[resumoLote.tipo]} data-tipo={resumoLote.tipo} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border p-2.5">
           <p className="row-note min-w-0 flex-1">{resumoLote.texto}</p>
-          <button type="button" onClick={() => setResumoLote(null)} className={BOTAO_NEUTRO}>Fechar</button>
+          <button type="button" onClick={() => setResumoLote(null)} className={BOTAO_NEUTRO}>{text("Fechar", "Close")}</button>
         </div>
       )}
 
@@ -588,25 +592,25 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
               : "Restaurar " + selecionados.size + (selecionados.size === 1 ? " ficheiro" : " ficheiros") + " para os locais originais?"}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
-            <button type="button" onClick={() => setLote(null)} className={BOTAO_NEUTRO}>Cancelar</button>
+            <button type="button" onClick={() => setLote(null)} className={BOTAO_NEUTRO}>{text("Cancelar", "Cancel")}</button>
             {/* O segundo passo diz o que faz e recebe o foco: com o mesmo
                 rótulo do botão que o abriu, parecia que o primeiro clique não
                 tinha feito nada. */}
-            <button type="button" autoFocus onClick={() => void runLote(lote.acao)} className={lote.acao === "delete" ? BOTAO_DESTRUTIVO : BOTAO_LIGADO}>{lote.acao === "delete" ? "Confirmar eliminação" : "Confirmar restauro"}</button>
+            <button type="button" autoFocus onClick={() => void runLote(lote.acao)} className={lote.acao === "delete" ? BOTAO_DESTRUTIVO : BOTAO_LIGADO}>{lote.acao === "delete" ? text("Confirmar eliminação", "Confirm deletion") : text("Confirmar restauro", "Confirm restoration")}</button>
           </div>
         </div>
       )}
 
       {aLote && (
-        <p role="status" className="row-meta flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> A comunicar o lote ao serviço, um ficheiro de cada vez…</p>
+        <p role="status" className="row-meta flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{text(" A comunicar o lote ao serviço, um ficheiro de cada vez…", " Sending the batch to the service, one file at a time…")}</p>
       )}
       {lista.afirmaVazia ? (
         <div className="stat-card p-10 text-center">
           <span className="icon-tile mx-auto" aria-hidden>
             <Archive className="h-4 w-4" />
           </span>
-          <p className="row-note mt-3">A quarentena está vazia.</p>
-          <p className="row-meta mt-1">Os ficheiros removidos por uma deteção aparecem aqui.</p>
+          <p className="row-note mt-3">{text("A quarentena está vazia.", "Quarantine is empty.")}</p>
+          <p className="row-meta mt-1">{text("Os ficheiros removidos por uma deteção aparecem aqui.", "Files isolated after a detection appear here.")}</p>
         </div>
       ) : total > 0 ? (
         <div className="stat-card overflow-hidden">
@@ -672,7 +676,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       aria-label={`${expandido ? "Ocultar" : "Ver"} detalhes de ${entry.fileName}`}
                     >
                       {expandido ? <ChevronDown className="h-3.5 w-3.5" aria-hidden /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
-                      Detalhes
+                      {text("Detalhes ", "Details ")}
                     </button>
                     <button
                       type="button"
@@ -682,7 +686,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       className={aConfirmar === "restore" ? BOTAO_LIGADO : BOTAO_NEUTRO}
                       aria-label={`Restaurar ${entry.fileName} para o local original`}
                     >
-                      <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Restaurar
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden />{text(" Restaurar ", " Restore ")}
                     </button>
                     <button
                       type="button"
@@ -692,7 +696,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       className={BOTAO_DESTRUTIVO}
                       aria-label={`Eliminar ${entry.fileName} permanentemente`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden /> Eliminar
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden />{text(" Eliminar ", " Delete ")}
                     </button>
                   </div>
                   </div>
@@ -701,22 +705,22 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                     <div id={idDetalhes} role="region" aria-labelledby={idTitulo} className="quarantine-details border-t border-border/40 pt-3">
                       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                         <div className="min-w-0 sm:col-span-2">
-                          <dt className="eyebrow-label">Caminho original</dt>
+                          <dt className="eyebrow-label">{text("Caminho original", "Original path")}</dt>
                           <dd className="evidence-line mt-1">{entry.originalPath}</dd>
                         </div>
                         <div className="min-w-0 sm:col-span-2">
-                          <dt className="eyebrow-label">Ficheiro em quarentena</dt>
+                          <dt className="eyebrow-label">{text("Ficheiro em quarentena", "Quarantined file")}</dt>
                           <dd className="evidence-line mt-1">{entry.quarantinePath}</dd>
                         </div>
                         {entry.detectionReason && (
                           <div className="min-w-0 sm:col-span-2">
-                            <dt className="eyebrow-label">Motivo da deteção</dt>
+                            <dt className="eyebrow-label">{text("Motivo da deteção", "Detection reason")}</dt>
                             <dd className="row-note mt-1">{entry.detectionReason}</dd>
                           </div>
                         )}
                         {entry.engine && (
                           <div className="min-w-0">
-                            <dt className="eyebrow-label">Motor</dt>
+                            <dt className="eyebrow-label">{text("Motor", "Engine")}</dt>
                             <dd className="row-note mt-1">{entry.engine}</dd>
                           </div>
                         )}
@@ -726,7 +730,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                         </div>
                         {entry.restoredAt && (
                           <div className="min-w-0">
-                            <dt className="eyebrow-label">Restaurado</dt>
+                            <dt className="eyebrow-label">{text("Restaurado", "Restored")}</dt>
                             <dd className="row-note mt-1">
                               {formatDate(entry.restoredAt)}
                               {entry.restoredBy ? ` por ${entry.restoredBy}` : ""}
@@ -750,7 +754,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                         )}
                       >
                         {aConfirmar === "delete"
-                          ? "Eliminar permanentemente? Esta ação é irreversível."
+                          ? text("Eliminar permanentemente? Esta ação é irreversível.", "Permanently delete this item? This action is irreversible.")
                           : `Restaurar «${entry.fileName}» para ${entry.originalPath}?`}
                       </p>
                       <div className="flex shrink-0 items-center gap-1.5">
@@ -760,7 +764,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                           className={BOTAO_NEUTRO}
                           aria-label={`Cancelar a confirmação para ${entry.fileName}`}
                         >
-                          Cancelar
+                          {text("Cancelar ", "Cancel ")}
                         </button>
                         <button
                           type="button"
@@ -773,7 +777,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                               : `Confirmar restauro de ${entry.fileName}`
                           }
                         >
-                          {aConfirmar === "delete" ? "Confirmar eliminação" : "Confirmar restauro"}
+                          {aConfirmar === "delete" ? text("Confirmar eliminação", "Confirm deletion") : text("Confirmar restauro", "Confirm restoration")}
                         </button>
                       </div>
                     </div>
@@ -781,7 +785,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
 
                   {emCurso && (
                     <p role="status" className="row-meta quarantine-incurso flex items-center gap-2 border-t border-border/30 pt-2">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> A comunicar com o serviço…
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />{text(" A comunicar com o serviço… ", " Contacting the service… ")}
                     </p>
                   )}
 

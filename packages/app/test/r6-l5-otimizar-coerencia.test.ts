@@ -108,7 +108,7 @@ describe("R6-L5 4 — uma só casca de página", () => {
     for (const [nome, fonte] of [["OtimizarPage", read("src", "pages", "OtimizarPage.tsx")], ["SettingsPage", read("src", "pages", "SettingsPage.tsx")]] as const) {
       // A RAIZ, não um divisor qualquer: o que pode ter ritmo próprio é a
       // casca da página; por dentro, `space-y-*` é assunto de cada secção.
-      const raiz = /<div className="([^"]*page-shell[^"]*)"/.exec(fonte);
+      const raiz = /<div (?:lang=\{language\} )?className="([^"]*page-shell[^"]*)"/.exec(fonte);
       assert.ok(raiz, `${nome}: sem a casca partilhada na raiz`);
       assert.equal(/space-y-\d/.test(raiz[1]), false, `${nome}: espaçamento próprio na raiz: ${raiz[1]}`);
       assert.equal(/(^|\s)p-\d|lg:p-\d/.test(raiz[1]), false, `${nome}: margem própria na raiz: ${raiz[1]}`);

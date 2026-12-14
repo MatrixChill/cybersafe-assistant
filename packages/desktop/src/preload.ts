@@ -37,6 +37,8 @@ if (apiBase) {
 
 contextBridge.exposeInMainWorld("electronAPI", {
   getAccountPolicy: () => invoke("app:account-policy"),
+  getAppLanguage: () => invoke("app:language-get"),
+  setAppLanguage: (language: "pt-PT" | "en") => invoke("app:language-set", language),
   /** Marca o encerramento na bridge (o renderer já parou os pollers). */
   beginShutdown: () => {
     shuttingDown = true;

@@ -427,6 +427,7 @@ test("C17 — Settings avisa a MATRIX na revogação e na falha do DELETE", asyn
       const fn = new Function(
         "revogarConsentimento", "notificarRevogacaoDeConsentimento", "contaId", "API_BASE", "authHeaders",
         "setConsentimentoAGuardar", "setConsentimentoErro", "setConsentimentoMatriz",
+        "text",
         `${corpo}\nreturn revogarConsentimentoMatriz;`,
       )(
         async () => resultado,
@@ -437,6 +438,7 @@ test("C17 — Settings avisa a MATRIX na revogação e na falha do DELETE", asyn
         () => {},
         (v: string | null) => { erro = v; },
         (atualizar: (atual: MatrixConsentState) => MatrixConsentState) => { estado = atualizar(estado); },
+        (pt: string) => pt,
       ) as () => Promise<void>;
       await fn();
     } finally {

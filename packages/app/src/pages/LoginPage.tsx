@@ -5,6 +5,7 @@ import { Mail, Lock, Eye, EyeOff, Loader2, ArrowRight, AlertCircle } from "lucid
 import { motion } from "framer-motion";
 import { BrandLogo } from "../components/BrandLogo";
 import { AppLanguageSelect } from "../components/AppLanguageSelect";
+import type { AppLanguage } from "../lib/appLanguage";
 
 interface LoginPageProps {
   onSwitchToRegister: () => void;
@@ -19,7 +20,7 @@ export default function LoginPage({ onSwitchToRegister, onUseLocal, onAuthentica
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{ message: string; language: AppLanguage } | null>(null);
   const [sessionOnlyRetry, setSessionOnlyRetry] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -34,9 +35,9 @@ export default function LoginPage({ onSwitchToRegister, onUseLocal, onAuthentica
     setSessionOnlyRetry(false);
     setIsLoading(true);
 
-    const result = await login({ email, password, remember: keepSession });
+    const result = await login({ email, password, remember: keepSession }, language);
     if (!result.success) {
-      setError(result.error ?? "");
+      setError({ message: result.error ?? "", language });
       setSessionOnlyRetry(result.sessionOnlyRetry === true);
     } else onAuthenticated?.();
     setIsLoading(false);
@@ -92,7 +93,7 @@ export default function LoginPage({ onSwitchToRegister, onUseLocal, onAuthentica
               className="auth-error" role="alert"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-[1px]" aria-hidden />
-              <span className="min-w-0" lang={error ? "pt-PT" : language}>{error || copy.failed}</span>
+              <span className="min-w-0" lang={error.message ? error.language : language}>{error.message || copy.failed}</span>
             </motion.div>
           )}
           {sessionOnlyRetry && (

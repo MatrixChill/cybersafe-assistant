@@ -302,6 +302,7 @@ export const CANAIS_PERMITIDOS: ReadonlySet<string> = new Set([
   // Leituras de preferência/estado, sem escrita nem efeito.
   "app:get-auto-start",
   "app:get-notifications-enabled",
+  "app:language-get",
   "app:optimization-get",
   "app:optimization-temp-plan",
   "app:optimization-actions",
@@ -364,6 +365,7 @@ export const CANAIS_NEGADOS: ReadonlySet<string> = new Set([
   "service:usb-cancel",
   "app:set-auto-start",
   "app:set-notifications-enabled",
+  "app:language-set",
   "app:optimization-set",
   "app:optimization-undo",
   "app:optimization-temp-clean",

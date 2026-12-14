@@ -4,7 +4,7 @@ import { APP_LANGUAGES, isAppLanguage } from "../lib/appLanguage";
 
 export function AppLanguageSelect() {
   const id = useId();
-  const { language, setLanguage, messages } = useAppLanguage();
+  const { language, setLanguage, messages, desktopSaveFailed, text } = useAppLanguage();
 
   return (
     <div lang={language} className="space-y-2">
@@ -26,6 +26,11 @@ export function AppLanguageSelect() {
         ))}
       </select>
       <p id={`${id}-note`} className="text-xs text-muted-foreground">{messages.language.notice}</p>
+      {desktopSaveFailed && (
+        <p role="status" className="text-xs text-muted-foreground">
+          {text("O idioma da janela mudou, mas não foi possível guardá-lo para a tray e as notificações.", "The window language changed, but it could not be saved for the tray and notifications.")}
+        </p>
+      )}
     </div>
   );
 }

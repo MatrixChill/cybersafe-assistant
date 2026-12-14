@@ -5,6 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AppLanguageSelect } from "../src/components/AppLanguageSelect";
 import { AppLanguageProvider } from "../src/contexts/AppLanguageProvider";
 import { APP_LANGUAGE_KEY, loadAppLanguage, saveAppLanguage } from "../src/lib/appLanguage";
+import { engineHealthPresentation } from "../src/lib/engineHealthPresentation";
+import { securityEventPresentation } from "../src/lib/securityEventPresentation";
+import { classificarIntencao, respostaLocal } from "../src/lib/matrixKnowledge";
 import Sidebar from "../src/v2/LabSidebar";
 
 function useStorage(t: TestContext, getStorage: () => Partial<Storage>) {
@@ -52,4 +55,34 @@ test("English storage value updates the live sidebar labels without changing acc
   assert.match(html, /aria-current="page" aria-label="Threats" title="Threats"/);
   assert.match(html, /Attention/);
   assert.doesNotMatch(html, /Business Center|4\/4 scan engines/);
+});
+
+test("the English monitor preserves the distinction between rejected attempts and proven recovery", () => {
+  const overflow = engineHealthPresentation({
+    severity: "medium", data: { reason: "queue-overflow", rejectedAttempts: 8, distinctPaths: 3, capped: true },
+  }, "en");
+  assert.match(overflow.description, /8 scan attempts across at least 3 distinct paths/);
+  const outcome = (coverageState: string) => engineHealthPresentation({
+    severity: "medium", data: { reason: "queue-overflow-outcome", coverageState },
+  }, "en");
+  assert.match(outcome("admission-recovered").description, /coverage .* not confirmed/i);
+  assert.match(outcome("recovered").description, /current versions .* were scanned/i);
+});
+
+test("English process events distinguish observation from a user-confirmed termination", () => {
+  const observed = securityEventPresentation({ type: "process.exited", summary: "Processo terminado: fixture.exe" }, "en");
+  assert.equal(observed.provenance, "observed");
+  assert.match(observed.text, /Process exit observed: fixture\.exe/);
+  assert.match(observed.note, /does not indicate a CyberSafe action/);
+  const requested = securityEventPresentation({
+    type: "process.killed", summary: "", data: { status: "requested" },
+  }, "en");
+  assert.equal(requested.provenance, "requested");
+  assert.match(requested.note, /does not confirm that the process exited/);
+});
+
+test("MATRIX can explain coverage offline in English without claiming to measure it", () => {
+  assert.equal(classificarIntencao("degraded protection", "en"), "degradado");
+  assert.match(respostaLocal("degradado", "en"), /some coverage is limited/);
+  assert.match(respostaLocal("degradado", "pt-PT"), /proteção aparece com limitações/i);
 });

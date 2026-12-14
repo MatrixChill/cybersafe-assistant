@@ -27,6 +27,7 @@ import * as processListStateReal from "../src/lib/processListState";
 import * as processActionsReal from "../src/lib/processActions";
 import { normalizeProcessListResult } from "@cybersafe/shared-types";
 import { appMessages } from "../src/lib/appMessages";
+import * as securityEventPresentation from "../src/lib/securityEventPresentation";
 
 // Executa o componente real e os seus efeitos com hooks determinísticos, sem
 // DOM/Electron. Só as fronteiras (IPC, relógio e componentes filhos) são stubs.
@@ -160,6 +161,7 @@ function appHarness(transformSource: (source: string) => string = (source) => so
     "./lib/smartOptimization": { hardwarePollingPolicy },
     "./lib/networkReadings": networkReadingsReal,
     "./lib/toastCopy": toastCopyReal,
+    "./lib/securityEventPresentation": securityEventPresentation,
     "./lib/serviceSyncStatus": serviceSyncStatusReal,
     "./lib/processIntelligence": processIntelligence,
     "./lib/processMatrix": processMatrix,
@@ -174,7 +176,7 @@ function appHarness(transformSource: (source: string) => string = (source) => so
     // STRING "BootScreen" — verde falso, sem componente nenhum a correr.
     "./components/BootScreen": { BootScreen },
     "./components/AppTitleBar": { setTitlebarPageLabel: () => {}, AppTitleBar: () => null },
-    "./contexts/AppLanguageContext": { useAppLanguage: () => ({ language: "pt-PT", messages: appMessages["pt-PT"] }) },
+    "./contexts/AppLanguageContext": { useAppLanguage: () => ({ language: "pt-PT", messages: appMessages["pt-PT"], text: (pt: string) => pt }) },
     "./lib/bootReadiness": bootReadinessReal,
     // P1-PROCESS-TRUTH: o App chama `instanteDeLeituraValida`; sem o módulo real
     // aqui o Proxy devolvia uma STRING e o teste rebentava longe do que analisa.

@@ -139,7 +139,7 @@ describe("MonitorPage — fio da apresentacao", () => {
     // TP-MONITOR-P0: o rótulo passou a dizer DE QUE histórico se fala (eixos
     // diferentes ao lado do inventário). O que se conta continua a ser eventos
     // reais, nunca linhas agregadas.
-    assert.match(page, /<MetricCard label="Eventos de segurança" value=\{events\.length\} \/>/,
+    assert.match(page, /<MetricCard label=\{text\("Eventos de segurança", "Security events"\)\} value=\{events\.length\} \/>/,
       "o contador de Eventos de segurança não pode passar a contar linhas agrupadas");
   });
 

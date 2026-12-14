@@ -122,6 +122,7 @@ function scannerHarness(transformSource: (source: string) => string = (source) =
     "@/lib/utils": { cn: (...parts: unknown[]) => parts.filter(Boolean).join(" ") },
     "@/lib/shutdownState": { isAppShuttingDown: () => false, onAppShutdown: () => () => {} },
     "@/lib/scanSession": scanSessionReal,
+    "../contexts/AppLanguageContext": { useAppLanguage: () => ({ language: "pt-PT", text: (pt: string) => pt }) },
     "@cybersafe/shared-types": {},
     "../components/MatrixAvatar": { MatrixAvatar: "MatrixAvatar" },
     "../components/ScanHistoryPanel": { ScanHistoryPanel: "ScanHistoryPanel" },

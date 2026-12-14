@@ -408,8 +408,8 @@ describe("R8-ACENTOS — PT-PT com acentos em tudo o que o utilizador le", () =>
     // As strings do painel vivem no JSX, nao na funcao pura. Confirma-se pela
     // fonte porque nao ha outro caminho sem DOM.
     const fs = readFileSync(new URL("../src/pages/TaskManagerPage.tsx", import.meta.url), "utf8");
-    assert.match(fs, />O que é</, "o rotulo do bloco 'o que e' leva acento");
-    assert.match(fs, />Orientação</, "o rotulo do bloco de orientacao leva acento");
+    assert.match(fs, />\{text\("O que é\s*", "About this process\s*"\)\}</, "o rotulo do bloco 'o que e' leva acento");
+    assert.match(fs, />\{text\("Orientação", "Guidance"\)\}</, "o rotulo do bloco de orientacao leva acento");
     assert.match(fs, /Memória/, "a pagina usa acento: 'Memoria' ja vinha com acento");
     assert.match(fs, /Ações/, "a pagina usa acento: 'Accoes' ja vinha com acento");
   });

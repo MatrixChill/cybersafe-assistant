@@ -152,8 +152,8 @@ describe("Polimento visual — PC Center", () => {
   const health = readSource("components/PCHealthSection.tsx");
 
   test("os três domínios têm etiqueta própria", () => {
-    assert.match(page, />Achados do sistema</);
-    assert.match(page, />Carga de desempenho</);
+    assert.match(page, />\{text\("Achados do sistema", "System findings"\)\}</);
+    assert.match(page, />\{text\("Carga de desempenho", "Performance load"\)\}</);
     assert.match(health, />Avaliação com dados do Windows</);
   });
 
