@@ -330,7 +330,7 @@ export default function BusinessSecurityCenter({
                       : "text-muted-foreground hover:bg-secondary/50",
                   )}
                 >
-                  {f === "all" ? "Todos" : f.toUpperCase()}
+                  {f === "all" ? text("Todos", "All") : f.toUpperCase()}
                 </button>
               ))}
             </div>
@@ -385,8 +385,8 @@ export default function BusinessSecurityCenter({
                 <tr className="border-b border-border">
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Processo", "Process")}</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">PID</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Protocolo</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Destino</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Protocolo", "Protocol")}</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Destino", "Destination")}</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Porta Remota", "Remote port")}</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Estado", "Status")}</th>
                   <th className="text-right py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider w-20"></th>
@@ -546,16 +546,16 @@ export default function BusinessSecurityCenter({
               <DetailRow label={text("Processo", "Process")} value={selectedConnection.processName} />
               <DetailRow label="PID" value={selectedConnection.processPid != null ? String(selectedConnection.processPid) : "Desconhecido"} />
               {selectedConnection.processPath && (
-                <DetailRow label="Caminho" value={selectedConnection.processPath} />
+                <DetailRow label={text("Caminho", "Path")} value={selectedConnection.processPath} />
               )}
-              <DetailRow label="Protocolo" value={selectedConnection.connection.protocol ?? "—"} />
+              <DetailRow label={text("Protocolo", "Protocol")} value={selectedConnection.connection.protocol ?? "—"} />
               <DetailRow label={text("Endereço Remoto", "Remote address")} value={selectedConnection.connection.remoteAddress || "—"} />
               <DetailRow label={text("Porta Remota", "Remote port")} value={selectedConnection.connection.remotePort != null ? String(selectedConnection.connection.remotePort) : "—"} />
               <DetailRow label={text("Estado", "Status")} value={selectedConnection.connection.state ?? "—"} />
               {selectedConnection.connection.domain && (
                 <DetailRow label={text("Domínio", "Domain")} value={selectedConnection.connection.domain} />
               )}
-              <DetailRow label="Observado" value={new Date(selectedConnection.connection.observedAt).toLocaleString()} />
+              <DetailRow label={text("Observado", "Observed")} value={new Date(selectedConnection.connection.observedAt).toLocaleString()} />
             </div>
             <div className="p-4 border-t border-border/50 bg-secondary/30 flex justify-end">
               <button

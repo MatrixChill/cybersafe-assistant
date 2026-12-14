@@ -938,7 +938,7 @@ const handleAnalyze = async (pid: number) => {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xl font-mono font-bold text-primary">{analysisResult.process.name}</h3>
-                  <p className="text-xs font-mono text-muted-foreground mt-1">PID: {analysisResult.process.pid} | Caminho: {analysisResult.process.path}</p>
+                  <p className="text-xs font-mono text-muted-foreground mt-1">PID: {analysisResult.process.pid} | {text("Caminho", "Path")}: {analysisResult.process.path}</p>
                 </div>
                 <div className={cn("px-4 py-2 rounded-lg border font-mono uppercase text-sm flex items-center gap-2",
                   recommendationMeta.tone === "danger" ? "bg-cyber-red/10 border-cyber-red/30 text-cyber-red" :
@@ -987,7 +987,7 @@ const handleAnalyze = async (pid: number) => {
                      <div className="flex justify-between items-center text-sm font-mono">
                         <span className="text-muted-foreground">{text("Detecções", "Detections")}</span>
                         <span className={analysisResult.virusTotal.positives > 0 ? "text-cyber-red font-bold" : "text-cyber-green"}>
-                          {analysisResult.virusTotal.positives} / {analysisResult.virusTotal.total} motores
+                          {analysisResult.virusTotal.positives} / {analysisResult.virusTotal.total} {text("motores", "engines")}
                         </span>
                      </div>
                      
@@ -1084,13 +1084,13 @@ export function ProcessDetailPanel({ process, allProcesses, connections }: Proce
     >
       <div className="flex flex-col gap-1">
         <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Dados do processo", "Process information")}</span>
-        <span className="font-mono text-muted-foreground">Nome: <span className="text-foreground">{process.name}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Nome", "Name")}: <span className="text-foreground">{process.name}</span></span>
         <span className="font-mono text-muted-foreground">PID: <span className="text-foreground">{process.pid}</span></span>
-        <span className="font-mono text-muted-foreground">Caminho: <span className="text-foreground">{facts.pathText}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Caminho", "Path")}: <span className="text-foreground">{facts.pathText}</span></span>
         <span className="font-mono text-muted-foreground">CPU: <span className="text-foreground">{formatCpu(process.cpu)}%</span>{text(" · Memória: ", " · Memory: ")}<span className="text-foreground">{formatMemoryMb(process.memoryMb)} MB</span></span>
         <span className="font-mono text-muted-foreground">{text("Processo pai: ", "Parent process: ")}<span className="text-foreground">{facts.parentText}</span></span>
-        <span className="font-mono text-muted-foreground">Filhos: <span className="text-foreground">{facts.childrenText}</span></span>
-        <span className="font-mono text-muted-foreground">Estado: <span className={facts.protectionText.startsWith("Protegido") ? "text-cyber-yellow" : "text-foreground"}>{facts.protectionText}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Filhos", "Child processes")}: <span className="text-foreground">{facts.childrenText}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Estado", "Status")}: <span className={facts.protectionText.startsWith("Protegido") ? "text-cyber-yellow" : "text-foreground"}>{facts.protectionText}</span></span>
         {connections.status === "loading" && (
           <span className="font-mono text-muted-foreground">{text("Ligações: ", "Connections: ")}<span className="text-foreground">{text("a ler…", "reading…")}</span></span>
         )}
@@ -1105,7 +1105,7 @@ export function ProcessDetailPanel({ process, allProcesses, connections }: Proce
         {connections.status === "ready" && connections.connections.length > 0 && (
           <>
             <span className="font-mono text-muted-foreground">
-              {text("Ligações: ", "Connections: ")}<span className="text-foreground">{connections.connections.length} associada{connections.connections.length === 1 ? "" : "s"}{connections.readAt ? ` (leitura das ${connections.readAt})` : ""}</span>
+              {text("Ligações: ", "Connections: ")}<span className="text-foreground">{text(`${connections.connections.length} ${connections.connections.length === 1 ? "associada" : "associadas"}`, `${connections.connections.length} linked`)}{connections.readAt ? text(` (leitura das ${connections.readAt})`, ` (read at ${connections.readAt})`) : ""}</span>
             </span>
             {connections.connections.slice(0, 8).map((c, i) => (
               <span key={`${c.remoteAddress}-${c.remotePort ?? "na"}-${c.direction}-${i}`} className="font-mono text-muted-foreground pl-2">{formatConnectionLine(c)}</span>
@@ -1123,19 +1123,19 @@ export function ProcessDetailPanel({ process, allProcesses, connections }: Proce
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Dado</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Dado", "Data")}</span>
         {guidance.evidence.map((linha) => (
           <span key={linha} className="font-mono text-muted-foreground">{linha}</span>
         ))}
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Significado</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Significado", "Meaning")}</span>
         <span className="text-muted-foreground">{guidance.meaning}</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Prioridade</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Prioridade", "Priority")}</span>
         <span className={cn(
           "font-mono font-bold uppercase",
           guidance.priority === "urgent" ? "text-cyber-red"

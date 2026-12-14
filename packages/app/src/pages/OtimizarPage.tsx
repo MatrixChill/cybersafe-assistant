@@ -497,7 +497,7 @@ export default function OtimizarPage({
             {/* Verificar e corrigir são números separados, e os dois visíveis:
                 uma verificação que não encontra nada não é uma correção. */}
             <span className={progresso.corrigidos > 0 ? CHIP.ok : CHIP.neutro}>
-              {progresso.corrigidos} correç{progresso.corrigidos === 1 ? "ão" : "ões"}
+              {text(`${progresso.corrigidos} ${progresso.corrigidos === 1 ? "correção" : "correções"}`, `${progresso.corrigidos} ${progresso.corrigidos === 1 ? "fix" : "fixes"}`)}
             </span>
             <span className="row-meta">{text("«Vistos» é o que já foi medido ou tentado.", "Reviewed checks have been measured or attempted.")}</span>
           </div>
@@ -548,10 +548,10 @@ export default function OtimizarPage({
             </div>
             <p className="row-meta mt-2">
               {protecao.servicoLigado === false
-                ? "Sem ligação ao serviço: nada aqui foi lido, e o nível mostrado é o valor por omissão do produto, não uma medição."
+                ? text("Sem ligação ao serviço: nada aqui foi lido, e o nível mostrado é o valor por omissão do produto, não uma medição.", "No connection to the service: nothing here was read, and the level shown is the product default, not a measurement.")
                 : protecao.estado === null
-                  ? "Ainda sem leitura do motor de proteção. O nível por omissão é «precisa de atenção»; nada é afirmado saudável."
-                  : "Origem: motor de proteção do CyberSafe — a mesma leitura do Painel. O estado do PC é outra medida e vê-se nos cartões e nas listas abaixo."}
+                  ? text("Ainda sem leitura do motor de proteção. O nível por omissão é «precisa de atenção»; nada é afirmado saudável.", "No reading from the protection engine yet. The default level is \"needs attention\"; nothing is claimed to be healthy.")
+                  : text("Origem: motor de proteção do CyberSafe — a mesma leitura do Painel. O estado do PC é outra medida e vê-se nos cartões e nas listas abaixo.", "Source: the CyberSafe protection engine, the same reading as the Dashboard. PC status is a separate measure, shown in the cards and lists below.")}
             </p>
           </div>
 
@@ -578,7 +578,7 @@ export default function OtimizarPage({
               {progressoVerificacoes.vistos}
             </span>
             <span className="row-meta">
-              de {progressoVerificacoes.total} já com resposta
+              {text(`de ${progressoVerificacoes.total} já com resposta`, `of ${progressoVerificacoes.total} answered`)}
             </span>
           </div>
           <p className="row-meta">
@@ -659,8 +659,8 @@ export default function OtimizarPage({
           )}
           <p className="row-meta">
             {espaco && espaco.urgency !== "unknown" && espaco.freeGb != null
-              ? `Disco ${disco?.mount}: ${formatGb(espaco.freeGb)} livres de ${formatGb(espaco.totalGb ?? 0)}.`
-              : "Carga instantânea do sistema. Sem disco medido nesta leitura."}
+              ? text(`Disco ${disco?.mount}: ${formatGb(espaco.freeGb)} livres de ${formatGb(espaco.totalGb ?? 0)}.`, `Disk ${disco?.mount}: ${formatGb(espaco.freeGb)} free of ${formatGb(espaco.totalGb ?? 0)}.`)
+              : text("Carga instantânea do sistema. Sem disco medido nesta leitura.", "Current system load. No disk measured in this reading.")}
           </p>
         </div>
       </section>
@@ -683,7 +683,7 @@ export default function OtimizarPage({
                   {ROTULO_SECAO[secao].titulo}
                 </h2>
                 <span className="row-meta tabular-nums">
-                  {linhas.length} linha{linhas.length === 1 ? "" : "s"}
+                  {text(`${linhas.length} ${linhas.length === 1 ? "linha" : "linhas"}`, `${linhas.length} ${linhas.length === 1 ? "row" : "rows"}`)}
                 </span>
               </div>
               <p className="row-meta mt-1 max-w-[92ch]">{ROTULO_SECAO[secao].descricao}</p>
@@ -737,8 +737,8 @@ export default function OtimizarPage({
         </div>
         <p className="row-meta -mt-2 mb-3">
           {protecao.motores?.definitionsUpdatedAt && Number.isFinite(Date.parse(protecao.motores.definitionsUpdatedAt))
-            ? `Última atualização global de definições reportada: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString("pt-PT")}.`
-            : "O serviço não reportou uma data global de definições. Cada fonte abaixo mostra a data da sua tentativa e a do último sucesso conhecido."}
+            ? text(`Última atualização global de definições reportada: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString("pt-PT")}.`, `Last reported global definitions update: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString("en-GB")}.`)
+            : text("O serviço não reportou uma data global de definições. Cada fonte abaixo mostra a data da sua tentativa e a do último sucesso conhecido.", "The service did not report a global definitions date. Each source below shows the date of its last attempt and of its last known success.")}
         </p>
         {fontesDefinicoes === null ? (
           <div className="stat-card flex items-start gap-3 p-4">
