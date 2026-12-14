@@ -22,9 +22,10 @@ export interface ScanEngineStateProps {
 export function scanEngineStateView(
   engineHealth?: EngineHealth,
   serviceConnected?: boolean | null,
+  language: "pt-PT" | "en" = "pt-PT",
 ) {
   const confirmada = serviceConnected === true;
-  const cards = engineCards(engineHealth, serviceConnected);
+  const cards = engineCards(engineHealth, serviceConnected, language);
   return { cards, confirmada };
 }
 
@@ -34,10 +35,10 @@ export function ScanEngineState({
 }: ScanEngineStateProps) {
   // Nada foi ligado ao App: não há instantâneo para mostrar, e um cartão de
   // «Sem leitura» aqui seria uma afirmação sobre o serviço que ninguém leu.
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   if (engineHealth === undefined && serviceConnected === undefined) return null;
 
-  const { cards, confirmada } = scanEngineStateView(engineHealth, serviceConnected);
+  const { cards, confirmada } = scanEngineStateView(engineHealth, serviceConnected, language);
 
   return (
     <section

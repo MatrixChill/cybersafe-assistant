@@ -10,6 +10,7 @@ import { useEffect, useId, useRef } from "react";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { AlertTriangle, ArrowUpRight, Check, Minus, X, LoaderCircle, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 /** Os cinco papéis do produto. `proc` é procedimento (ciano); `na` é não medido. */
 export type V2Tone = "ok" | "warn" | "crit" | "proc" | "na";
@@ -113,6 +114,7 @@ export function Chart({
   large?: boolean;
 }) {
   const id = useId().replaceAll(":", "");
+  const { text } = useAppLanguage();
   const width = 600;
   const height = large ? 170 : 65;
   if (values.length < 2) {
@@ -120,7 +122,11 @@ export function Chart({
     // uma evolução que ninguém mediu.
     return (
       <p className="caption" role="status">
-        {label}: ainda sem série suficiente para desenhar ({values.length} leitura).
+        {label}
+        {text(
+          `: ainda sem série suficiente para desenhar (${values.length} leitura).`,
+          `: not enough data yet to draw a series (${values.length} reading).`,
+        )}
       </p>
     );
   }
@@ -179,6 +185,7 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
+  const { text: modalText } = useAppLanguage();
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.showModal();
@@ -197,7 +204,7 @@ export function Modal({
     >
       <div className="dialog-head">
         <h2 id={id}>{title}</h2>
-        <Button onClick={onClose} variant="ghost" aria-label="Fechar diálogo">
+        <Button onClick={onClose} variant="ghost" aria-label={modalText("Fechar diálogo", "Close dialog")}>
           <X size={18} />
         </Button>
       </div>

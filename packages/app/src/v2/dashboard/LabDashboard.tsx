@@ -86,8 +86,8 @@ export default function LabDashboard(
   const [details, setDetails] = useState(false),
     [control, setControl] = useState(false),
     [engine, setEngine] = useState<string | null>(null);
-  const engines = engineCards(p.dashboard.engineHealth, p.serviceConnected);
-  const verdict = dashboardVerdict(p.dashboard, p.realtime, p.serviceConnected);
+  const engines = engineCards(p.dashboard.engineHealth, p.serviceConnected, language);
+  const verdict = dashboardVerdict(p.dashboard, p.realtime, p.serviceConnected, language);
   const cpu = cpuUsageDisplay(
       p.serviceConnected === true ? p.hardware?.cpu : null,
     ),
@@ -279,9 +279,9 @@ export default function LabDashboard(
                 }
               >
                 {current.status === "failed"
-                  ? "Falhou"
+                  ? text("Falhou", "Failed")
                   : current.status === "cancelled"
-                    ? "Cancelada"
+                    ? text("Cancelada", "Cancelled")
                     : current.engineLimitations?.length
                       ? text("Cobertura parcial", "Partial coverage")
                       : text("Concluída", "Completed")}
@@ -300,7 +300,7 @@ export default function LabDashboard(
                   : text("A ausência de leitura não significa que o histórico esteja vazio.", "The scan history could not be read, so its contents are unknown.")}
               </p>
               <div className="scan-number">
-                —<span>ficheiros</span>
+                —<span>{text("ficheiros", "files")}</span>
               </div>
             </>
           )}
@@ -458,7 +458,7 @@ export default function LabDashboard(
         <details className="dashboard-alerts">
           <summary>
             <AlertTriangle size={14} />
-            Alertas reportados ({p.dashboard.alerts.length})
+            {text(`Alertas reportados (${p.dashboard.alerts.length})`, `Reported alerts (${p.dashboard.alerts.length})`)}
           </summary>
           {p.dashboard.alerts.map((a) => (
             <p key={a.id}>
@@ -483,14 +483,17 @@ export default function LabDashboard(
             {selected.label}
           </Badge>
           <p className="dialog-copy">
-            {selected.coverage}. Este estado descreve o último relatório
-            recebido; a sua idade não é afirmada.
+            {selected.coverage}
+            {text(
+              ". Este estado descreve o último relatório recebido; a sua idade não é afirmada.",
+              ". This status describes the last report received; its age is not stated.",
+            )}
           </p>
           <div className="inset">
             {/* Frase curta normalizada na vista principal; o texto técnico do
                 provider (ENOENT, caminhos) só dentro do detalhe técnico. */}
             <p>
-              {selected.friendly?.texto ?? "Sem detalhe confirmado pelo serviço."}
+              {selected.friendly?.texto ?? text("Sem detalhe confirmado pelo serviço.", "No detail confirmed by the service.")}
             </p>
             {selected.friendly?.contexto && <p className="dialog-copy">{selected.friendly.contexto}</p>}
             {selected.report?.detail && (

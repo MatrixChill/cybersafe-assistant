@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useState } from "react";
 import { useOptionalAppearance } from "@/contexts/AppearanceContext";
 import { publicAssetUrl } from "@/lib/publicAssetUrl";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 const CoreScene = lazy(() => import("@/v2/dashboard/effects/CoreScene"));
 
@@ -20,6 +21,7 @@ export function CoreVisual({
   label?: string;
 }) {
   const appearance = useOptionalAppearance();
+  const { text } = useAppLanguage();
   const gpu = appearance?.gpu === true;
   const animate = appearance?.animate === true;
   const systemReduced = appearance?.systemReduced === true;
@@ -33,7 +35,10 @@ export function CoreVisual({
       data-renderer={render3d ? "webgl" : "static"}
       data-active={active ? "true" : "false"}
       role="img"
-      aria-label="Núcleo visual CyberSafe. A animação é decorativa e não representa progresso da análise."
+      aria-label={text(
+        "Núcleo visual CyberSafe. A animação é decorativa e não representa progresso da análise.",
+        "CyberSafe visual core. The animation is decorative and does not show scan progress.",
+      )}
     >
       {render3d ? (
         <Suspense fallback={<CoreStatic />}>
@@ -55,10 +60,11 @@ export function CoreVisual({
 }
 
 function CoreStatic() {
+  const { text } = useAppLanguage();
   return (
     <div className="cs-core-visual__static">
       <img src={publicAssetUrl("brand", "symbol.png")} width={112} height={112} alt="" />
-      <span>Apresentação estática</span>
+      <span>{text("Apresentação estática", "Static view")}</span>
     </div>
   );
 }

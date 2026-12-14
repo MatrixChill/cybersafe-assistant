@@ -2808,7 +2808,7 @@ export {
 } from "./finding-guidance.js";
 export type { FindingGuidance } from "./finding-guidance.js";
 export type { ProcessIntelligenceContext } from "./process-intelligence.js";
-export { engineContextCopy, engineStatusPt, engineUserReason, engineUserSummary } from "./engine-context.js";
+export { engineContextCopy, engineStatusLabel, engineStatusPt, engineUserReason, engineUserSummary } from "./engine-context.js";
 export { plausibleBatteryMinutes, BATTERY_ESTIMATE_MAX_MINUTES } from "./battery-estimate.js";
 export type { EngineContextCopy } from "./engine-context.js";
 

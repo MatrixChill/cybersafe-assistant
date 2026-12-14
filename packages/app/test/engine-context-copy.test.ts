@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { engineContextCopy, buildFindingGuidance } from "@cybersafe/shared-types";
+import { engineContextCopy, engineUserSummary, buildFindingGuidance } from "@cybersafe/shared-types";
 import type { EngineSubsystemHealth } from "@cybersafe/shared-types";
 import { windowsFirewallDisplay, wfpModuleDisplay } from "../src/lib/protectionHealth";
 
@@ -184,4 +184,19 @@ describe("WS-B 4 — score copy", () => {
   test("formula do score nao foi tocada (explicacao vive em protectionHealth)", () => {
     assert.ok(src.includes("effectiveRiskScore") || src.includes("SCORE_WEIGHTS") || src.includes("explainScore"), "a explicacao dos pesos reais tem de continuar");
   });
+});
+
+test("EN: mesmas decisões, sem prometer mais cobertura do que o PT", () => {
+  const wfp = engineContextCopy("wfp", { status: "unavailable" } as never, "en");
+  assert.equal(wfp.texto, "CyberSafe's own network filter is not active.");
+  assert.match(wfp.contexto ?? "", /does not mean Windows Firewall is turned off/);
+  const canary = engineContextCopy("yara", { status: "active", coverage: "limited", detail: "Loaded 1 rule" } as never, "en");
+  assert.match(canary.contexto ?? "", /test canary rules only\. They do not detect malware\./);
+  const normal = engineContextCopy("hashDb", { status: "active", coverage: "normal" } as never, "en");
+  assert.match(normal.contexto ?? "", /^Coverage not verified/);
+  const missing = engineContextCopy("clamav", { status: "unavailable", detail: "spawn clamscan ENOENT" } as never, "en");
+  assert.equal(missing.estado, "Not installed");
+  assert.equal(engineUserSummary("clamav", { status: "error" } as never, "en"), "ClamAV: failed to run");
+  // A omissão continua PT-PT: os contratos existentes não mudam.
+  assert.equal(engineContextCopy("wfp", { status: "active" } as never).texto, "O filtro de rede próprio do CyberSafe está ativo.");
 });

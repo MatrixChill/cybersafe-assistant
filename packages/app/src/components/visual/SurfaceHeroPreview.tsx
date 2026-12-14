@@ -1,5 +1,6 @@
 import { ShieldCheck } from "lucide-react";
 import { GlassSurface } from "./GlassSurface";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import { SurfacePreviewDisk } from "./SurfacePreviewDisk";
 import type { SurfaceStyle } from "../../lib/appearance";
 import { SURFACE_LABELS } from "../../lib/appearance";
@@ -21,6 +22,7 @@ export interface SurfaceHeroPreviewProps {
 }
 
 export function SurfaceHeroPreview({ surface, className }: SurfaceHeroPreviewProps) {
+  const { text } = useAppLanguage();
   return (
     <div className={className} data-testid="surface-hero-preview">
       <div className="overflow-hidden rounded-xl border border-border" data-surface-preview="">
@@ -30,13 +32,13 @@ export function SurfaceHeroPreview({ surface, className }: SurfaceHeroPreviewPro
               <ShieldCheck className="h-4 w-4 text-primary" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold leading-tight text-foreground">O meu computador está bem?</p>
-              <p className="copy-human mt-0.5 text-muted-foreground">Sim, com um aviso — amostra, não é o estado real.</p>
+              <p className="text-sm font-semibold leading-tight text-foreground">{text("O meu computador está bem?", "Is my computer OK?")}</p>
+              <p className="copy-human mt-0.5 text-muted-foreground">{text("Sim, com um aviso — amostra, não é o estado real.", "Yes, with one warning — a sample, not the real status.")}</p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <span className="rounded border border-cyber-yellow/40 bg-cyber-yellow/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-cyber-yellow">
-                  Atenção
+                  {text("Atenção", "Attention")}
                 </span>
-                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">86/100 · 4 de 4 motores</span>
+                <span className="font-mono text-[10px] tabular-nums text-muted-foreground">{text("86/100 · 4 de 4 motores", "86/100 · 4 of 4 engines")}</span>
               </div>
             </div>
           </div>
