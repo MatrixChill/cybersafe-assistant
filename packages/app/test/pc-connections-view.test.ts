@@ -197,7 +197,7 @@ describe("P1-B2 (1) — o cabeçalho da tabela não deixa ver as linhas por baix
 describe("P1-B2 (4) — as três medidas do PC Center explicadas em texto", () => {
   test("há uma frase visível que distingue veredicto, stress e saúde do Windows", () => {
     assert.match(PC_CENTER, /três medidas diferentes e não se somam/);
-    const frase = /três medidas diferentes e não se somam[\s\S]{0,600}?<\/p>/.exec(PC_CENTER)?.[0] ?? "";
+    const frase = /três medidas diferentes e não se somam[\s\S]{0,1200}?<\/p>/.exec(PC_CENTER)?.[0] ?? "";
     assert.match(frase, /veredicto dos achados/, "não diz de onde vem o título do estado");
     assert.match(frase, /Índice de Stress/, "não nomeia o índice de stress");
     assert.match(frase, /carga\s+instantânea/, "não diz o que o índice de stress mede");
@@ -208,7 +208,7 @@ describe("P1-B2 (4) — as três medidas do PC Center explicadas em texto", () =
   test("a frase é texto, não um tooltip escondido", () => {
     // O `title=` antigo só aparecia com o rato parado por cima; a explicação
     // tem de estar no ecrã, em parágrafo.
-    assert.match(PC_CENTER, /<p className="mt-3 max-w-md[^"]*">\s*\n\s*São três medidas/);
+    assert.match(PC_CENTER, /<p className="mt-3 max-w-md[^"]*">\s*\n\s*(?:\{text\(\s*")?São três medidas/);
     // O tooltip antigo do «Saúde do PC» vive no componente da saúde do Windows
     // e não foi removido: a frase nova acrescenta-se a ele, não o substitui.
     assert.match(PC_HEALTH, /title=\{text\("Nota de saúde do computador/);
@@ -216,6 +216,6 @@ describe("P1-B2 (4) — as três medidas do PC Center explicadas em texto", () =
 
   test("a temperatura continua a não contar como zero quando não é medida", () => {
     assert.match(PC_CENTER, /unmeasured: !temperatureMeasured/);
-    assert.match(PC_CENTER, /c\.unmeasured \? "s\/ leitura" : c\.value/);
+    assert.match(PC_CENTER, /c\.unmeasured \? text\("s\/ leitura", "no reading"\) : c\.value/);
   });
 });

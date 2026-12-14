@@ -117,8 +117,14 @@ export function diskActivityRows(disk: DiskSnapshot | null | undefined): DiskAct
  * motor vem no `activityDetail` e é mostrado tal qual — não reescrevemos um
  * `PDH 0xC0000BB8` por «Sensor indisponível» e perdemos o diagnóstico.
  */
-export function diskAtividadeIndisponivelTexto(disk: DiskSnapshot | null | undefined): string {
+export function diskAtividadeIndisponivelTexto(disk: DiskSnapshot | null | undefined, language: "pt-PT" | "en" = "pt-PT"): string {
   const detalhe = disk?.activityDetail ?? null;
+  if (language === "en") {
+    if (detalhe && /sem intervalo medido/i.test(detalhe)) return "Measuring: rate counters need two samples; the next update will show the speed.";
+    if (detalhe && /ffi-indisponivel/i.test(detalhe)) return `No native performance counters on this machine (${detalhe}).`;
+    if (detalhe && /nenhum contador LogicalDisk/i.test(detalhe)) return `No disk counter is accessible on this machine (${detalhe}).`;
+    return detalhe ? `No disk activity measured (${detalhe}).` : "No disk activity measured.";
+  }
   if (detalhe && /sem intervalo medido/i.test(detalhe)) {
     return "A medir — os contadores de taxa precisam de duas amostras; a próxima atualização traz a velocidade.";
   }

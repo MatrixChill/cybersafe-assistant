@@ -1,5 +1,6 @@
 import type { HardwareSnapshot, ReadingStatus } from "@cybersafe/shared-types";
 import { cn } from "@/lib/utils";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import {
   DISK_ATIVIDADE_FONTE,
   diskActivityRows,
@@ -40,6 +41,61 @@ const ESTADO_TEXTO: Record<ReadingStatus, string> = {
 
 const estadoTexto = (status: ReadingStatus | undefined): string | undefined =>
   status === undefined ? undefined : ESTADO_TEXTO[status];
+
+/** Traduções EN dos textos fixos deste painel, indexadas pelo original PT. */
+const EN: Record<string, string> = {
+  "medido": "measured",
+  "última leitura": "last reading",
+  "sem leitura": "no reading",
+  "erro de leitura": "read error",
+  "não suportado": "not supported",
+  "não aplicável": "not applicable",
+  "Utilização por núcleo": "Per-core usage",
+  "sem leitura por núcleo": "no per-core reading",
+  "A ausência não é 0 % em cada núcleo: não foi medido.": "Missing is not 0% on each core: it was not measured.",
+  "Processador": "Processor",
+  "Processadores lógicos": "Logical processors",
+  "Núcleos físicos": "Physical cores",
+  "Frequência atual": "Current frequency",
+  "sem leitura de frequência": "no frequency reading",
+  "Frequência de referência": "Base frequency",
+  "Memória": "Memory",
+  "Disponível": "Available",
+  "Reservada pelo sistema": "Reserved by the system",
+  "Derivada de total − disponível − em uso.": "Derived from total − available − in use.",
+  "Compromisso (Em utilização / Limite)": "Commit (in use / limit)",
+  "Ficheiro de paginação": "Page file",
+  "O total é derivado do limite de compromisso, não medido no ficheiro.": "The total is derived from the commit limit, not measured from the file.",
+  "Slots ocupados": "Occupied slots",
+  "Adaptadores de rede": "Network adapters",
+  "Adaptadores": "Adapters",
+  "sem leitura dos adaptadores": "no adapter reading",
+  "Energia": "Power",
+  "Adaptador de alimentação": "Power adapter",
+  "sem leitura de energia": "no power reading",
+  "Bateria": "Battery",
+  "sem leitura do kernel": "no kernel reading",
+  "Ausência comprovada por leitura do sistema — não um sensor que falhou.": "Absence confirmed by a system reading, not a failed sensor.",
+  "Capacidade / desgaste / ciclos": "Capacity / wear / cycles",
+  "o firmware não expõe capacidades": "the firmware does not expose capacities",
+  "valores de capacidade implausíveis": "implausible capacity values",
+  "não aplicável (sem bateria)": "not applicable (no battery)",
+  "saúde não verificada": "health not checked",
+  "Ligado à corrente": "Plugged in",
+  "A correr da bateria": "Running on battery",
+  "Bateria presente": "Battery present",
+  "Sem bateria — computador de secretária": "No battery (desktop computer)",
+  "Armazenamento — atividade medida": "Storage: measured activity",
+  "Contadores de disco": "Disk counters",
+  "Todos os volumes": "All volumes",
+  "Contadores de desempenho do Windows (PDH), os mesmos do Monitor de Recursos; janela de ~5 s.": "Windows performance counters (PDH), the same as Resource Monitor; ~5 s window.",
+};
+
+function useT() {
+  const { language, text } = useAppLanguage();
+  const t = (pt: string): string => (language === "en" ? EN[pt] ?? pt : pt);
+  return { t, text, language };
+}
 
 function textoGigabytes(bytes: number | null | undefined): string | null {
   if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) return null;
@@ -87,30 +143,33 @@ function Linha({
   nota?: string;
   testid?: string;
 }) {
+  const { t } = useT();
   return (
     <div data-testid={testid} className="flex items-baseline justify-between gap-3 py-1">
-      <span className="shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">{rotulo}</span>
+      <span className="shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">{t(rotulo)}</span>
       <span className="min-w-0 text-right font-mono text-[12px] [overflow-wrap:anywhere]">
-        {valor ?? <span className="text-muted-foreground">{estado ?? "sem leitura"}</span>}
+        {valor ?? <span className="text-muted-foreground">{t(estado ?? "sem leitura")}</span>}
         {valor !== null && estado !== undefined && estado !== "medido" && (
-          <span className="ml-1 text-[10px] text-muted-foreground">· {estado}</span>
+          <span className="ml-1 text-[10px] text-muted-foreground">· {t(estado)}</span>
         )}
-        {nota && <span className="ml-1 block text-[10px] text-muted-foreground/70">{nota}</span>}
+        {nota && <span className="ml-1 block text-[10px] text-muted-foreground/70">{t(nota)}</span>}
       </span>
     </div>
   );
 }
 
 function Titulo({ children }: { children: string }) {
+  const { t } = useT();
   return (
     <h3 className="mb-1 mt-4 text-[11px] font-semibold uppercase tracking-wider text-primary/80 first:mt-0">
-      {children}
+      {t(children)}
     </h3>
   );
 }
 
 /** Barras por processador lógico. Núcleo sem leitura não tem barra a zero. */
 function Nucleos({ cpu }: { cpu: HardwareSnapshot["cpu"] }) {
+  const { t, text } = useT();
   const nucleos = cpu.perCore ?? [];
   if (nucleos.length === 0) {
     return (
@@ -127,15 +186,15 @@ function Nucleos({ cpu }: { cpu: HardwareSnapshot["cpu"] }) {
     <div data-testid="cpu-percore" className="py-1">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
         <span className="text-[11px] uppercase tracking-wider text-muted-foreground">
-          Utilização por processador lógico ({nucleos.length})
+          {text(`Utilização por processador lógico (${nucleos.length})`, `Usage per logical processor (${nucleos.length})`)}
         </span>
-        <span className="font-mono text-[10px] text-muted-foreground">{estadoTexto(cpu.perCoreUpdatedAt ? "available" : "stale")}</span>
+        <span className="font-mono text-[10px] text-muted-foreground">{t(estadoTexto(cpu.perCoreUpdatedAt ? "available" : "stale") ?? "")}</span>
       </div>
       <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
         {nucleos.map((nucleo) => {
           const medido = nucleo.status === "available" && typeof nucleo.percent === "number";
           return (
-            <div key={nucleo.index} className="flex items-center gap-2" title={`#${nucleo.index} · ${ESTADO_TEXTO[nucleo.status]}`}>
+            <div key={nucleo.index} className="flex items-center gap-2" title={`#${nucleo.index} · ${t(ESTADO_TEXTO[nucleo.status])}`}>
               <span className="w-5 shrink-0 font-mono text-[10px] text-muted-foreground">{nucleo.index}</span>
               <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-secondary" aria-hidden>
                 {medido && (
@@ -146,7 +205,7 @@ function Nucleos({ cpu }: { cpu: HardwareSnapshot["cpu"] }) {
                 )}
               </span>
               <span className={cn("w-10 shrink-0 text-right font-mono text-[10px]", medido ? "text-foreground" : "text-muted-foreground")}>
-                {medido ? `${NUMERO.format(Math.round(nucleo.percent ?? 0))}%` : ESTADO_TEXTO[nucleo.status]}
+                {medido ? `${NUMERO.format(Math.round(nucleo.percent ?? 0))}%` : t(ESTADO_TEXTO[nucleo.status])}
               </span>
             </div>
           );
@@ -162,7 +221,8 @@ function SecaoCpu({ hardware }: { hardware: HardwareSnapshot }) {
   const atual = textoGigahertz(frecuencia?.currentMHz);
   const referencia = textoGigahertz(frecuencia?.referenceMHz);
   const estado = estadoTexto(frecuencia?.status);
-  const fontes = frecuencia?.source ? `Fonte: ${frecuencia.source}` : undefined;
+  const { text } = useT();
+  const fontes = frecuencia?.source ? text(`Fonte: ${frecuencia.source}`, `Source: ${frecuencia.source}`) : undefined;
 
   return (
     <section data-testid="detail-cpu">
@@ -210,6 +270,7 @@ function motivoNota(reason: string | undefined): string | undefined {
 }
 
 function SecaoRam({ hardware }: { hardware: HardwareSnapshot }) {
+  const { text } = useT();
   const ram = hardware.ram;
   const commit = ram.commit;
   const pagina = ram.pagefile;
@@ -245,9 +306,9 @@ function SecaoRam({ hardware }: { hardware: HardwareSnapshot }) {
           if (!usados && !total) return null;
           // Metade sem leitura diz-se em palavras: «— usados de 16 GB» deixava
           // parecer que a utilização foi medida e era ilegível.
-          if (usados && total) return `${usados} usados de ${total}`;
-          if (total) return `utilização sem leitura · total ${total}`;
-          return `${usados} usados · total sem leitura`;
+          if (usados && total) return text(`${usados} usados de ${total}`, `${usados} used of ${total}`);
+          if (total) return text(`utilização sem leitura · total ${total}`, `usage not read · total ${total}`);
+          return text(`${usados} usados · total sem leitura`, `${usados} used · total not read`);
         })()}
         estado={estadoTexto(pagina?.status)}
         nota={pagina?.totalIsDerived ? "O total é derivado do limite de compromisso, não medido no ficheiro." : undefined}
@@ -255,7 +316,7 @@ function SecaoRam({ hardware }: { hardware: HardwareSnapshot }) {
       <Linha
         testid="detail-slots"
         rotulo="Slots ocupados"
-        valor={layout ? `${layout.slotsOccupied}${typeof layout.slotsTotal === "number" ? ` de ${layout.slotsTotal}` : ""}` : null}
+        valor={layout ? `${layout.slotsOccupied}${typeof layout.slotsTotal === "number" ? text(` de ${layout.slotsTotal}`, ` of ${layout.slotsTotal}`) : ""}` : null}
         estado={estadoTexto(layout?.status)}
       />
       {modulos.length > 0 ? (
@@ -270,7 +331,7 @@ function SecaoRam({ hardware }: { hardware: HardwareSnapshot }) {
                 {modulo.manufacturer ? ` · ${modulo.manufacturer}` : ""}
               </span>
               <span className="whitespace-nowrap">
-                {textoGigabytes(modulo.capacityBytes) ?? "capacidade não reportada"}
+                {textoGigabytes(modulo.capacityBytes) ?? text("capacidade não reportada", "capacity not reported")}
                 {modulo.speedMHz ? ` · ${NUMERO.format(modulo.speedMHz)} MT/s` : ""}
                 {modulo.type ? ` · ${modulo.type}` : ""}
               </span>
@@ -279,18 +340,21 @@ function SecaoRam({ hardware }: { hardware: HardwareSnapshot }) {
         </div>
       ) : (
         <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-          {layout ? "O firmware não expôs os módulos individuais." : "Sem leitura dos módulos de memória."}
+          {layout ? text("O firmware não expôs os módulos individuais.", "The firmware did not expose the individual modules.") : text("Sem leitura dos módulos de memória.", "No memory module reading.")}
         </p>
       )}
       <p data-testid="detail-ram-not-saude" className="mt-2 text-[10px] leading-snug text-muted-foreground/80">
-        Utilização não é saúde. Nada nesta secção diz que a memória está boa: um diagnóstico real
-        (por exemplo o Diagnóstico de Memória do Windows) seria necessário para isso.
+        {text(
+          "Utilização não é saúde. Nada nesta secção diz que a memória está boa: um diagnóstico real (por exemplo o Diagnóstico de Memória do Windows) seria necessário para isso.",
+          "Usage is not health. Nothing in this section says the memory is good: that would need a real diagnostic, such as Windows Memory Diagnostic.",
+        )}
       </p>
     </section>
   );
 }
 
 function SecaoRede({ hardware }: { hardware: HardwareSnapshot }) {
+  const { t, text } = useT();
   const adaptadores = hardware.network.adapters ?? [];
   return (
     <section data-testid="detail-rede">
@@ -314,10 +378,10 @@ function SecaoRede({ hardware }: { hardware: HardwareSnapshot }) {
                 </span>
               </div>
               <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
-                <span>estado: {adaptador.operstate ?? ESTADO_TEXTO[adaptador.status]}</span>
-                <span>ligação: {adaptador.speedMbps ? textoMegabitesPorSegundo(adaptador.speedMbps) : "não reportada"}</span>
-                <span>receção: {textoTaxaAdaptador(adaptador.rxBytesPerSec) ?? "sem duas amostras"}</span>
-                <span>envio: {textoTaxaAdaptador(adaptador.txBytesPerSec) ?? "sem duas amostras"}</span>
+                <span>{text("estado", "status")}: {adaptador.operstate ?? t(ESTADO_TEXTO[adaptador.status])}</span>
+                <span>{text("ligação", "link")}: {adaptador.speedMbps ? textoMegabitesPorSegundo(adaptador.speedMbps) : text("não reportada", "not reported")}</span>
+                <span>{text("receção", "received")}: {textoTaxaAdaptador(adaptador.rxBytesPerSec) ?? text("sem duas amostras", "needs two samples")}</span>
+                <span>{text("envio", "sent")}: {textoTaxaAdaptador(adaptador.txBytesPerSec) ?? text("sem duas amostras", "needs two samples")}</span>
                 <span className="truncate" title={adaptador.ip4 ?? undefined}>IPv4: {adaptador.ip4 ?? "—"}</span>
                 <span className="truncate" title={adaptador.mac ?? undefined}>MAC: {adaptador.mac ?? "—"}</span>
               </div>
@@ -342,15 +406,16 @@ function SecaoEnergia({
    */
   mostrarBateria: boolean;
 }) {
+  const { t, text } = useT();
   const energia = hardware.power;
   const bateria = hardware.battery;
   const linha =
-    energia?.acLine === "on" ? "Ligado à corrente" : energia?.acLine === "off" ? "A correr da bateria" : null;
+    energia?.acLine === "on" ? t("Ligado à corrente") : energia?.acLine === "off" ? t("A correr da bateria") : null;
   const temBateria =
     energia?.hasBattery === true
-      ? "Bateria presente"
+      ? t("Bateria presente")
       : energia?.hasBattery === false
-        ? "Sem bateria — computador de secretária"
+        ? t("Sem bateria — computador de secretária")
         : null;
 
   return (
@@ -388,10 +453,10 @@ function SecaoEnergia({
           valor={
             bateria?.healthStatus === "available"
             ? [
-                bateria.maxCapacityWh != null ? `${NUMERO.format(bateria.maxCapacityWh)} Wh atuais` : null,
-                bateria.designCapacityWh != null ? `${NUMERO.format(bateria.designCapacityWh)} Wh de fábrica` : null,
-                bateria.wearPercent != null ? `desgaste ${NUMERO.format(bateria.wearPercent)}%` : null,
-                bateria.cycleCount != null ? `${bateria.cycleCount} ciclos` : null,
+                bateria.maxCapacityWh != null ? text(`${NUMERO.format(bateria.maxCapacityWh)} Wh atuais`, `${NUMERO.format(bateria.maxCapacityWh)} Wh now`) : null,
+                bateria.designCapacityWh != null ? text(`${NUMERO.format(bateria.designCapacityWh)} Wh de fábrica`, `${NUMERO.format(bateria.designCapacityWh)} Wh design`) : null,
+                bateria.wearPercent != null ? text(`desgaste ${NUMERO.format(bateria.wearPercent)}%`, `wear ${NUMERO.format(bateria.wearPercent)}%`) : null,
+                bateria.cycleCount != null ? text(`${bateria.cycleCount} ciclos`, `${bateria.cycleCount} cycles`) : null,
               ]
                 .filter(Boolean)
                 .join(" · ") || null
@@ -427,31 +492,34 @@ function SecaoEnergia({
  * escondê-lo, porque foi medido.
  */
 function SecaoArmazenamento({ hardware }: { hardware: HardwareSnapshot }) {
+  const { t, text, language } = useT();
   const linhas = diskActivityRows(hardware.disk);
   return (
     <section data-testid="detail-armazenamento">
       <Titulo>Armazenamento — atividade medida</Titulo>
       {linhas.length === 0 ? (
-        <Linha rotulo="Contadores de disco" valor={null} estado={diskAtividadeIndisponivelTexto(hardware.disk)} />
+        <Linha rotulo="Contadores de disco" valor={null} estado={diskAtividadeIndisponivelTexto(hardware.disk, language)} />
       ) : (
         linhas.map((linha) => (
           <div key={linha.chave} title={linha.fonte}>
             <Linha
               testid="detail-disco-linha"
               rotulo={linha.rotulo}
-              valor={`${linha.leituraTexto} lidos · ${linha.escritaTexto} escritos`}
-              nota={`operações ${linha.operacoesLeituraTexto} / ${linha.operacoesEscritaTexto} · tempo ocioso ${linha.tempoOciosoTexto}`}
+              valor={text(`${linha.leituraTexto} lidos · ${linha.escritaTexto} escritos`, `${linha.leituraTexto} read · ${linha.escritaTexto} written`)}
+              nota={text(`operações ${linha.operacoesLeituraTexto} / ${linha.operacoesEscritaTexto} · tempo ocioso ${linha.tempoOciosoTexto}`, `operations ${linha.operacoesLeituraTexto} / ${linha.operacoesEscritaTexto} · idle time ${linha.tempoOciosoTexto}`)}
             />
           </div>
         ))
       )}
       <p data-testid="detail-disco-fonte" className="mt-2 text-[10px] leading-snug text-muted-foreground/80">
-        {DISK_ATIVIDADE_FONTE}
+        {t(DISK_ATIVIDADE_FONTE)}
       </p>
       {linhas.length > 0 && (
         <p data-testid="detail-disco-ocioso" className="text-[10px] leading-snug text-muted-foreground/80">
-          O tempo ocioso é o contador % Idle Time do volume: pode ler 100 % enquanto há escrita, quando as
-          operações terminam dentro da janela de amostragem.
+          {text(
+            "O tempo ocioso é o contador % Idle Time do volume: pode ler 100 % enquanto há escrita, quando as operações terminam dentro da janela de amostragem.",
+            "Idle time is the volume's % Idle Time counter: it can read 100% while writes happen, when operations finish inside the sampling window.",
+          )}
         </p>
       )}
     </section>

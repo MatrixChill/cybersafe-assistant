@@ -598,10 +598,10 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
               numero dito de tres maneiras — e nao sao: uma e um veredicto, outra
               e carga instantanea e a terceira e uma leitura do Windows. */}
           <p className="mt-3 max-w-md text-[11px] leading-relaxed text-muted-foreground">
-            São três medidas diferentes e não se somam: o título acima é o veredicto dos achados do
-            sistema (se há problemas a precisar de intervenção); este «Índice de Stress» é a carga
-            instantânea deste momento (CPU, RAM e temperatura, quando é medida); e a «Saúde do PC»,
-            mais abaixo, é a nota lida ao Windows.
+            {text(
+              "São três medidas diferentes e não se somam: o título acima é o veredicto dos achados do sistema (se há problemas a precisar de intervenção); este «Índice de Stress» é a carga instantânea deste momento (CPU, RAM e temperatura, quando é medida); e a «Saúde do PC», mais abaixo, é a nota lida ao Windows.",
+              "These are three different measures and they do not add up: the heading above is the verdict on the system's findings (whether anything needs action); this \"Stress index\" is the current load (CPU, RAM and temperature, when measured); and \"PC health\", further down, is the score read from Windows.",
+            )}
           </p>
 
           {/* Stress breakdown */}
@@ -624,7 +624,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
                     className="w-14 text-right font-mono text-muted-foreground"
                     title={c.unmeasured ? text("Temperatura não medida — não conta para o índice", "Temperature was not measured and is excluded from the index") : undefined}
                   >
-                    {c.unmeasured ? "s/ leitura" : c.value}
+                    {c.unmeasured ? text("s/ leitura", "no reading") : c.value}
                   </span>
                 </div>
               ))}
@@ -747,7 +747,7 @@ export function CachedSnapshotNotice({ origin, ageText }: { origin: BatteryOrigi
   if (origin !== "CACHED") return null;
   return (
     <div role="status" className="rounded-xl border border-cyber-yellow/30 bg-cyber-yellow/10 p-3 text-center text-xs font-mono text-cyber-yellow">
-      {text("Última leitura guardada", "Last saved reading")}{ageText ? ` · ${ageText}` : " · idade desconhecida"}{text(". Sem ligação ao serviço: estes valores não são atuais. ", ". The service is disconnected. These values are not current. ")}
+      {text("Última leitura guardada", "Last saved reading")}{ageText ? ` · ${ageText}` : text(" · idade desconhecida", " · age unknown")}{text(". Sem ligação ao serviço: estes valores não são atuais. ", ". The service is disconnected. These values are not current. ")}
     </div>
   );
 }
@@ -760,7 +760,7 @@ export function AdvancedView({
   batteryOrigin: BatteryOrigin;
   onAnalisarVolume?: (mount: string) => void;
 }) {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const ramUsage = ramUsageDisplay(hardware.ram);
   const nowMs = useNow();
   const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
@@ -868,14 +868,14 @@ export function AdvancedView({
               </div>
               <div>
                 <span className="text-xs text-muted-foreground uppercase block">{text("Velocidade & Cores", "Speed and cores")}</span>
-                <span className="text-sm font-medium font-mono">{hardware.cpu.speed} GHz / {hardware.cpu.cores}{text(" Cores", " Cores")}</span>
+                <span className="text-sm font-medium font-mono">{hardware.cpu.speed} GHz / {hardware.cpu.cores}{text(" núcleos", " cores")}</span>
               </div>
               <div>
                 <span className="text-xs text-muted-foreground uppercase block">{text("Temperatura", "Temperature")}</span>
                 <span className={cn("text-sm font-medium font-mono flex items-center justify-end gap-1",
                   cpuTemperature.value != null ? classeTermica("cpu", cpuTemperature.value) : "text-muted-foreground"
                 )}
-                  title={cpuTemperature.value != null ? motivoTermico("cpu", cpuTemperature.value) : temperatureHint}
+                  title={cpuTemperature.value != null ? motivoTermico("cpu", cpuTemperature.value, language) : temperatureHint}
                 >
                   <Thermometer className="w-3 h-3" />
                   {cpuTemperature.value != null
@@ -1043,7 +1043,7 @@ export function AdvancedView({
                   <span className={cn("text-sm font-medium font-mono flex items-center justify-end gap-1",
                     gpuTemperature.value != null ? classeTermica("gpu", gpuTemperature.value) : "text-muted-foreground"
                   )}
-                    title={gpuTemperature.value != null ? motivoTermico("gpu", gpuTemperature.value) : temperatureHint}
+                    title={gpuTemperature.value != null ? motivoTermico("gpu", gpuTemperature.value, language) : temperatureHint}
                   >
                     <Thermometer className="w-3 h-3" />
                     {gpuTemperature.value != null
@@ -1166,7 +1166,7 @@ export function AdvancedView({
               </div>
 
               <div className="text-center mt-4">
-                <span className="text-xs text-muted-foreground uppercase block mb-1">Status</span>
+                <span className="text-xs text-muted-foreground uppercase block mb-1">{text("Estado", "Status")}</span>
                 <span className="font-mono text-sm text-foreground">
                   {batteryDisp.chargingText ?? batteryDisp.label}
                   {batteryDisp.timeText && (
@@ -1434,7 +1434,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
             </div>
             {cpuTemperature.value != null ? (
               <>
-                <span title={motivoTermico("cpu", cpuTemperature.value)} className={cn("text-2xl font-mono font-bold", classeTermica("cpu", cpuTemperature.value))}>{cpuTemperature.value}°C</span>
+                <span title={motivoTermico("cpu", cpuTemperature.value, language)} className={cn("text-2xl font-mono font-bold", classeTermica("cpu", cpuTemperature.value))}>{cpuTemperature.value}°C</span>
                 <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={hardware.cpu.model}>{hardware.cpu.model}</p>
                 <p data-testid="cpu-temp-provenance" className="text-[10px] text-muted-foreground/60 mt-0.5 font-mono">
                   {cpuTemperatureProvenance(hardware.system?.platform, hardware.cpu.temperatureStatus === "stale")}
@@ -1453,7 +1453,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
               </div>
               {gpuTemperature.value != null ? (
                 <>
-                  <span title={motivoTermico("gpu", gpuTemperature.value)} className={cn("text-2xl font-mono font-bold", classeTermica("gpu", gpuTemperature.value))}>{gpuTemperature.value}°C</span>
+                  <span title={motivoTermico("gpu", gpuTemperature.value, language)} className={cn("text-2xl font-mono font-bold", classeTermica("gpu", gpuTemperature.value))}>{gpuTemperature.value}°C</span>
                   <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={hardware.gpu.model}>{hardware.gpu.model}</p>
                   <p
                     data-testid="gpu-sensor-source"
