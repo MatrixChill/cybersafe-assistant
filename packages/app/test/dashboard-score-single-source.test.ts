@@ -61,7 +61,7 @@ test("não há um segundo número animado a competir com a nota do serviço", ()
 test("nota e explicação derivam ambas de dashboard.riskScore", () => {
   assert.match(SRC, /const score = typeof p\.dashboard\.riskScore === "number" && Number\.isFinite\(p\.dashboard\.riskScore\) \? p\.dashboard\.riskScore : null;/, "a fonte é a leitura finita do serviço; ausência não é uma pontuação");
   assert.match(SRC, /score !== null && p\.dashboard\.engineHealth \? explainProtectionScore\(score, p\.dashboard\.engineHealth\)/, "a explicação do teto vem dos motores reais, do mesmo instantâneo");
-  assert.match(SRC, /score === null \? "Sem leitura" : `\$\{score\}\/100`/, "o número e o denominador são a mesma variável");
+  assert.match(SRC, /score === null \? (?:text\()?"Sem leitura"(?:, "No reading"\))? : `\$\{score\}\/100`/, "o número e o denominador são a mesma variável");
   // Uma só ocorrência do par `N/100` na página: não há segunda legenda.
   assert.equal((desenha(78).match(/78\/100/g) ?? []).length, 1, "a nota aparece uma única vez");
 });

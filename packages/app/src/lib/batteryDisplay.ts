@@ -100,13 +100,12 @@ export function pcCenterDataOrigin(opts: {
  * Antiguidade de um snapshot guardado (CACHED). Só existe com um `timestamp` ISO
  * válido e não futuro; sem isso devolve null (nunca inventa idade).
  */
-export function snapshotAgeText(timestamp: string | null | undefined, nowMs: number): string | null {
+export function snapshotAgeText(timestamp: string | null | undefined, nowMs: number, language: "pt-PT" | "en" = "pt-PT"): string | null {
   const t = typeof timestamp === "string" ? Date.parse(timestamp) : Number.NaN;
   if (!Number.isFinite(t) || t > nowMs + 5_000) return null;
   const s = Math.max(0, Math.round((nowMs - t) / 1000));
-  if (s < 60) return `há ${s} s`;
-  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
-  return `há ${Math.floor(s / 3600)} h`;
+  const v = s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`;
+  return language === "en" ? `${v} ago` : `há ${v}`;
 }
 
 function formatTimeRemaining(minutes: number): string {

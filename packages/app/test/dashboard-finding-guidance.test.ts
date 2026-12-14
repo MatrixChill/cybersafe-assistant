@@ -96,7 +96,7 @@ describe("WS-5 T2 — evidence ausente ou vazio: sem bloco Dado", () => {
     assert.ok(mapa >= 0, "o bloco Dado é escrito pelo derivador, não copiado à mão");
     assert.match(
       source.slice(Math.max(0, mapa - 120), mapa + 120),
-      /g\.dado\.length\s*>\s*0\s*&&[\s\S]{0,120}<h4>Dado<\/h4>/,
+      /g\.dado\.length\s*>\s*0\s*&&[\s\S]{0,120}<h4>(?:\{text\(")?Dado/,
       "nao pode haver um bloco Dado que mapeie o dado sem verificar que existe",
     );
   });

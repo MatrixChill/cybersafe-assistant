@@ -71,5 +71,5 @@ test("o resumo de armazenamento só mostra espaço medido por volume e sem mappi
   assert.doesNotMatch(cartao, /physical\[[^\]]+\]\.(usedGb|freeGb|totalGb)/, "o cartão atribuiu espaço a um disco físico");
   assert.doesNotMatch(cartao, /mount.*===.*deviceId|deviceId.*===.*mount/, "volumes não são casados com discos por nome/índice");
   assert.match(DISPLAY, /não associa cada volume a um disco físico/);
-  assert.match(PAINEL, /storageHealthView\(disk, nowMs\)/, "o cartão apresenta o contrato, não uma cópia local");
+  assert.match(PAINEL, /storageHealthView\(disk, nowMs(?:, language)?\)/, "o cartão apresenta o contrato, não uma cópia local");
 });
