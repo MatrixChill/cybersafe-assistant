@@ -2,6 +2,16 @@
 
 # React + TypeScript + Vite
 
+## Internacionalização / Internationalisation
+
+Português de Portugal é o idioma inicial. A escolha de português ou inglês está no ecrã de entrada e em **Configurações → Geral**. A preferência é local ao perfil do renderer e não utiliza a conta ou os serviços.
+
+- A primeira etapa traduz o formulário de entrada, a navegação lateral, as breadcrumbs, os controlos de sessão e avisos na barra, e o cabeçalho das configurações.
+- As superfícies que continuam em português herdam o idioma do documento. As regiões traduzidas declaram `lang` e os nomes das opções de idioma usam o seu idioma próprio.
+- Para ampliar a cobertura, adiciona as duas versões ao catálogo `src/lib/appMessages.ts`. Mantém rotas, permissões, identificadores e valores de veredicto independentes do idioma. Traduções de erros do serviço devem usar códigos e parâmetros estáveis, preservando a distinção entre indisponível, inconclusivo e deteção.
+- Etapas seguintes: registo, onboarding e diálogos; Scanner, Ameaças, Monitor e Dashboard; MATRIX, PC Center, Otimização e restantes settings; por fim, tray, instalador, atualizador, notificações e exportações.
+- Antes da submissão ao AlternativeTo, verifica a cobertura PT/EN nos fluxos principais, revê capturas e descrições dos idiomas e confirma as plataformas distribuídas e o estado experimental de cada edição.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
