@@ -737,7 +737,7 @@ export default function OtimizarPage({
         </div>
         <p className="row-meta -mt-2 mb-3">
           {protecao.motores?.definitionsUpdatedAt && Number.isFinite(Date.parse(protecao.motores.definitionsUpdatedAt))
-            ? text(`Última atualização global de definições reportada: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString("pt-PT")}.`, `Last reported global definitions update: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString("en-GB")}.`)
+            ? text(`Última atualização global de definições reportada: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString(text("pt-PT", "en-GB"))}.`, `Last reported global definitions update: ${new Date(protecao.motores.definitionsUpdatedAt).toLocaleString(text("pt-PT", "en-GB"))}.`)
             : text("O serviço não reportou uma data global de definições. Cada fonte abaixo mostra a data da sua tentativa e a do último sucesso conhecido.", "The service did not report a global definitions date. Each source below shows the date of its last attempt and of its last known success.")}
         </p>
         {fontesDefinicoes === null ? (
