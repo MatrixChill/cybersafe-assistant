@@ -11,7 +11,7 @@ const productCalls = new Set(["text", "translate", "languageText"]);
 const securityTerms = /prote[cç]|protect|detect|dete[cç]|quarenten|quarantine|trust|confian[cç]|assinatura|signature|consent|cobertura|coverage|falh|error|erro|indispon|unavailab|autoriza|authentic|publisher|editor|veredic|verdict|conclus|integrity|integridade|delete|elimin|desativ|disabl|timeout/i;
 const canonical = value => value.replace(/\s+/gu, " ").trim();
 const git = args => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
-const displayText = value => /\p{L}/u.test(value) && !/^\s*(?:https?:\/\/|[A-Z0-9._/-]{2,}$)/u.test(value)
+const displayText = value => /\p{L}/u.test(value.replace(/&[a-z]+;/giu, "")) && !/^\s*(?:https?:\/\/|[A-Z0-9._/-]{2,}$)/u.test(value)
   && !/^(?:[\w-]+[./])+[\w.-]+$/u.test(value.trim())
   // Example addresses and BCP 47 tags are data, not interface copy.
   && !/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/u.test(value.trim())
