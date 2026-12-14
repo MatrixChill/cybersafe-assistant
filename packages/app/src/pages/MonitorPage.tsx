@@ -297,7 +297,7 @@ export default function MonitorPage({
 
         <div className="flex items-center gap-2 px-4 py-2 bg-secondary rounded-lg">
           <Clock className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-mono text-muted-foreground">Estado:</span>
+          <span className="text-sm font-mono text-muted-foreground">{text("Estado:", "Status:")}</span>
           <span className="text-sm font-mono text-foreground font-bold">
             {protection?.status
               ? protectionStatusText(protection.status, language)
@@ -321,7 +321,7 @@ export default function MonitorPage({
           }
         />
         <MetricCard label={text("Conexões", "Connections")} value={connections.length} />
-        <MetricCard label="Quarentena" value={quarantine.length} />
+        <MetricCard label={text("Quarentena", "Quarantine")} value={quarantine.length} />
       </div>
 
       {/*
@@ -395,7 +395,7 @@ export default function MonitorPage({
                 <span className="text-sm font-medium">{vazio.titulo}</span>
                 <span className="text-muted-foreground text-xs leading-relaxed max-w-[52ch]">{vazio.detalhe}</span>
                 <span className="text-muted-foreground text-[11px] mt-1">
-                  {processes.length} {processes.length === 1 ? "processo" : "processos"} no inventário recebido &nbsp;&middot;&nbsp; zero eventos de segurança em memória
+                  {text(`${processes.length} ${processes.length === 1 ? "processo" : "processos"} no inventário recebido`, `${processes.length} ${processes.length === 1 ? "process" : "processes"} in the received inventory`)} &nbsp;&middot;&nbsp; {text("zero eventos de segurança em memória", "no security events in memory")}
                 </span>
               </div>
             ) : (
@@ -423,7 +423,7 @@ export default function MonitorPage({
                         className="shrink-0 flex items-center gap-1 px-1.5 py-0.5 rounded border border-border/60 text-[9px] uppercase tracking-wider text-muted-foreground hover:text-foreground hover:border-border transition-colors"
                       >
                         <Chevron className="w-3 h-3" />
-                        {expanded ? "ocultar" : "expandir"}
+                        {expanded ? text("ocultar", "hide") : text("expandir", "expand")}
                       </button>
                     </div>
                     {expanded && (

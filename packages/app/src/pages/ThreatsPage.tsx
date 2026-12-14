@@ -192,7 +192,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
         {tab === "detecoes" && (
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-4 py-2 bg-secondary rounded-lg">
-            <span className="text-sm font-mono text-muted-foreground">Total:</span>
+            <span className="text-sm font-mono text-muted-foreground">{text("Total:", "Total:")}</span>
             <span className="text-sm font-mono text-foreground font-bold">{events.length}</span>          </div>
           <button 
             onClick={() => setShowConfirmClear(true)}
@@ -479,7 +479,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 <dd className="text-foreground break-all">{c.fileName}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Caminho</dt>
+                <dt className="text-muted-foreground">{text("Caminho", "Path")}</dt>
                 <dd className="text-foreground break-all">{c.filePath}</dd>
               </div>
               <div>
@@ -512,7 +512,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 }}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-cyber-red rounded-lg hover:bg-cyber-red/80 transition-all disabled:opacity-50"
               >
-                {quarantineBusy ? text("A ISOLAR...", "ISOLATING…") : "Confirmar"}
+                {quarantineBusy ? text("A ISOLAR...", "ISOLATING…") : text("Confirmar", "Confirm")}
               </button>
             </div>
           </div>
@@ -549,7 +549,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 disabled={isClearing}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-destructive rounded-lg hover:bg-destructive/80 transition-all disabled:opacity-50"
               >
-                {isClearing ? text("A LIMPAR...", "CLEARING…") : "Sim, Limpar"}
+                {isClearing ? text("A LIMPAR...", "CLEARING…") : text("Sim, Limpar", "Yes, clear")}
               </button>
             </div>
           </div>

@@ -22,6 +22,8 @@ const displayText = value => /\p{L}/u.test(value) && !/^\s*(?:https?:\/\/|[A-Z0-
 // Product and module names stay the same in both languages (see
 // docs/i18n/GLOSSARY.md). Keep this list short and exact.
 const productNames = new Set(["CyberSafe", "CyberSafe Assistant", "CYBERSAFE ASSISTANT", "Business Security Center", "Business Center", "PC Center", "MATRIX", "Ultra Lite", "Network Shield", "Developer Shield", "Archive Inspector", "Script Analyzer", "Orbital", "VirusTotal", "ClamAV", "YARA", "Windows Defender", "Microsoft Defender"]);
+// Attributes whose values are never shown to the user.
+const nonVisibleAttribute = /^(?:role|className|class|key|id|htmlFor|type|name|value|tone|variant|status|state|kind|mode|size|href|src|target|rel|lang|dir|aria-(?:current|live|hidden|expanded|pressed|selected|checked|controls|describedby|labelledby|haspopup|invalid|busy|disabled|modal|orientation|sort)|data-[\w-]+)$/u;
 // Text already inside a branch chosen by the active language, such as
 // `language === "en" ? <>…</> : <>…</>` or `language === "en" && …`.
 const languageBranch = /\blanguage\s*[!=]==\s*["'](?:en|pt-PT)["']/u;
@@ -52,6 +54,10 @@ function auditTypeScript(file, source, rows, errors, memory) {
     value = canonical(value);
     if (!displayText(value) || productNames.has(value.trim())) return;
     for (let ancestor = node.parent; ancestor && !ts.isFunctionLike(ancestor); ancestor = ancestor.parent) {
+      // Values of non-visible attributes (role, className, data-*, key, tone…) are tokens.
+      if (ts.isJsxAttribute(ancestor) && nonVisibleAttribute.test(ancestor.name.getText(ast))) return;
+      // Already inside a localized call such as text(PT, EN).
+      if (ts.isCallExpression(ancestor) && /^(?:text|languageText|translate)$/u.test(ancestor.expression.getText(ast))) return;
       const condition = ts.isConditionalExpression(ancestor) ? ancestor.condition
         : ts.isBinaryExpression(ancestor) && ancestor.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ? ancestor.left : null;
       if (condition && languageBranch.test(condition.getText(ast))) return;

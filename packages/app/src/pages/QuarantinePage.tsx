@@ -438,7 +438,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
       <div className="flex flex-wrap items-center justify-end gap-1.5">
         {counts.confirmed > 0 && (
           <span className="state-chip state-chip--ok">
-            {counts.confirmed} {counts.confirmed === 1 ? "confirmado" : "confirmados"}
+            {counts.confirmed} {counts.confirmed === 1 ? text("confirmado", "confirmed") : text("confirmados", "confirmed")}
           </span>
         )}
         {counts.recovery > 0 && <span className="state-chip state-chip--warn">{counts.recovery}{text(" a recuperar", " recovering")}</span>}
@@ -665,7 +665,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       className={selecionados.has(entry.id) ? BOTAO_LIGADO : BOTAO_NEUTRO}
                       aria-label={(selecionados.has(entry.id) ? "Retirar da seleção: " : "Selecionar para lote: ") + entry.fileName}
                     >
-                      {selecionados.has(entry.id) ? "Selecionado" : "Selecionar"}
+                      {selecionados.has(entry.id) ? text("Selecionado", "Selected") : text("Selecionar", "Select")}
                     </button>
                     <button
                       type="button"

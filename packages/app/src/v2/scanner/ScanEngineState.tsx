@@ -1,5 +1,6 @@
 import type { EngineHealth } from "@cybersafe/shared-types";
 import { engineCards } from "@/v2/dashboard/model";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 /**
  * Estado ATUAL dos motores dentro da Scanner.
@@ -33,6 +34,7 @@ export function ScanEngineState({
 }: ScanEngineStateProps) {
   // Nada foi ligado ao App: não há instantâneo para mostrar, e um cartão de
   // «Sem leitura» aqui seria uma afirmação sobre o serviço que ninguém leu.
+  const { text } = useAppLanguage();
   if (engineHealth === undefined && serviceConnected === undefined) return null;
 
   const { cards, confirmada } = scanEngineStateView(engineHealth, serviceConnected);
@@ -42,13 +44,13 @@ export function ScanEngineState({
       className="cs-v2-engine-state"
       data-testid="scan-engine-state"
       data-conexao={confirmada ? "confirmada" : "nao-confirmada"}
-      aria-label="Estado atual dos motores"
+      aria-label={text("Estado atual dos motores", "Current engine status")}
     >
-      <h3>Estado atual dos motores</h3>
+      <h3>{text("Estado atual dos motores", "Current engine status")}</h3>
       <p className="caption">
         {confirmada
-          ? "Instantâneo do serviço nesta página. A disponibilidade de um motor não garante a sua participação em todas as análises."
-          : "Sem ligação confirmada ao serviço: nenhum motor comunica o seu estado nesta página."}
+          ? text("Instantâneo do serviço nesta página. A disponibilidade de um motor não garante a sua participação em todas as análises.", "Service snapshot on this page. An available engine is not guaranteed to take part in every scan.")
+          : text("Sem ligação confirmada ao serviço: nenhum motor comunica o seu estado nesta página.", "No confirmed connection to the service: no engine reports its status on this page.")}
       </p>
       <div className="result-grid engine-state-grid">
         {cards.map((c) => (

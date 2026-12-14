@@ -30,6 +30,19 @@ const PENDING_LABEL: Record<Exclude<ProtectionPending, null>, string> = {
   pausing: "A pausar…",
 };
 
+const PENDING_LABEL_EN: Record<Exclude<ProtectionPending, null>, string> = {
+  starting: "Turning on…",
+  stopping: "Turning off…",
+  pausing: "Pausing…",
+};
+
+const STATE_LABEL_EN: Record<ControlState, string> = {
+  ativa: "On",
+  pausada: "Paused",
+  desativada: "Off",
+  indisponivel: "Unavailable",
+};
+
 const STATE_LABEL: Record<ControlState, string> = {
   ativa: "Ativa",
   pausada: "Em pausa",
@@ -72,7 +85,9 @@ const BASE_BTN =
   "px-3 py-1.5 rounded-lg font-mono text-xs font-semibold whitespace-nowrap transition-all border";
 
 export default function ProtectionControl({ realtime, pending, connected, onSet, onPause, error = null, onDismiss }: ProtectionControlProps) {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
+  const pendingLabel = language === "en" ? PENDING_LABEL_EN : PENDING_LABEL;
+  const stateLabel = language === "en" ? STATE_LABEL_EN : STATE_LABEL;
   // Confirmação a dois passos só para DESLIGAR (ação destrutiva). Nunca otimista:
   // o estado confirmado vem sempre do refresh pós-resposta do serviço.
   const [confirmingOff, setConfirmingOff] = useState(false);
@@ -100,7 +115,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
           <span className="flex items-center gap-1.5">
             <span className={cn("w-2 h-2 rounded-full shrink-0", STATE_DOT[state])} />
             <span className={cn("text-xs font-mono font-bold", STATE_TEXT[state])}>
-              {pending ? PENDING_LABEL[pending] : STATE_LABEL[state]}
+              {pending ? pendingLabel[pending] : stateLabel[state]}
             </span>
           </span>
           {detail && (
@@ -126,7 +141,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed",
             )}
           >
-            {pending === "starting" ? PENDING_LABEL.starting : text("Ativar proteção", "Turn on protection")}
+            {pending === "starting" ? pendingLabel.starting : text("Ativar proteção", "Turn on protection")}
           </button>
         )}
 
@@ -138,7 +153,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               onClick={() => actionable && onPause(15)}
               className={cn(BASE_BTN, "border-border bg-secondary/50 text-foreground", actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed")}
             >
-              {pending === "pausing" ? PENDING_LABEL.pausing : "Pausar 15 min"}
+              {pending === "pausing" ? pendingLabel.pausing : text("Pausar 15 min", "Pause for 15 min")}
             </button>
             <button
               type="button"
@@ -146,7 +161,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               onClick={() => actionable && onPause(60)}
               className={cn(BASE_BTN, "border-border bg-secondary/50 text-foreground", actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed")}
             >
-              {pending === "pausing" ? PENDING_LABEL.pausing : "Pausar 1 hora"}
+              {pending === "pausing" ? pendingLabel.pausing : text("Pausar 1 hora", "Pause for 1 hour")}
             </button>
           </>
         )}
@@ -162,7 +177,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed",
             )}
           >
-            {pending === "starting" ? PENDING_LABEL.starting : text("Retomar proteção agora", "Resume protection now")}
+            {pending === "starting" ? pendingLabel.starting : text("Retomar proteção agora", "Resume protection now")}
           </button>
         )}
 
@@ -175,7 +190,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
                 onClick={attemptOff}
                 className={cn(BASE_BTN, "border-cyber-red/50 bg-cyber-red/15 text-cyber-red", actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed")}
               >
-                {pending === "stopping" ? PENDING_LABEL.stopping : text("Confirmar desligar", "Confirm turning off")}
+                {pending === "stopping" ? pendingLabel.stopping : text("Confirmar desligar", "Confirm turning off")}
               </button>
               <button
                 type="button"

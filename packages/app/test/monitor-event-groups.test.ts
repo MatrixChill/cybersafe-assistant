@@ -149,7 +149,7 @@ describe("MonitorPage — fio da apresentacao", () => {
   });
 
   test("copy PT-PT do grupo: expandir/ocultar", () => {
-    assert.match(page, /expanded \? "ocultar" : "expandir"/);
+    assert.match(page, /expanded \? text\("ocultar", "hide"\) : text\("expandir", "expand"\)/);
     assert.doesNotMatch(page, /expand /i);
   });
 });
