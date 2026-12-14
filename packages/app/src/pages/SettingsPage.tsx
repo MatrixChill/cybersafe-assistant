@@ -11,8 +11,6 @@ import {
   type MatrixConsentState,
 } from "../lib/matrixExternalConsent";
 import { useAppearance } from "../contexts/AppearanceContext";
-import { useAppLanguage } from "../contexts/AppLanguageContext";
-import { AppLanguageSelect } from "../components/AppLanguageSelect";
 import type { AccentMode, AppIdentity, SurfaceStyle, ThemeMode } from "../lib/appearance";
 import { IDENTITY_LABELS, SURFACE_LABELS } from "../lib/appearance";
 import { useState, useEffect } from "react";
@@ -132,7 +130,6 @@ function ClamavDefinitionsSection() {
 }
 
 export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: boolean } = {}) {
-  const { language, messages } = useAppLanguage();
   // Metadata do aviso local: o `sub` do token já emitido. Não é uma sessão
   // nova nem uma autorização — o DELETE continua a ser validado pelo servidor.
   const contaId = contaDoTokenDeSessao(tokenDeSessao());
@@ -337,12 +334,12 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
 
   return (
     <div className="page-shell max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div lang={language}>
+      <div>
         <h1 className="page-title text-2xl font-bold font-mono tracking-tight">
-          {messages.navigation.settings}
+          Configurações
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          {messages.settings.subtitle}
+          Preferências da aplicação
         </p>
       </div>
 
@@ -359,9 +356,6 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
 
       <div id="settings-geral" role="region" aria-labelledby="settings-geral-title" tabIndex={-1} className="space-y-4 scroll-mt-32">
         <h2 id="settings-geral-title" className="font-mono text-lg font-semibold text-foreground">Geral</h2>
-      <section className="surface-elevated cyber-border rounded-xl p-6">
-        <AppLanguageSelect />
-      </section>
       <section className="surface-elevated cyber-border rounded-xl p-6">
         <div className="flex items-center gap-3 mb-6">
           <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center">

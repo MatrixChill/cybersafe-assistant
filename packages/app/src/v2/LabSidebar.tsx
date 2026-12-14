@@ -7,10 +7,9 @@ import {
   LogOut,
 } from "lucide-react";
 import type { AuthUser } from "@/contexts/AuthContext";
-import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import { canUserAccess } from "@/lib/featureControl";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/lib/sidebarState";
-import type { ProtectionLevel } from "@/lib/protectionHealth";
+import { levelMeta, type ProtectionLevel } from "@/lib/protectionHealth";
 import { navGroups, type Page } from "./navigation";
 interface Props {
   activePage: Page;
@@ -30,8 +29,6 @@ export default function LabSidebar({
   analysisOperational = false,
   defaultCollapsed = false,
 }: Props) {
-  const { language, messages } = useAppLanguage();
-  const { shell } = messages;
   const [collapsed, setCollapsed] = useState(
     () => defaultCollapsed || loadSidebarCollapsed(),
   );
@@ -42,13 +39,13 @@ export default function LabSidebar({
       items: g.items.filter((i) => canUserAccess(i.feature, user)),
     }))
     .filter((g) => g.items.length);
+  const meta = level ? levelMeta(level) : null;
   return (
     <aside
       className="sidebar lab-sidebar"
-      lang={language}
       data-collapsed={collapsed ? "true" : "false"}
       data-cs-sidebar="main"
-      aria-label={shell.mainNavigation}
+      aria-label="Navegação principal"
       onKeyDown={(e) => {
         if (e.key === "Escape" && collapsed) setCollapsed(false);
       }}
@@ -56,7 +53,7 @@ export default function LabSidebar({
       <button
         className="brand"
         onClick={() => onNavigate("dashboard")}
-        aria-label={shell.overview}
+        aria-label="CyberSafe Assistant · Visão geral"
       >
         <span className="brand-mark">
           <img src="./brand/tile.png" alt="" width={38} height={38} />
@@ -73,19 +70,18 @@ export default function LabSidebar({
           {user?.name.trim().charAt(0) || "?"}
         </span>
         <div>
-          <strong>{user?.name || shell.session}</strong>
-          <small>{shell.personalWorkspace}</small>
+          <strong>{user?.name || "Sessão"}</strong>
+          <small>Espaço pessoal</small>
         </div>
         <ChevronRight size={14} />
       </div>
-      <nav aria-label={shell.mainNavigation}>
+      <nav aria-label="Navegação principal">
         {groups.map((g) => (
-          <div className="nav-group" key={g.id}>
+          <div className="nav-group" key={g.label}>
             <div className="nav-label">
-              {messages.navigationGroups[g.id].toLocaleUpperCase(language)}
+              {g.label.toLocaleUpperCase("pt-PT")}
             </div>
             {g.items.map((i) => {
-              const label = messages.navigation[i.id];
               const active =
                 i.id === activePage ||
                 (i.id === "threats" && activePage === "quarantine");
@@ -94,12 +90,12 @@ export default function LabSidebar({
                   key={i.id}
                   className={active ? "active" : undefined}
                   aria-current={active ? "page" : undefined}
-                  aria-label={label}
-                  title={collapsed ? label : undefined}
+                  aria-label={i.label}
+                  title={collapsed ? i.label : undefined}
                   onClick={() => onNavigate(i.id)}
                 >
                   <i.icon size={i.iconSize ?? 18} strokeWidth={i.iconStrokeWidth ?? 1.65} />
-                  <span>{label}</span>
+                  <span>{i.label}</span>
                   {active && <i className="nav-indicator" />}
                 </button>
               );
@@ -111,17 +107,17 @@ export default function LabSidebar({
       <div className="sidebar-bottom" data-cs-reserve="matrix">
         <div
           className="isolation"
-          title={analysisOperational ? shell.engineDetail : undefined}
+          title="Motores de análise operacionais. A cobertura das definições externas é medida separadamente."
         >
           <span className="isolation-dot" />
           <span>
-            {analysisOperational ? shell.engines : level ? messages.protection[level] : shell.checking}
-            <small>{shell.reportedStatus}</small>
+            {analysisOperational ? "4/4 motores de análise" : meta?.shortLabel || "A verificar"}
+            <small>Estado reportado pelo serviço</small>
           </span>
         </div>
         <button
           className="collapse-button"
-          aria-label={collapsed ? shell.expand : shell.collapse}
+          aria-label={collapsed ? "Expandir navegação" : "Recolher navegação"}
           onClick={() => setCollapsed(!collapsed)}
         >
           {collapsed ? (
@@ -129,16 +125,16 @@ export default function LabSidebar({
           ) : (
             <PanelLeftClose size={17} />
           )}
-          <span>{shell.collapse}</span>
+          <span>Recolher navegação</span>
         </button>
         {onLogout && (
           <button
             className="collapse-button"
             onClick={onLogout}
-            aria-label={shell.signOut}
+            aria-label="Terminar sessão"
           >
             <LogOut size={17} />
-            <span>{shell.signOut}</span>
+            <span>Terminar sessão</span>
           </button>
         )}
       </div>
