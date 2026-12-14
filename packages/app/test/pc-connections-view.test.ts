@@ -211,7 +211,7 @@ describe("P1-B2 (4) — as três medidas do PC Center explicadas em texto", () =
     assert.match(PC_CENTER, /<p className="mt-3 max-w-md[^"]*">\s*\n\s*São três medidas/);
     // O tooltip antigo do «Saúde do PC» vive no componente da saúde do Windows
     // e não foi removido: a frase nova acrescenta-se a ele, não o substitui.
-    assert.match(PC_HEALTH, /title="Nota de saúde do computador/);
+    assert.match(PC_HEALTH, /title=\{text\("Nota de saúde do computador/);
   });
 
   test("a temperatura continua a não contar como zero quando não é medida", () => {

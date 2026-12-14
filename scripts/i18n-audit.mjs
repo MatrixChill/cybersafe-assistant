@@ -15,10 +15,13 @@ const displayText = value => /\p{L}/u.test(value) && !/^\s*(?:https?:\/\/|[A-Z0-
   && !/^(?:[\w-]+[./])+[\w.-]+$/u.test(value.trim())
   // Example addresses and BCP 47 tags are data, not interface copy.
   && !/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/u.test(value.trim())
-  && !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(value.trim());
+  && !/^[a-z]{2,3}(?:-[A-Z]{2})?$/u.test(value.trim())
+  // Identifiers and ARIA tokens: snake/kebab case, booleans, single letters.
+  && !/^[a-z0-9]+(?:[_-][a-z0-9]+)+$/u.test(value.trim())
+  && !/^(?:true|false|legacy|page|step|location|date|time|active|inactive|polite|assertive|off|on|dialog|[a-z])$/u.test(value.trim());
 // Product and module names stay the same in both languages (see
 // docs/i18n/GLOSSARY.md). Keep this list short and exact.
-const productNames = new Set(["CyberSafe", "CyberSafe Assistant", "PC Center", "MATRIX", "Ultra Lite", "Network Shield", "Developer Shield", "Archive Inspector", "Script Analyzer", "Orbital", "VirusTotal", "ClamAV", "YARA", "Windows Defender", "Microsoft Defender"]);
+const productNames = new Set(["CyberSafe", "CyberSafe Assistant", "CYBERSAFE ASSISTANT", "Business Security Center", "Business Center", "PC Center", "MATRIX", "Ultra Lite", "Network Shield", "Developer Shield", "Archive Inspector", "Script Analyzer", "Orbital", "VirusTotal", "ClamAV", "YARA", "Windows Defender", "Microsoft Defender"]);
 // Text already inside a branch chosen by the active language, such as
 // `language === "en" ? <>…</> : <>…</>` or `language === "en" && …`.
 const languageBranch = /\blanguage\s*[!=]==\s*["'](?:en|pt-PT)["']/u;

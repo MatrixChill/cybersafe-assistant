@@ -198,8 +198,8 @@ describe("POSTHUMAN13 — as três palavras do Firewall do Windows", () => {
   });
 
   test("a linha chama-se Firewall do Windows e não se confunde com o WFP", () => {
-    assert.match(pccentro, /label="Firewall do Windows"/);
-    assert.equal(/label="Firewall"/.test(pccentro.replace(/label="Firewall do Windows"/g, "")), false,
+    assert.match(pccentro, /label=\{text\("Firewall do Windows", "Windows Firewall"\)\}/);
+    assert.equal(/label="Firewall"/.test(pccentro.replace(/label=\{text\("Firewall do Windows", "Windows Firewall"\)\}/g, "")), false,
       "voltou a etiqueta ambígua");
     // O valor desta linha só pode vir do `firewall` do snapshot do Windows.
     assert.match(pccentro, /estadoFirewallPC\(health\.firewall, refreshing, readError !== null\)/);

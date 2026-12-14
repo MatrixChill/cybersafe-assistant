@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useRef } from "react";
 import { FileText, CheckSquare, Square, Eye, AlertTriangle, X, Lock } from "lucide-react";
 import type { ScanHistoryEntry, ScanHistoryStatus, ScanType } from "@cybersafe/shared-types";
 import { cn } from "@/lib/utils";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { generateConsolidatedPdfHtml } from "./consolidatedPdfTemplate";
 import {
   buildConsolidatedScanReport,
@@ -20,6 +21,7 @@ export function ConsolidatedReportModal({
   isOpen,
   onClose,
 }: ConsolidatedReportModalProps) {
+  const { text } = useAppLanguage();
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isOpen) return;
@@ -112,17 +114,17 @@ export function ConsolidatedReportModal({
             <FileText className="w-5 h-5 text-primary" />
             <div>
               <h2 id="consolidated-report-title" className="font-mono text-base font-bold text-foreground">
-                Relatório Consolidado de Análises
+                {text("Relatório Consolidado de Análises", "Consolidated Scan Report")}
               </h2>
               <p className="text-xs text-muted-foreground">
-                Selecione as análises históricas para agregar indicadores e resultados consolidados
+                {text("Selecione as análises históricas para agregar indicadores e resultados consolidados", "Select past scans to combine their indicators and results")}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar"
+            aria-label={text("Fechar", "Close")}
             className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-secondary/60 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -133,39 +135,39 @@ export function ConsolidatedReportModal({
         <div className="flex flex-wrap items-center justify-between gap-3 p-4 border-b border-border bg-card/30 text-xs font-mono">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5 text-muted-foreground">
-              <span>Estado:</span>
+              <span>{text("Estado:", "Status:")}</span>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as ScanHistoryStatus | "all")}
                 className="bg-secondary/60 border border-border rounded px-2 py-1 text-foreground"
               >
-                <option value="all">Todos</option>
-                <option value="completed">Concluída</option>
-                <option value="cancelled">Cancelada</option>
-                <option value="failed">Falhou</option>
+                <option value="all">{text("Todos", "All")}</option>
+                <option value="completed">{text("Concluída", "Completed")}</option>
+                <option value="cancelled">{text("Cancelada", "Cancelled")}</option>
+                <option value="failed">{text("Falhou", "Failed")}</option>
               </select>
             </label>
 
             <label className="flex items-center gap-1.5 text-muted-foreground">
-              <span>Tipo:</span>
+              <span>{text("Tipo:", "Type:")}</span>
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value as ScanType | "all")}
                 className="bg-secondary/60 border border-border rounded px-2 py-1 text-foreground"
               >
-                <option value="all">Todos</option>
-                <option value="quick">Rápida</option>
-                <option value="full">Profunda</option>
-                <option value="custom">Personalizada</option>
+                <option value="all">{text("Todos", "All")}</option>
+                <option value="quick">{text("Rápida", "Quick")}</option>
+                <option value="full">{text("Profunda", "Deep")}</option>
+                <option value="custom">{text("Personalizada", "Custom")}</option>
               </select>
             </label>
 
-            <label>Desde <input aria-label="Data inicial" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="bg-background text-foreground" /></label>
-            <label>Até <input aria-label="Data final" type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} className="bg-background text-foreground" /></label>
+            <label>{text("Desde", "From")} <input aria-label={text("Data inicial", "Start date")} type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="bg-background text-foreground" /></label>
+            <label>{text("Até", "To")} <input aria-label={text("Data final", "End date")} type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} className="bg-background text-foreground" /></label>
             <input
               type="text"
-              aria-label="Pesquisar análises por ID"
-              placeholder="Pesquisar por ID..."
+              aria-label={text("Pesquisar análises por ID", "Search scans by ID")}
+              placeholder={text("Pesquisar por ID...", "Search by ID...")}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-secondary/60 border border-border rounded px-2.5 py-1 text-foreground placeholder:text-muted-foreground"
@@ -178,7 +180,7 @@ export function ConsolidatedReportModal({
               onClick={handleSelectAllFiltered}
               className="px-2.5 py-1 rounded border border-border text-foreground hover:bg-secondary transition-colors"
             >
-              Selecionar filtradas ({filteredEntries.length})
+              {text(`Selecionar filtradas (${filteredEntries.length})`, `Select filtered (${filteredEntries.length})`)}
             </button>
             <button
               type="button"
@@ -186,7 +188,7 @@ export function ConsolidatedReportModal({
               disabled={selectedEntries.length === 0}
               className="px-2.5 py-1 rounded border border-border text-muted-foreground hover:text-foreground disabled:opacity-40 transition-colors"
             >
-              Limpar seleção
+              {text("Limpar seleção", "Clear selection")}
             </button>
           </div>
         </div>
@@ -196,13 +198,13 @@ export function ConsolidatedReportModal({
           {/* Lista de Seleção (7 colunas) */}
           <div className="md:col-span-7 flex flex-col h-full overflow-hidden">
             <div className="p-3 bg-sidebar/20 text-xs font-mono text-muted-foreground border-b border-border flex justify-between">
-              <span>{filteredEntries.length} análises disponíveis</span>
-              <span className="text-primary font-semibold">{selectedEntries.length} selecionadas{selectedEntries.some(e => !filteredEntries.some(f => f.id === e.id)) ? " (inclui seleção fora dos filtros atuais)" : ""}</span>
+              <span>{text(`${filteredEntries.length} análises disponíveis`, `${filteredEntries.length} scans available`)}</span>
+              <span className="text-primary font-semibold">{text(`${selectedEntries.length} selecionadas`, `${selectedEntries.length} selected`)}{selectedEntries.some(e => !filteredEntries.some(f => f.id === e.id)) ? text(" (inclui seleção fora dos filtros atuais)", " (includes items outside the current filters)") : ""}</span>
             </div>
             <div className="flex-1 overflow-y-auto divide-y divide-border/40">
               {filteredEntries.length === 0 ? (
                 <div className="p-6 text-center text-xs text-muted-foreground font-mono">
-                  Nenhuma análise corresponde aos filtros atuais.
+                  {text("Nenhuma análise corresponde aos filtros atuais.", "No scans match the current filters.")}
                 </div>
               ) : (
                 filteredEntries.map((e) => {
@@ -237,10 +239,10 @@ export function ConsolidatedReportModal({
                           <span className="text-muted-foreground truncate text-[11px]">{new Date(e.startedAt).toLocaleString()}</span>
                         </div>
                         <div className="text-[11px] text-muted-foreground mt-0.5">
-                          {e.filesAnalyzed ?? "—"} analisados · {e.threatsFound ?? "—"} ocorrências · {e.filesInconclusive ?? "—"} inconclusivos
+                          {e.filesAnalyzed ?? "—"} {text("analisados", "scanned")} · {e.threatsFound ?? "—"} {text("ocorrências", "detections")} · {e.filesInconclusive ?? "—"} {text("inconclusivos", "inconclusive")}
                         </div>
                         <div className="text-[11px] text-muted-foreground mt-0.5">
-                          {e.filesConsidered ?? "—"} considerados · {e.filesExcluded ?? "—"} excluídos · {e.filesFailed ?? "—"} falhados
+                          {e.filesConsidered ?? "—"} {text("considerados", "considered")} · {e.filesExcluded ?? "—"} {text("excluídos", "excluded")} · {e.filesFailed ?? "—"} {text("falhados", "failed")}
                         </div>
                       </div>
                     </div>
@@ -254,7 +256,7 @@ export function ConsolidatedReportModal({
           <div className="md:col-span-5 flex flex-col h-full overflow-hidden bg-sidebar/10 p-4 font-mono text-xs space-y-4">
             <div className="flex items-center justify-between pb-2 border-b border-border">
               <span className="font-semibold text-foreground flex items-center gap-1.5">
-                <Eye className="w-4 h-4 text-primary" /> Pré-visualização
+                <Eye className="w-4 h-4 text-primary" /> {text("Pré-visualização", "Preview")}
               </span>
               <label className="flex items-center gap-1.5 text-[11px] text-muted-foreground cursor-pointer">
                 <input
@@ -264,39 +266,39 @@ export function ConsolidatedReportModal({
                   className="rounded text-primary"
                 />
                 <Lock className="w-3 h-3" />
-                Ocultar dados pessoais
+                {text("Ocultar dados pessoais", "Hide personal data")}
               </label>
             </div>
 
             {report === null ? (
               <div className="flex-1 flex flex-col items-center justify-center text-center text-muted-foreground p-6">
                 <FileText className="w-8 h-8 mb-2 opacity-40" />
-                <p>Selecione uma ou mais análises para visualizar o resumo consolidado.</p>
+                <p>{text("Selecione uma ou mais análises para visualizar o resumo consolidado.", "Select one or more scans to preview the consolidated summary.")}</p>
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
                 <div className="p-3 rounded-lg bg-card border border-border space-y-1">
-                  <div className="text-muted-foreground text-[10px] uppercase tracking-wider">Resumo Executivo</div>
+                  <div className="text-muted-foreground text-[10px] uppercase tracking-wider">{text("Resumo Executivo", "Executive summary")}</div>
                   <p className="text-foreground text-[11px] leading-relaxed">{report.summaryText}</p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="p-2.5 rounded bg-card border border-border">
-                    <div className="text-muted-foreground text-[10px]">Análises Concluídas</div>
+                    <div className="text-muted-foreground text-[10px]">{text("Análises Concluídas", "Completed scans")}</div>
                     <div className="text-base font-bold text-foreground">{report.stats.completedScans}</div>
                   </div>
                   <div className="p-2.5 rounded bg-card border border-border">
-                    <div className="text-muted-foreground text-[10px]">Análises Parciais</div>
+                    <div className="text-muted-foreground text-[10px]">{text("Análises Parciais", "Partial scans")}</div>
                     <div className={cn("text-base font-bold", report.stats.partialScans > 0 ? "text-cyber-yellow" : "text-foreground")}>
                       {report.stats.partialScans}
                     </div>
                   </div>
                   <div className="p-2.5 rounded bg-card border border-border">
-                    <div className="text-muted-foreground text-[10px]">Ficheiros Analisados</div>
+                    <div className="text-muted-foreground text-[10px]">{text("Ficheiros Analisados", "Files scanned")}</div>
                     <div className="text-base font-bold text-foreground">{report.stats.totalFilesAnalyzed ?? "—"}</div>
                   </div>
                   <div className="p-2.5 rounded bg-card border border-border">
-                    <div className="text-muted-foreground text-[10px]">Ocorrências de deteção</div>
+                    <div className="text-muted-foreground text-[10px]">{text("Ocorrências de deteção", "Detections")}</div>
                     <div className={cn("text-base font-bold", (report.stats.totalThreatsFound ?? 0) > 0 ? "text-cyber-red" : "text-cyber-green")}>
                       {report.stats.totalThreatsFound ?? "—"}
                     </div>
@@ -306,7 +308,7 @@ export function ConsolidatedReportModal({
                 {report.limitations.length > 0 && (
                   <div className="p-2.5 rounded bg-cyber-yellow/10 border border-cyber-yellow/30 text-cyber-yellow space-y-1">
                     <div className="flex items-center gap-1 font-semibold text-[11px]">
-                      <AlertTriangle className="w-3.5 h-3.5" /> Limitações de Motores
+                      <AlertTriangle className="w-3.5 h-3.5" /> {text("Limitações de Motores", "Engine limitations")}
                     </div>
                     <p className="text-[10px] leading-tight text-muted-foreground">
                       {report.limitations.join(", ")}
@@ -322,8 +324,8 @@ export function ConsolidatedReportModal({
         <div className="flex items-center justify-between px-6 py-3 border-t border-border bg-sidebar/40 text-xs font-mono">
           <span className="text-muted-foreground">
             {selectedEntries.length === 0
-              ? "Nenhuma análise selecionada."
-              : `${selectedEntries.length} ${selectedEntries.length === 1 ? "análise pronta" : "análises prontas"} para compilar.`}
+              ? text("Nenhuma análise selecionada.", "No scans selected.")
+              : text(`${selectedEntries.length} ${selectedEntries.length === 1 ? "análise pronta" : "análises prontas"} para compilar.`, `${selectedEntries.length} ${selectedEntries.length === 1 ? "scan" : "scans"} ready to compile.`)}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -331,7 +333,7 @@ export function ConsolidatedReportModal({
               onClick={onClose}
               className="px-4 py-2 rounded-lg border border-border text-foreground hover:bg-secondary transition-colors"
             >
-              Fechar
+              {text("Fechar", "Close")}
             </button>
             {exportFeedback && (
               <span className="text-xs text-primary mr-2">{exportFeedback}</span>
@@ -367,7 +369,7 @@ export function ConsolidatedReportModal({
               }}
               className="px-4 py-2 rounded-lg bg-primary text-primary-foreground font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors inline-flex items-center gap-1.5"
             >
-              {isExporting ? "A gerar PDF..." : "Exportar Relatório Consolidado em PDF"}
+              {isExporting ? text("A gerar PDF...", "Generating PDF...") : text("Exportar Relatório Consolidado em PDF", "Export consolidated report as PDF")}
             </button>
           </div>
         </div>

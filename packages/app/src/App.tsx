@@ -21,6 +21,8 @@ import { useAppLanguage } from "./contexts/AppLanguageContext";
 import { accountEntrySurface, type AccountPolicy } from "./lib/accountEntryPolicy";
 import { AppearanceProvider, useAppearance } from "./contexts/AppearanceContext";
 import { deriveProtectionLevel } from "./lib/protectionHealth";
+import { loadAppLanguage } from "./lib/appLanguage";
+import { languageText } from "@cybersafe/shared-types";
 import { protectionOverview } from "./lib/protectionOverview";
 import { deriveLoadingState, DEFAULT_STARTUP_TIMEOUT_MS } from "./lib/loadingStates";
 import { bootCopy, deriveBootReadiness, limitedSessionNowReady, mostraAvisoDeModoLimitado, pendingReadings, type BootPhase } from "./lib/bootReadiness";
@@ -88,6 +90,8 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
   render() {
     if (this.state.error) {
       if (this.props.fallback) return this.props.fallback;
+      // Classe fora do contexto React de idioma: lê a preferência guardada.
+      const language = loadAppLanguage();
       return (
         <div className="auth-page">
           <div className="auth-bg-gradient" />
@@ -95,13 +99,13 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
             <div className="p-4 rounded-full bg-destructive/10 border border-destructive/30">
               <AlertCircle className="w-10 h-10 text-destructive" />
             </div>
-            <h1 className="text-xl font-bold font-mono text-foreground">Erro no renderer</h1>
+            <h1 className="text-xl font-bold font-mono text-foreground">{languageText(language, "Erro no renderer", "Interface error")}</h1>
             <p className="text-sm text-muted-foreground">
-              Não foi possível carregar esta área do CyberSafe.
+              {languageText(language, "Não foi possível carregar esta área do CyberSafe.", "This area of CyberSafe could not be loaded.")}
             </p>
             <details className="w-full text-left">
               <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors">
-                Detalhes técnicos
+                {languageText(language, "Detalhes técnicos", "Technical details")}
               </summary>
               <pre className="mt-2 text-[11px] font-mono text-destructive/80 bg-destructive/5 border border-destructive/20 rounded-lg p-3 overflow-auto max-h-48">
                 {this.state.error.message}
@@ -113,7 +117,7 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
               onClick={() => { this.setState({ error: null }); window.location.reload(); }}
               className="mt-2 px-6 py-2.5 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all"
             >
-              Tentar novamente
+              {languageText(language, "Tentar novamente", "Try again")}
             </button>
           </div>
         </div>
@@ -950,14 +954,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                   Business Security Center
                 </h1>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Esta funcionalidade está disponível para contas Business.
+                  {text("Esta funcionalidade está disponível para contas Business.", "This feature is available for Business accounts.")}
                 </p>
                 <div className="flex justify-center">
                   <button
                     onClick={() => setPage("dashboard")}
                     className="px-5 py-2.5 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all"
                   >
-                    Voltar ao Painel
+                    {text("Voltar ao Painel", "Back to Dashboard")}
                   </button>
                 </div>
               </div>

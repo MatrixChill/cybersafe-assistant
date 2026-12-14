@@ -25,6 +25,7 @@ import { canUserAccess, FEATURES, type FeatureKey } from "../lib/featureControl"
 import { BrandLogo } from "./BrandLogo"
 import { levelMeta, type ProtectionLevel } from "../lib/protectionHealth"
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "../lib/sidebarState"
+import { useAppLanguage } from "../contexts/AppLanguageContext"
 
 export type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business";
 
@@ -145,7 +146,14 @@ export default function Sidebar({
   // Movimento reduzido: os springs de JS (pulso, indicador, ícones) desligam-se.
   // O CSS global já corta as transições; um spring do framer não é CSS.
   const reduceMotion = useReducedMotion() === true
+  const { messages, text } = useAppLanguage()
   const statusMeta = level ? levelMeta(level) : null;
+  const statusLabel = level ? messages.protection[level] : null;
+  // Os rótulos de navGroups são a fonte PT; o idioma ativo vem de appMessages.
+  const groupKeys: Record<string, keyof typeof messages.navigationGroups> = {
+    "Painel": "dashboard", "Segurança": "security", "Computador": "computer",
+    "Ferramentas": "tools", "Configurações": "settings", "Experimental": "experimental",
+  }
 
   // Rotas intactas: o estado "quarantine" (deep link antigo) pertence ao item
   // Ameaças; a selecao activa segue a rota real, nao o nome do menu.
@@ -166,14 +174,17 @@ export default function Sidebar({
   const visibleGroups = navGroups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => canUserAccess(item.feature, user)),
+      label: groupKeys[group.label] ? messages.navigationGroups[groupKeys[group.label]] : group.label,
+      items: group.items
+        .filter((item) => canUserAccess(item.feature, user))
+        .map((item) => ({ ...item, label: messages.navigation[item.id] ?? item.label })),
     }))
     .filter((group) => group.items.length > 0);
 
   return (
     <AnimatedAside
       collapsed={collapsed}
-      aria-label="Navegação principal"
+      aria-label={messages.shell.mainNavigation}
       onKeyDown={handleKeyDown}
       data-collapsed={collapsed ? "true" : "false"}
       data-cs-sidebar="main"
@@ -212,10 +223,10 @@ export default function Sidebar({
               se perder o título acessível. */}
           {!collapsed && (
             <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-              Edição PAP
+              {text("Edição PAP", "PAP edition")}
             </span>
           )}
-          <span className="sr-only">CyberSafe Assistant — Edição PAP</span>
+          <span className="sr-only">{text("CyberSafe Assistant — Edição PAP", "CyberSafe Assistant — PAP edition")}</span>
         </div>
 
         {/* Collapse Toggle — ancorado à linha da marca, centrado verticalmente.
@@ -224,9 +235,9 @@ export default function Sidebar({
         <button
           type="button"
           onClick={handleToggle}
-          aria-label={collapsed ? "Expandir menu de navegação" : "Fechar menu de navegação"}
+          aria-label={collapsed ? text("Expandir menu de navegação", "Expand navigation menu") : text("Fechar menu de navegação", "Collapse navigation menu")}
           aria-expanded={!collapsed}
-          title={collapsed ? "Expandir menu" : "Fechar menu"}
+          title={collapsed ? text("Expandir menu", "Expand menu") : text("Fechar menu", "Collapse menu")}
           className={cn(
             "collapse-button absolute -right-3 top-1/2 z-50 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-secondary shadow-lg transition-colors hover:border-primary/50 hover:bg-primary/20",
             FOCUS_RING,
@@ -395,8 +406,8 @@ export default function Sidebar({
             {/* Sair fica sempre acessível, também com a barra recolhida. */}
             <button
               onClick={onLogout}
-              aria-label="Terminar sessão"
-              title="Terminar sessão"
+              aria-label={messages.shell.signOut}
+              title={messages.shell.signOut}
               className={cn("rounded p-1 text-muted-foreground transition-colors hover:text-destructive", FOCUS_RING)}
             >
               <LogOut className="w-4 h-4" />
@@ -419,12 +430,12 @@ export default function Sidebar({
                 "text-xs font-mono uppercase tracking-wider",
                 statusMeta ? statusMeta.textClass : "text-muted-foreground",
               )}>
-                {statusMeta ? statusMeta.shortLabel : "A verificar"}
+                {statusLabel ?? messages.shell.checking}
               </span>
             ) : (
               /* Colapsado: o ponto colorido sozinho não é um sinal acessível. */
               <span className="sr-only">
-                {statusMeta ? `Estado do sistema: ${statusMeta.shortLabel}` : "Estado do sistema por verificar"}
+                {statusLabel ? text(`Estado do sistema: ${statusLabel}`, `System status: ${statusLabel}`) : text("Estado do sistema por verificar", "System status not checked yet")}
               </span>
             )}
           </div>

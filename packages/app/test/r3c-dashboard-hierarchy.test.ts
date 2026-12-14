@@ -352,7 +352,7 @@ describe("R3-C 3, 4 e 9 — honestidade e contraste", () => {
   });
 
   test("as duas notas têm nomes diferentes nos dois sítios", () => {
-    assert.match(healthSource, />\s*Saúde do PC\s*</);
+    assert.match(healthSource, />\s*\{text\("Saúde do PC", "PC health"\)\}\s*</);
     assert.match(detailsSource, /text\("Nota de proteção", "Protection score"\)\}: \{score\}\/100/);
     assert.equal(healthSource.includes(">Score<"), false, "a etiqueta crua 'Score' confundia as duas medidas");
   });
