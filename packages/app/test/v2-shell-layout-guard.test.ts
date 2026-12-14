@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { appMessages } from "../src/lib/appMessages";
 
 /**
  * GUARDA DE LAYOUT DO SHELL V2 (D2c).
@@ -165,9 +166,11 @@ describe("faixa V2 do conteúdo (D2b) liga estado real", () => {
     // Rótulo medido no runtime de 28/10: `toasts` são avisos ACTIVOS desta
     // janela (auto-expiram). «Sem avisos desta sessão» ler-se-ia como histórico
     // total vazio, o que a app não afirma - a contagem do histórico vive em Ameaças.
-    assert.match(faixa, /Sem avisos activos nesta janela/);
-    assert.match(faixa, /avisos activos/);
-    assert.equal(/Sem avisos desta sessão/.test(faixa), false, "rótulo do sino afirmava a sessão inteira");
+    assert.match(faixa, /messages\.shell\.noAlerts/);
+    assert.match(faixa, /messages\.shell\.activeAlerts\(toasts\.length\)/);
+    assert.equal(appMessages["pt-PT"].shell.noAlerts, "Sem avisos activos nesta janela");
+    assert.match(appMessages["pt-PT"].shell.activeAlerts(2), /2 avisos activos nesta janela/);
+    assert.match(appMessages.en.shell.activeAlerts(2), /2 active alerts in this window/);
     assert.match(faixa, /user\?\.name/);
     assert.match(faixa, /\{activePageTitle\}/, "as breadcrumbs têm de vir da rota ativa");
     assert.equal(/(3|5|12) avisa/.test(faixa), false, "contagem fixa na UI");

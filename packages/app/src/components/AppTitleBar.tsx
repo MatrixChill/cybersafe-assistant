@@ -25,6 +25,9 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import type { AppLanguage } from "../lib/appLanguage";
+import type { appMessages } from "../lib/appMessages";
+import type { Page } from "../v2/navigation";
 import { useAppearance } from "../contexts/AppearanceContext";
 import { BrandLogo } from "./BrandLogo";
 import { paintedCssColorToHex, readCssNumber, resolveTitleBarColors, titlebarSyncDelayMs } from "../lib/titlebarColor";
@@ -180,18 +183,10 @@ export function AppTitleBar() {
  */
 export type TitlebarPageLabel =
   | ""
-  | "Painel"
-  | "PC Center"
-  | "Ameaças"
   | "Quarentena"
-  | "Análise de Segurança"
-  | "Monitor em Tempo Real"
-  | "Gestor de Tarefas"
-  | "Otimizar"
-  | "Simulador"
-  | "Relatórios"
-  | "Configurações"
-  | "Business Center";/**
+  | (typeof appMessages)[AppLanguage]["navigation"][Page];
+
+/**
  * Sincroniza o contexto da página com o que o utilizador vê na faixa.
  * Na versão atual a faixa já contém o título quando o App.tsx o fornece;
  * esta exportação fecha o contrato sem duplicar marca, arrasto ou IPC.

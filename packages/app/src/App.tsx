@@ -17,6 +17,7 @@ import type {
 } from "@cybersafe/shared-types";
 import { normalizeProcessListResult } from "@cybersafe/shared-types";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { useAppLanguage } from "./contexts/AppLanguageContext";
 import { accountEntrySurface, type AccountPolicy } from "./lib/accountEntryPolicy";
 import { AppearanceProvider, useAppearance } from "./contexts/AppearanceContext";
 import { deriveProtectionLevel } from "./lib/protectionHealth";
@@ -170,6 +171,7 @@ function buildDashboard(protection: ProtectionState | null, threats: ThreatEvent
 
 function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}) {
   const { user, logout } = useAuth();
+  const { language, messages } = useAppLanguage();
   const { identity, effects } = useAppearance();
   const [page, setPage] = useState<Page>("dashboard");
   const [protection, setProtection] = useState<ProtectionState | null>(null);
@@ -982,31 +984,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   // largura. O App.tsx só integra conteúdo + sidebar em layout único e
   // nunca duplica a faixa. O contexto da página é comunicado na faixa quando
   // a rota o permite, nunca pela barra de navegação.
-  const activePageTitle: TitlebarPageLabel = (
-    page === "dashboard"
-      ? "Painel"
-      : page === "pccenter"
-        ? "PC Center"
-        : page === "threats" || page === "quarantine"
-          ? "Ameaças"
-          : page === "scanner"
-            ? "Análise de Segurança"
-            : page === "monitor"
-              ? "Monitor em Tempo Real"
-              : page === "taskmanager"
-                ? "Gestor de Tarefas"
-                : page === "otimizar"
-                  ? "Otimizar"
-                  : page === "simulator"
-                    ? "Simulador"
-                    : page === "reports"
-                      ? "Relatórios"
-                      : page === "settings"
-                        ? "Configurações"
-                        : page === "business"
-                          ? "Business Center"
-                          : ""
-  ) as TitlebarPageLabel;
+  const activePageTitle: TitlebarPageLabel = messages.navigation[page];
 
   // Sincroniza o contexto da página com a faixa: o rótulo derivado da rota chega
   // à barra sem duplicar marca, arrasto ou IPC. Apenas para o estado atual da faixa;
@@ -1080,8 +1058,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             ameaças, e diz-lo com essa palavra para ninguém ler «zero» como
             «nunca aconteceu nada». O avatar usa o nome da conta. */}
         <div className="topbar">
-          <div className="breadcrumbs">
-            Workspace
+          <div className="breadcrumbs" lang={language}>
+            {messages.shell.workspace}
             <ChevronRight size={12} aria-hidden />
             <strong>{activePageTitle}</strong>
           </div>
@@ -1090,10 +1068,11 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             <button
               type="button"
               className="icon-button"
+              lang={language}
               aria-label={
                 toasts.length === 0
-                  ? "Sem avisos activos nesta janela"
-                  : `Ver os ${toasts.length} ${toasts.length === 1 ? "aviso activo" : "avisos activos"} nesta janela`
+                  ? messages.shell.noAlerts
+                  : messages.shell.activeAlerts(toasts.length)
               }
               onClick={() => setPage("threats")}
             >
@@ -1101,9 +1080,9 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               {toasts.length > 0 && <i aria-hidden />}
             </button>
             {!user && onOpenAccount ? (
-              <button type="button" className="rounded-md border border-border px-3 py-1 text-sm" onClick={onOpenAccount}>Iniciar sessão</button>
+              <button type="button" lang={language} className="rounded-md border border-border px-3 py-1 text-sm" onClick={onOpenAccount}>{messages.shell.signIn}</button>
             ) : (
-              <span className="user-avatar" title={user?.name ?? "Sem sessão"} aria-hidden>
+              <span lang={language} className="user-avatar" title={user?.name ?? messages.shell.signedOut} aria-hidden>
                 {(user?.name ?? "?").trim().charAt(0).toUpperCase()}
               </span>
             )}
