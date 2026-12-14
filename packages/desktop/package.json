@@ -64,6 +64,10 @@
     },
     "nsis": {
       "oneClick": false,
+      "installerLanguages": [
+        "en-US",
+        "pt-PT"
+      ],
       "perMachine": false,
       "allowToChangeInstallationDirectory": false,
       "createDesktopShortcut": true,

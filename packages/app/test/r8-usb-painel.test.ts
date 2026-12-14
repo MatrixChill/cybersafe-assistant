@@ -608,7 +608,7 @@ describe("R8-USB 5 — orquestração assíncrona real (os três defeitos da rev
     assert.match(TEXTO_PRAZO_CONSULTA, /não foi confirmada/);
     assert.doesNotMatch(TEXTO_PRAZO_CONSULTA, /o serviço falhou|está em baixo|seguro|protegido/i);
     assert.match(lib, /cancelarEspera = agendar\(\(\) => \{[\s\S]*?\}, INTERVALO_CONSULTA_MS\);/);
-    assert.match(painel, /\{modelo\.esperaProlongada \? TEXTO_ESPERA_PROLONGADA : "A consultar a monitorização USB ao serviço…"\}/);
+    assert.match(painel, /\{modelo\.esperaProlongada \? text\(TEXTO_ESPERA_PROLONGADA, "[^"]+"\) : text\("A consultar a monitorização USB ao serviço…", "[^"]+"\)\}/);
   });
 
   test("defeito 2: GET antigo em voo não sobrescreve o configure; a confirmação mantém-se", async () => {
@@ -773,11 +773,11 @@ describe("R8-USB 6 — a vista, o render inicial e a montagem aditiva", () => {
 
   test("a UI pinta o que o lib decidiu: chip por tom e ausência de leitura assumida", () => {
     assert.match(painel, /const chip = chipsDoTom\(tomDoEstado\(d\.status\)\);/);
-    assert.match(painel, /\{rotuloDoEstado\(d\.status\)\}/);
+    assert.match(painel, /\{rotuloDoEstado\(d\.status, language\)\}/);
     assert.match(painel, /sem leitura de progresso desta sessão/);
-    assert.match(painel, /Limitação: \{limitacao\}/);
+    assert.match(painel, /\{text\("Limitação: ", "Limitation: "\)\}\{limitacao\}/);
     assert.match(painel, /não está presente na última enumeração/);
-    assert.match(painel, /progresso \{percentagem\} de 100/);
+    assert.match(painel, /text\(`progresso \$\{percentagem\} de 100`, `progress \$\{percentagem\} of 100`\)/);
     assert.equal(/progresso 100|100%/.test(textoVisivel), false, "percentagem fixa no painel");
     // Funcional, não por literais: o lib constrói os nomes por interpolação, e
     // o que se exige é o par que sai e a regra que existe na folha.

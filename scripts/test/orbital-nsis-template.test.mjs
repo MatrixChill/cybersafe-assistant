@@ -18,7 +18,8 @@ for(const mode of ['per-user','all-users','uninstaller']) {
   const gen=new NsisScriptGenerator();
   gen.addIncludeDir(win(templates));gen.addIncludeDir(win(path.join(templates,'include')));
   gen.include(win(path.join(templates,'include/StdUtils.nsh')));gen.flags(['updated','force-run','keep-shortcuts','no-desktop-shortcut','delete-app-data','allusers','currentuser']);
-  const config=new LangConfigurator({});createAddLangsMacro(gen,config);
+  const { build } = JSON.parse(fs.readFileSync(path.join(root, 'packages/desktop/package.json'), 'utf8'));
+  const config=new LangConfigurator(build.nsis);createAddLangsMacro(gen,config);
   let index=0;const packager={getTempFile:async()=>path.join(dir,`messages-${index++}.nsh`)};
   await addCustomMessageFileInclude('messages.yml',packager,gen,config);
   await addCustomMessageFileInclude('assistedMessages.yml',packager,gen,config);

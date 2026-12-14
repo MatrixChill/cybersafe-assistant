@@ -329,7 +329,7 @@ describe("R6-L5 4c — «Ver detalhes da proteção» é um botão, não um chip
     assert.match(fonte, /\{aLerEstado \? \(/);
     assert.match(fonte, /A ler o estado de proteção…/);
     assert.match(fonte, /const tom = aCorrer \? "proc" : tomVisual\(cartao\)/);
-    assert.match(fonte, /\{aCorrer \? "A consultar…" : classe\.rotulo\}/);
+    assert.match(fonte, /\{aCorrer \? text\("A consultar…", "Checking…"\) : classe\.rotulo\}/);
     // O diálogo não existe no markup enquanto está fechado (`open={false}`).
     assert.equal(html.includes("Ver detalhes técnicos"), false, "o modal renderiza sem estar aberto");
   });

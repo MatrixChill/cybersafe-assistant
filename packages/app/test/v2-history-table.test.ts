@@ -47,9 +47,9 @@ describe("Histórico H1 — tabela do lab com colunas do contrato", () => {
     assert.match(fonte, /<div className="table-scroll">/);
     assert.match(fonte, /<table className="history-table">/);
     for (const col of ["Análise", "Data", "Ficheiros", "Duração", "Resultado"]) {
-      assert.ok(fonte.includes(`<th scope="col">${col}</th>`), `faltou a coluna ${col}`);
+      assert.ok(new RegExp(`<th scope="col">\\{text\\("${col}", "[^"]+"\\)\\}</th>`).test(fonte), `faltou a coluna ${col}`);
     }
-    assert.match(fonte, /<span className="sr-only">Detalhe<\/span>/);
+    assert.match(fonte, /<span className="sr-only">\{text\("Detalhe", "Details"\)\}<\/span>/);
     assert.match(fonte, /<caption className="sr-only">/);
   });
 
@@ -90,13 +90,13 @@ describe("Histórico H1 — tabela do lab com colunas do contrato", () => {
     assert.ok(fonte.includes("HISTORICO_ULTIMA_LEITURA_NOTE"), "a rotulagem de leitura antiga mantém-se");
     assert.match(fonte, /O histórico não pôde ser lido/);
     assert.match(fonte, /\{cursor !== null && \(/, "o cursor do serviço manda no «Carregar mais»");
-    assert.match(fonte, /\{aCarregarMais \? "A carregar…" : "Carregar mais"\}/);
+    assert.match(fonte, /\{aCarregarMais \? text\("A carregar…", "Loading…"\) : text\("Carregar mais", "Load more"\)\}/);
   });
 
   test("acessibilidade e acções intactas: expanded, rótulo por data, PDF gated", () => {
     assert.match(fonte, /aria-expanded=\{expandido\}/);
-    assert.match(fonte, /aria-label=\{`\$\{expandido \? "Ocultar" : "Ver"\} detalhes da análise de \$\{dataHora\(e\.startedAt\)\}`\}/);
-    assert.match(fonte, /aria-label=\{`Exportar PDF da análise de \$\{dataHora\(e\.startedAt\)\}`\}/);
+    assert.match(fonte, /aria-label=\{text\(`\$\{expandido \? "Ocultar" : "Ver"\} detalhes da análise de \$\{dataHora\(e\.startedAt, language\)\}`, `[^`]+`\)\}/);
+    assert.match(fonte, /aria-label=\{text\(`Exportar PDF da análise de \$\{dataHora\(e\.startedAt, language\)\}`, `[^`]+`\)\}/);
     assert.match(fonte, /disabled=\{!expandido \|\| estado\.tipo === "a_guardar"\}/, "o PDF continua a exigir registo aberto e não duplica o pedido");
     assert.match(fonte, /aria-labelledby="historico-titulo"/);
     assert.match(fonte, /className="v2-history cyber-border rounded-xl p-5 space-y-4"/, "âncora V2 na casca, sem trocar a casca");
@@ -124,8 +124,8 @@ describe("Histórico H2 — toolbar e vacuidade com a anatomia do lab", () => {
       /<div className="table-toolbar">\s*<span className="caption">/,
       "toolbar do lab (styles.css:1350-1356) acima da tabela",
     );
-    assert.match(fonte, /\{entradas\.length\} \{entradas\.length === 1 \? "registo carregado" : "registos carregados"\}/);
-    assert.match(fonte, /\{cursor !== null \? " · o serviço indicou mais registos" : ""\}/, "o cursor do serviço é dito, não escondido");
+    assert.match(fonte, /\{entradas\.length\} \{entradas\.length === 1 \? text\("registo carregado", "record loaded"\) : text\("registos carregados", "records loaded"\)\}/);
+    assert.match(fonte, /\{cursor !== null \? text\(" · o serviço indicou mais registos", "[^"]+"\) : ""\}/, "o cursor do serviço é dito, não escondido");
     for (const mentira of ["desta página", "no total", "registos totais", "totalCount"]) {
       assert.equal(fonte.includes(mentira), false, `a contagem afirmaria mais do que sabe: ${mentira}`);
     }
@@ -140,7 +140,7 @@ describe("Histórico H2 — toolbar e vacuidade com a anatomia do lab", () => {
       /\{fase === "pronto" && total === 0 && \(\s*<div className="empty" role="status">/,
       "o `<div class=empty role=status>` do lab (styles.css:2389-2399) só aparece em `pronto`",
     );
-    assert.match(fonte, /<h2>Ainda não há análises registadas<\/h2>/);
+    assert.match(fonte, /<h2>\{text\("Ainda não há análises registadas", "No recorded scans yet"\)\}<\/h2>/);
     assert.ok(
       fonte.includes("O serviço respondeu à consulta e não devolveu nenhuma análise terminada"),
       "a frase de verdade foi preservada palavra a palavra, não reescrita",
@@ -173,7 +173,7 @@ describe("Histórico H2 — toolbar e vacuidade com a anatomia do lab", () => {
     // vive na linha de detalhe (`PDF guardado em: …`). Não se declara «sem
     // overflow» — o que aqui se trava é a duplicação e a largura morta.
     assert.equal(codigo.includes("Download"), false, "o ícone e o texto do caminho saíram da coluna de acções");
-    assert.equal((fonte.match(/PDF guardado em: \{estado\.caminho\}/g) ?? []).length, 1, "o caminho guardado aparece exatamente uma vez");
+    assert.equal((fonte.match(/text\("PDF guardado em: ", "PDF saved to: "\)\}\{estado\.caminho\}/g) ?? []).length, 1, "o caminho guardado aparece exatamente uma vez");
     assert.match(fonte, /disabled=\{!expandido \|\| estado\.tipo === "a_guardar"\}/, "o PDF continua gated pela expansão");
   });
 });

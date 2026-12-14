@@ -1,5 +1,6 @@
 LIBRARY OrbitalSetup
 EXPORTS
+ SetLanguage
  Start
  Validate
  Verify

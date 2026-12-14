@@ -457,10 +457,10 @@ export default function OtimizarPage({
         <div className="min-w-[260px] flex-1">
           <p className="eyebrow-label">{text("Segurança do sistema", "System security")}</p>
           <h1 className="page-title mt-1.5 text-2xl font-bold font-mono tracking-tight leading-tight text-foreground">
-            {text("Otimizar Sistema ", "Optimise system ")}
+            {text("Otimizar Sistema", "Optimise system")}
           </h1>
           <p className="mt-2 max-w-[64ch] text-sm leading-relaxed text-muted-foreground">
-            {text("O que foi medido nesta máquina, o que vale a pena fazer e o que só tu podes confirmar. ", "See what was measured, what could help and which actions require your confirmation. ")}
+            {text("O que foi medido nesta máquina, o que vale a pena fazer e o que só tu podes confirmar.", "See what was measured, what could help and which actions require your confirmation.")}
           </p>
         </div>
 
@@ -470,7 +470,7 @@ export default function OtimizarPage({
             o acento do tema depois de haver a primeira medição. */}
         <div className="w-[min(100%,300px)] shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-            <span className="eyebrow-label">Progresso</span>
+            <span className="eyebrow-label">{text("Progresso", "Progress")}</span>
             <span className={tomFase}>{faseProgresso(progresso)}</span>
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-3">
@@ -533,7 +533,7 @@ export default function OtimizarPage({
               {aLerEstado ? (
                 <span className="state-chip state-chip--proc">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-                  {text("A ler o estado de proteção… ", "Reading protection status… ")}
+                  {text("A ler o estado de proteção…", "Reading protection status…")}
                 </span>
               ) : semLeitura ? (
                 <span className={CHIP.neutro}>{metaNivel.label}{text(" · sem leitura do motor", " · no engine reading")}</span>
@@ -543,7 +543,7 @@ export default function OtimizarPage({
             </div>
             <div className="row-meta mt-2 flex flex-wrap gap-x-3 gap-y-1">
               <span>{text("Tempo real: ", "Real time: ")}{tempoReal ? tempoReal.text : text("sem leitura", "no reading")}</span>
-              <span>Motores: {motoresRespostas === null ? text("sem leitura", "no reading") : `${motoresRespostas} de ${MOTORES.length} a responder`}{motoresAVerificar > 0 ? ` · ${motoresAVerificar} a verificar` : ""}</span>
+              <span>{text("Motores: ", "Engines: ")}{motoresRespostas === null ? text("sem leitura", "no reading") : `${motoresRespostas} de ${MOTORES.length} a responder`}{motoresAVerificar > 0 ? ` · ${motoresAVerificar} a verificar` : ""}</span>
               {protecao.pontuacao != null && <span>{text("Nota do motor: ", "Engine note: ")}{protecao.pontuacao}/100</span>}
             </div>
             <p className="row-meta mt-2">
@@ -565,7 +565,7 @@ export default function OtimizarPage({
             className="mt-auto inline-flex h-9 w-fit items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary/60"
           >
             <ShieldCheck className="h-4 w-4" aria-hidden />
-            {text("Ver detalhes da proteção ", "View protection details ")}
+            {text("Ver detalhes da proteção", "View protection details")}
           </button>
         </div>
 
@@ -582,7 +582,7 @@ export default function OtimizarPage({
             </span>
           </div>
           <p className="row-meta">
-            {text("Medem esta máquina sem pedir decisão e sem escrever nada. O que falhou volta a correr. ", "These checks read system data without making changes or requesting confirmation. Failed checks are retried. ")}
+            {text("Medem esta máquina sem pedir decisão e sem escrever nada. O que falhou volta a correr.", "These checks read system data without making changes or requesting confirmation. Failed checks are retried.")}
           </p>
 
           <div className="mt-auto space-y-1.5">
@@ -603,8 +603,7 @@ export default function OtimizarPage({
                 prometer uma ação que não existe. */}
             {!aExecutar && porVerificar.length === 0 && (
               <p className="row-meta max-w-[82ch]">
-                Não há nada por verificar: esta ação corre só o que ainda não foi visto ou o que
-                falhou. Para repetir uma linha que já respondeu, usa o botão dessa linha.
+                {text("Não há nada por verificar: esta ação corre só o que ainda não foi visto ou o que falhou. Para repetir uma linha que já respondeu, usa o botão dessa linha.", "No pending checks. Use the individual button to run an already completed check again.")}
               </p>
             )}
           </div>
@@ -700,7 +699,7 @@ export default function OtimizarPage({
                 <span className="icon-tile" aria-hidden>
                   <Info className="h-4 w-4" />
                 </span>
-                <p className="row-note">Nada nesta lista.</p>
+                <p className="row-note">{text("Nada nesta lista.", "This list is empty.")}</p>
               </div>
             ) : (
               <div className="stat-card overflow-hidden">
@@ -730,7 +729,7 @@ export default function OtimizarPage({
       <section className="animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div className="mb-3 flex items-center gap-2">
           <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-            Definições de segurança
+            {text("Definições de segurança", "Security definitions")}
           </h2>
           <span className="row-meta tabular-nums">
             {fontesDefinicoes === null ? text("sem leitura", "no reading") : `${fontesDefinicoes.length} fonte(s)`}
@@ -747,9 +746,7 @@ export default function OtimizarPage({
               <Info className="h-4 w-4" />
             </span>
             <p className="row-note">
-              O serviço não devolveu o estado por fonte. Nenhuma base é dada como atualizada —
-              o botão «Atualizar definições» mostra o que o pedido confirmou, mas não prova
-              que alguma base mudou.
+              {text("O serviço não devolveu o estado por fonte. Nenhuma base é dada como atualizada — o botão «Atualizar definições» mostra o que o pedido confirmou, mas não prova que alguma base mudou.", "The service did not return status by source. The update button shows the request result. That result alone does not confirm that a database changed.")}
             </p>
           </div>
         ) : (
@@ -780,8 +777,8 @@ export default function OtimizarPage({
       <details className="group">
         <summary className="row-title flex cursor-pointer list-none items-center gap-2 rounded-lg border border-border px-3 py-2 transition-colors hover:bg-secondary/40">
           <Info className="h-4 w-4 text-muted-foreground" aria-hidden />
-          O que cada botão faz realmente
-          <span className="row-meta ml-auto tabular-nums">{AUDITORIA_BOTOES.length} cartões auditados</span>
+          {text("O que cada botão faz realmente ", "What each button does ")}
+          <span className="row-meta ml-auto tabular-nums">{AUDITORIA_BOTOES.length}{text(" cartões auditados", " cards reviewed")}</span>
         </summary>
         <div className="mt-2 space-y-3 rounded-lg border border-border bg-secondary/30 p-3">
           <p className="row-note">
@@ -838,6 +835,7 @@ export function LinhaOtimizar({
   cartao, indice, aOcupado, aCorrer, emConfirmacao,
   onExecutar, onDesfazer, onCancelarConfirmacao,
 }: LinhaProps) {
+  const { text } = useAppLanguage();
   const Icone = ICONES[cartao.id] ?? Cpu;
   const classe = classificacaoDe(cartao);
   /* O tom DE CARREGAMENTO vem do pedido em voo, não do estado gravado: enquanto
@@ -876,7 +874,7 @@ export function LinhaOtimizar({
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h3 className="row-title">{cartao.titulo}</h3>
-          <span className={CHIP[tom]}>{aCorrer ? "A consultar…" : classe.rotulo}</span>
+          <span className={CHIP[tom]}>{aCorrer ? text("A consultar…", "Checking…") : classe.rotulo}</span>
           {!comResposta && <span className="row-meta">{resumoEstado(cartao)}</span>}
         </div>
 
@@ -891,7 +889,7 @@ export function LinhaOtimizar({
 
         {comResposta && <p className="row-note text-foreground">{cartao.mensagem}</p>}
         {cartao.evidencia && (
-          <p className="evidence-line"><b className="font-semibold">Medido:</b> {cartao.evidencia}</p>
+          <p className="evidence-line"><b className="font-semibold">{text("Medido:", "Measured:")}</b> {cartao.evidencia}</p>
         )}
         <p className={comResposta ? "row-meta" : "row-note"}>{cartao.motivo}</p>
         {cartao.instrucao && cartao.estado !== "corrigido" && (
@@ -911,23 +909,23 @@ export function LinhaOtimizar({
             type="button"
             onClick={onExecutar}
             disabled={aOcupado}
-            aria-label={`${aCorrer ? "A executar" : emConfirmacao ? "Confirmar" : terminal ? "Repetir" : cartao.botao} — ${cartao.titulo}`}
+            aria-label={`${aCorrer ? "A executar" : emConfirmacao ? text("Confirmar", "Confirm") : terminal ? text("Repetir", "Run again") : cartao.botao} — ${cartao.titulo}`}
             className={cn(
               "inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-semibold whitespace-nowrap transition-all disabled:cursor-not-allowed disabled:opacity-50",
               emConfirmacao ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary/60",
             )}
           >
             {aCorrer && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
-            {aCorrer ? "A executar…" : emConfirmacao ? "Confirmar" : terminal ? "Repetir" : cartao.botao}
+            {aCorrer ? text("A executar…", "Running…") : emConfirmacao ? text("Confirmar", "Confirm") : terminal ? text("Repetir", "Run again") : cartao.botao}
           </button>
           {emConfirmacao && (
             <button
               type="button"
               onClick={onCancelarConfirmacao}
-              aria-label={`Cancelar a confirmação de ${cartao.titulo}`}
+              aria-label={text(`Cancelar a confirmação de ${cartao.titulo}`, `Cancel confirmation for ${cartao.titulo}`)}
               className="row-meta underline underline-offset-2 text-muted-foreground transition-colors hover:text-foreground"
             >
-              Cancelar
+              {text("Cancelar", "Cancel")}
             </button>
           )}
           {terminal && cartao.estado === "verificado" && (
@@ -937,7 +935,7 @@ export function LinhaOtimizar({
               aria-label={`Desmarcar a verificação de ${cartao.titulo}`}
               className="row-meta underline underline-offset-2 text-muted-foreground transition-colors hover:text-foreground"
             >
-              Desmarcar
+              {text("Desmarcar", "Clear")}
             </button>
           )}
         </div>

@@ -1,0 +1,18 @@
+CYBERSAFE ASSISTANT — PRIVACY
+
+Local data
+CyberSafe scans files and may keep names, paths, hashes, results, scan history and quarantine data on this computer. Local accounts, preferences and training data are stored in the profile. The uninstaller preserves profile data so you can reinstall or recover it. To remove the saved session, sign out in the app.
+
+Application updates
+The app can check GitHub and download an installer on request. For a new installation, automatic app update checks are off until enabled in Settings. The app preserves any preference you have already chosen. Assisted installation of Stable updates remains disabled in this product.
+
+Protection definitions
+Windows Setup leaves automatic definition updates off until you select the corresponding option. If you enable it or request a manual update, the service may contact the ClamAV CDN and the configured sources for YARA rules and hash lists. These requests include standard network data such as your IP address. Definition updates download databases and rules. Analysis of your files stays local.
+
+External integrations
+MATRIX works locally and may send messages and authorised diagnostic context to the configured provider. The VirusTotal integration is independent and requires your key and permission. It sends the selected SHA-256 to check file reputation without uploading the file. You can leave both integrations unconfigured, remove the VirusTotal key or revoke authorisation to share MATRIX diagnostic context.
+
+Installation adds the app, the selected shortcuts and the uninstall entry for this user. Existing data is preserved.
+
+Project information and contact
+https://github.com/MatrixChill/cybersafe-assistant

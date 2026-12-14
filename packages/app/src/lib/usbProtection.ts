@@ -1,3 +1,4 @@
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 import type {
   ScanState,
   UsbDeviceState,
@@ -124,6 +125,11 @@ const ROTULO: Record<UsbDeviceStatus, string> = {
   removed: "Unidade removida",
   incomplete: "Análise incompleta",
 };
+const ROTULO_EN: typeof ROTULO = {
+  detected: "Detection confirmed", queued: "Queued for scanning", scanning: "Scanning",
+  completed: "Scan completed", cancelled: "Scan cancelled", failed: "Scan failed",
+  removed: "Drive removed", incomplete: "Scan incomplete",
+};
 
 const TOM: Record<UsbDeviceStatus, Tom> = {
   detected: "na",
@@ -209,8 +215,8 @@ export function normalizarSnapshot(bruto: unknown): { snapshot: UsbProtectionSna
   return { snapshot, ignorados };
 }
 
-export function rotuloDoEstado(status: UsbDeviceStatus): string {
-  return ROTULO[status];
+export function rotuloDoEstado(status: UsbDeviceStatus, language: AppLanguage = "pt-PT"): string {
+  return (language === "en" ? ROTULO_EN : ROTULO)[status];
 }
 
 export function tomDoEstado(status: UsbDeviceStatus): Tom {
@@ -251,7 +257,10 @@ export function resumoDePresenca(snapshot: UsbProtectionSnapshot): ResumoPresenc
   return resumo;
 }
 
-export function linhaDePresenca(resumo: ResumoPresenca): string {
+export function linhaDePresenca(resumo: ResumoPresenca, language: AppLanguage = "pt-PT"): string {
+  if (language === "en") {
+    return `Presence: ${resumo.ligados} connected · ${resumo.removidos} removed · ${resumo.naoConfirmados} unconfirmed.`;
+  }
   const partes = [
     `${resumo.ligados} ${resumo.ligados === 1 ? "ligada" : "ligadas"}`,
     `${resumo.removidos} ${resumo.removidos === 1 ? "removida" : "removidas"}`,
@@ -333,11 +342,14 @@ const DESFECHO_ROTULO: Record<string, string> = {
  * há um desfecho ATUAL no snapshot (`linhaDoResultado` já fala), quando a
  * análise está em curso, ou quando a identidade nunca foi vista nesta sessão.
  */
-export function linhaDaMemoria(d: UsbDeviceState, memoria: MemoriaUsb): string | null {
+export function linhaDaMemoria(d: UsbDeviceState, memoria: MemoriaUsb, language: AppLanguage = "pt-PT"): string | null {
   if (d.status === "scanning" || d.status === "queued") return null;
   if (ehDesfechoTerminal(d.status)) return null;
   const anterior = memoria[d.id];
   if (!anterior) return null;
+  if (language === "en") {
+    return `${rotuloDoEstado(anterior.status, language)} at ${horaDe(anterior.quando, language)} in this session. The service does not republish that result after reconnection. The scan does not repeat automatically.`;
+  }
   const rotulo = DESFECHO_ROTULO[anterior.status] ?? anterior.status;
   return (
     `Nesta sessão esta unidade já foi analisada — análise ${rotulo} às ${horaDe(anterior.quando)}. ` +
@@ -346,13 +358,14 @@ export function linhaDaMemoria(d: UsbDeviceState, memoria: MemoriaUsb): string |
 }
 
 /** Contagem honesta do histórico desta sessão de painel; `null` se não houver. */
-export function resumoDeHistorico(memoria: MemoriaUsb): string | null {
+export function resumoDeHistorico(memoria: MemoriaUsb, language: AppLanguage = "pt-PT"): string | null {
   const desfechos = Object.values(memoria);
   if (desfechos.length === 0) return null;
   const contar = (status: string) => desfechos.filter((d) => d.status === status).length;
   const concluidas = contar("completed");
   const canceladas = contar("cancelled");
   const falhadas = contar("failed");
+  if (language === "en") return `This session: ${concluidas} completed · ${canceladas} cancelled · ${falhadas} failed.`;
   return (
     `Nesta sessão: ${concluidas} ${concluidas === 1 ? "concluída" : "concluídas"} · ` +
     `${canceladas} ${canceladas === 1 ? "cancelada" : "canceladas"} · ` +
@@ -484,17 +497,18 @@ export function lerRespostaCancelamento(bruto: unknown): { ok: boolean; error?: 
  * `operational` e zero dispositivos a frase é «nenhuma unidade confirmada», que
  * é o que a enumeração disse — não uma garantia.
  */
-export function descreverMonitor(snapshot: UsbProtectionSnapshot): { titulo: string; tom: Tom; detalhe: string } {
+export function descreverMonitor(snapshot: UsbProtectionSnapshot, language: AppLanguage = "pt-PT"): { titulo: string; tom: Tom; detalhe: string } {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (snapshot.monitorStatus === "starting") {
     return {
-      titulo: "Monitorização USB a arrancar",
+      titulo: text("Monitorização USB a arrancar", "USB monitoring is starting"),
       tom: "proc",
-      detalhe: "Ainda não há enumeração confirmada; o serviço pode demorar a responder.",
+      detalhe: text("Ainda não há enumeração confirmada; o serviço pode demorar a responder.", "The service has not confirmed a drive list yet."),
     };
   }
   if (snapshot.monitorStatus === "unavailable") {
     return {
-      titulo: "Monitorização USB indisponível",
+      titulo: text("Monitorização USB indisponível", "USB monitoring unavailable"),
       tom: "warn",
       // A mensagem é a que o serviço devolveu; sem mensagem diz-se que não houve
       // motivo devolvido, em vez de se inventar uma causa.
@@ -505,20 +519,30 @@ export function descreverMonitor(snapshot: UsbProtectionSnapshot): { titulo: str
       // enumeração mais recente ter falhado (ou o snapshot transportar um
       // erro de ciclo); não se conta o que não foi confirmado.
       detalhe:
-        (snapshot.error ?? "O serviço não indicou o motivo da indisponibilidade.") +
+        (snapshot.error ?? text("O serviço não indicou o motivo da indisponibilidade.", "The service did not give a reason.")) +
         (snapshot.devices.length > 0
-          ? ` As ${snapshot.devices.length === 1 ? "unidade listada" : "unidades listadas"} têm presença não confirmada desde a última enumeração bem-sucedida.`
+          ? text(
+            ` As ${snapshot.devices.length === 1 ? "unidade listada" : "unidades listadas"} têm presença não confirmada desde a última enumeração bem-sucedida.`,
+            ` The listed ${snapshot.devices.length === 1 ? "drive has" : "drives have"} not been confirmed as present since the last successful enumeration.`,
+          )
           : ""),
     };
   }
   if (snapshot.devices.length === 0) {
     return {
-      titulo: "Nenhuma unidade de armazenamento USB confirmada",
+      titulo: text("Nenhuma unidade de armazenamento USB confirmada", "No USB storage drives confirmed"),
       tom: "na",
-      detalhe: "A última enumeração não encontrou unidades. Isto não é uma garantia de proteção.",
+      detalhe: text("A última enumeração não encontrou unidades. Isto não é uma garantia de proteção.", "No drives were found in the last reading. This does not confirm protection."),
     };
   }
   const presenca = resumoDePresenca(snapshot);
+  if (language === "en") return {
+    titulo: `USB monitoring operational · ${presenca.ligados} connected ${presenca.ligados === 1 ? "drive" : "drives"}`,
+    tom: snapshot.error ? "warn" : "na",
+    detalhe: snapshot.error
+      ? `The latest reading reported an error (${snapshot.error}). ${linhaDePresenca(presenca, language)}`
+      : `Detection confirms storage over USB. A drive letter alone is insufficient. ${linhaDePresenca(presenca, language)}`,
+  };
   return {
     // O título conta LIGADOS CONFIRMADOS, não `devices.length`: o array do
     // serviço é o histórico bounded (terminal não podado + removidos +
@@ -535,11 +559,11 @@ export function descreverMonitor(snapshot: UsbProtectionSnapshot): { titulo: str
 }
 
 /** Nome humano da linha: o volume, se o Windows o publicar; senão a raiz. */
-export function unidadeDe(d: UsbDeviceState): string {
+export function unidadeDe(d: UsbDeviceState, language: AppLanguage = "pt-PT"): string {
   const rotulo = typeof d.label === "string" ? d.label.trim() : "";
   if (rotulo !== "") return rotulo;
   const raiz = typeof d.rootPath === "string" ? d.rootPath.trim() : "";
-  return raiz !== "" ? `Unidade ${raiz}` : "Unidade sem nome";
+  return raiz !== "" ? languageText(language, `Unidade ${raiz}`, `Drive ${raiz}`) : languageText(language, "Unidade sem nome", "Unnamed drive");
 }
 
 /**
@@ -548,9 +572,9 @@ export function unidadeDe(d: UsbDeviceState): string {
  * análise: sem raiz não há alvo, e dizer "Deteção confirmada" a secas sugeriria
  * que havia algo para analisar.
  */
-export function linhaDeEsperaVolume(d: UsbDeviceState): string | null {
+export function linhaDeEsperaVolume(d: UsbDeviceState, language: AppLanguage = "pt-PT"): string | null {
   if (d.awaitingVolume !== true) return null;
-  return "Detetado como USB — a aguardar volume (letra) do Windows. Sem volume não há nada para analisar; o estado atualiza-se sozinho quando a letra aparecer.";
+  return languageText(language, "Detetado como USB — a aguardar volume (letra) do Windows. Sem volume não há nada para analisar; o estado atualiza-se sozinho quando a letra aparecer.", "USB detected. Waiting for Windows to assign a drive letter. Scanning is unavailable until a volume appears.");
 }
 
 /**
@@ -604,10 +628,10 @@ export function progressoDoDispositivo(d: UsbDeviceState, aoVivo: ScanState | nu
  * diz que terminou e que falta a confirmação do serviço. O estado do
  * dispositivo (`incomplete`/`removed`) só o serviço o sabe.
  */
-export function notaDeConfirmacao(d: UsbDeviceState, aoVivo: ScanState | null): string | null {
+export function notaDeConfirmacao(d: UsbDeviceState, aoVivo: ScanState | null, language: AppLanguage = "pt-PT"): string | null {
   if (d.status !== "scanning") return null;
   if (!d.scanId || !aoVivo || aoVivo.id !== d.scanId) return null;
-  return isTerminalScanStatus(aoVivo.status) ? "terminou; a confirmar com o serviço" : null;
+  return isTerminalScanStatus(aoVivo.status) ? languageText(language, "terminou; a confirmar com o serviço", "finished; awaiting service confirmation") : null;
 }
 
 /**
@@ -619,12 +643,16 @@ export function notaDeConfirmacao(d: UsbDeviceState, aoVivo: ScanState | null): 
  * de resultado já mostra (dois cartões a ler o mesmo `ScanState` de formas
  * diferentes é o tipo de contradição que esta lane existe para evitar).
  */
-export function linhaDoResultado(d: UsbDeviceState): string | null {
+export function linhaDoResultado(d: UsbDeviceState, language: AppLanguage = "pt-PT"): string | null {
   if (!isTerminalScanStatus(d.status)) return null;
   const estado = d.result;
-  if (!estado) return "O serviço não devolveu contadores para esta análise.";
+  if (!estado) return languageText(language, "O serviço não devolveu contadores para esta análise.", "The service did not return counters for this scan.");
   const detalhe = scanResultBreakdown(estado);
-  if (!detalhe) return "A análise terminou sem contadores no resultado.";
+  if (!detalhe) return languageText(language, "A análise terminou sem contadores no resultado.", "The scan ended without counters in the result.");
+  if (language === "en") {
+    const coverage = !detalhe.reconciled ? " The counters do not reconcile." : "";
+    return `${detalhe.considered} considered · ${detalhe.analyzed} analysed · ${detalhe.excluded} excluded · ${detalhe.failed} failed · ${detalhe.threats} threats.${coverage}`;
+  }
   const nota = scanResultBreakdownNote(detalhe, estado.status);
   const partes = [
     `considerados ${detalhe.considered}`,
@@ -647,6 +675,7 @@ export type VistaPainel =
       ignorados: number;
       enabled: boolean;
       atualizado: string;
+      snapshot: UsbProtectionSnapshot;
       /** Linha de presença já composta (ligadas/removidas/não confirmadas). */
       presenca: string;
     };
@@ -673,15 +702,16 @@ export function vistaDoPainel(
     ignorados,
     enabled: snapshot.enabled,
     atualizado: snapshot.updatedAt,
+    snapshot,
     presenca: linhaDePresenca(resumoDePresenca(snapshot)),
   };
 }
 
 /** Data e hora PT-PT do `updatedAt`; ilegível diz isso, não «Invalid Date». */
-export function horaDe(iso: string): string {
+export function horaDe(iso: string, language: AppLanguage = "pt-PT"): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "hora ilegível no registo";
-  return d.toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
+  if (Number.isNaN(d.getTime())) return languageText(language, "hora ilegível no registo", "invalid time in record");
+  return d.toLocaleString(language, { dateStyle: "short", timeStyle: "short" });
 }
 
 // ── orquestração (consulta, coalescing, geração) ─────────────────────────────
