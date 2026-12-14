@@ -300,7 +300,7 @@ export default function MonitorPage({
           <span className="text-sm font-mono text-muted-foreground">Estado:</span>
           <span className="text-sm font-mono text-foreground font-bold">
             {protection?.status
-              ? protectionStatusText(protection.status)
+              ? protectionStatusText(protection.status, language)
               : text("Sem dados do serviço", "No service data")}
           </span>
         </div>

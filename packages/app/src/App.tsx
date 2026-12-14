@@ -1009,7 +1009,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const leiturasCompletas = Object.values(bootReadiness.confirmed).every(Boolean);
   // A mesma decisao do Dashboard/modal. Nunca uma comparacao de texto: a
   // copia muda e o estado nao.
-  const protecaoVisao = protectionOverview(dashboard, realtimeInfo, serviceConnected);
+  const protecaoVisao = protectionOverview(dashboard, realtimeInfo, serviceConnected, language);
   const motoresOperacionais = protecaoVisao.kind === "operational-network-off";
   const faixaSessao =
     serviceConnected === null

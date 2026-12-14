@@ -4,6 +4,7 @@
  * o MESMO tipo — `success` so e true com os tres componentes confirmados.
  */
 export type { DefinitionsUpdateResult } from "./definitions-update.js";
+import { languageText, type AppLanguage } from "./language.js";
 export type Severity = "low" | "medium" | "high" | "critical";
 export type ThreatAction = "quarantined" | "alerted" | "logged" | "allowed";
 export type ProtectionStatus = "safe" | "attention" | "critical" | "degraded";
@@ -2743,23 +2744,27 @@ export function realtimeCoverage(engine?: EngineHealth): RealtimeCoverage {
   return { ...c, state };
 }
 
-/** Números da cobertura em PT-PT, partilhados pelo serviço e pela UI. */
-export function realtimeCoverageFacts(c: RealtimeCoverage): string[] {
+/** Cobertura por tentativa e caminho, com PT-PT por omissão para o serviço. */
+export function realtimeCoverageFacts(c: RealtimeCoverage, language: AppLanguage = "pt-PT"): string[] {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   const facts: string[] = [];
   if (c.rejectedAttempts > 0) {
-    facts.push(`${c.rejectedAttempts} tentativas rejeitadas pela fila em ${c.affectedPathsCapped ? "pelo menos " : ""}${c.affectedPaths} caminhos`);
-    if (c.unrecovered === null) facts.push("desfecho da recuperação não reportado pelo serviço");
+    facts.push(text(
+      `${c.rejectedAttempts} tentativas rejeitadas pela fila em ${c.affectedPathsCapped ? "pelo menos " : ""}${c.affectedPaths} caminhos`,
+      `${c.rejectedAttempts} attempts rejected by the queue across ${c.affectedPathsCapped ? "at least " : ""}${c.affectedPaths} paths`,
+    ));
+    if (c.unrecovered === null) facts.push(text("desfecho da recuperação não reportado pelo serviço", "recovery outcome not reported by the service"));
     else {
-      if (c.unrecovered > 0) facts.push(`${c.unrecovered} caminhos sem nenhuma versão admitida`);
-      if (c.waiting > 0) facts.push(`${c.waiting} à espera de nova tentativa`);
-      if (c.analysisPending > 0) facts.push(`${c.analysisPending} admitidos com análise por concluir`);
-      if (c.inconclusive > 0) facts.push(`${c.inconclusive} com análise inconclusiva`);
-      if (c.versionUnconfirmed > 0) facts.push(`${c.versionUnconfirmed} alterados durante a análise, com a versão atual por confirmar`);
-      if (c.removed > 0) facts.push(`${c.removed} removidos antes da análise (já não existem)`);
-      facts.push(`${c.analysisConfirmed} com a versão atual analisada`);
+      if (c.unrecovered > 0) facts.push(text(`${c.unrecovered} caminhos sem nenhuma versão admitida`, `${c.unrecovered} paths without a version accepted for scanning`));
+      if (c.waiting > 0) facts.push(text(`${c.waiting} à espera de nova tentativa`, `${c.waiting} waiting for another attempt`));
+      if (c.analysisPending > 0) facts.push(text(`${c.analysisPending} admitidos com análise por concluir`, `${c.analysisPending} accepted with scans still pending`));
+      if (c.inconclusive > 0) facts.push(text(`${c.inconclusive} com análise inconclusiva`, `${c.inconclusive} with inconclusive scans`));
+      if (c.versionUnconfirmed > 0) facts.push(text(`${c.versionUnconfirmed} alterados durante a análise, com a versão atual por confirmar`, `${c.versionUnconfirmed} changed during scanning, with the current version unconfirmed`));
+      if (c.removed > 0) facts.push(text(`${c.removed} removidos antes da análise (já não existem)`, `${c.removed} removed before the scan`));
+      facts.push(text(`${c.analysisConfirmed} com a versão atual analisada`, `${c.analysisConfirmed} with the current version scanned`));
     }
   }
-  if (c.watcherIndeterminate) facts.push("sinais do watcher sem nome de ficheiro (quantidade indeterminada)");
+  if (c.watcherIndeterminate) facts.push(text("sinais do watcher sem nome de ficheiro (quantidade indeterminada)", "watcher signals without a filename (number of affected files unknown)"));
   return facts;
 }
 

@@ -1,5 +1,5 @@
-import type { WindowsFirewallState, WindowsHealthSnapshot } from "@cybersafe/shared-types";
-import { windowsFirewallDisplay, WINDOWS_FIREWALL_UNKNOWN_DETAIL } from "./protectionHealth";
+import { languageText, type AppLanguage, type WindowsFirewallState, type WindowsHealthSnapshot } from "@cybersafe/shared-types";
+import { windowsFirewallDisplay } from "./protectionHealth";
 
 /**
  * O ciclo de vida REAL da leitura do Windows Firewall dentro de uma vista.
@@ -176,66 +176,68 @@ export interface CopiaChipFirewall {
  * "desligado". `a_consultar` SEM leitura anterior ainda não sabe de nada:
  * diz que está a consultar, não afirma "Não verificado" como resposta final.
  */
-export function copyEstadoLeituraFirewall(estado: EstadoLeituraFirewall | null): CopiaChipFirewall {
+export function copyEstadoLeituraFirewall(estado: EstadoLeituraFirewall | null, language: AppLanguage = "pt-PT"): CopiaChipFirewall {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (!estado) {
-    return { status: "desconhecido", texto: "Não verificado", detalhe: WINDOWS_FIREWALL_UNKNOWN_DETAIL, temLeitura: false };
+    const win = windowsFirewallDisplay(null, language);
+    return { status: "desconhecido", texto: win.text, detalhe: win.detail, temLeitura: false };
   }
   if (estado.fase === "lido" && estado.leitura) {
-    const win = windowsFirewallDisplay(estado.leitura);
+    const win = windowsFirewallDisplay(estado.leitura, language);
     return { status: win.status === "unknown" ? "desconhecido" : win.status, texto: win.text, detalhe: win.detail, temLeitura: win.status !== "unknown" };
   }
   if (estado.fase === "a_consultar" && estado.leitura) {
-    const win = windowsFirewallDisplay(estado.leitura);
+    const win = windowsFirewallDisplay(estado.leitura, language);
     return {
       status: win.status === "unknown" ? "desconhecido" : win.status,
       texto: win.text,
-      detalhe: `${win.detail} — última leitura conhecida, a atualizar; o estado presente ainda não está confirmado.`,
+      detalhe: text(`${win.detail} — última leitura conhecida, a atualizar; o estado presente ainda não está confirmado.`, `${win.detail} — last known reading, refresh in progress. The current state is unconfirmed.`),
       temLeitura: win.status !== "unknown",
     };
   }
   if (estado.fase === "a_consultar") {
     return {
       status: "a_consultar",
-      texto: "A verificar…",
-      detalhe: "O CyberSafe está a verificar o estado do Firewall do Windows nesta vista.",
+      texto: text("A verificar…", "Checking…"),
+      detalhe: text("O CyberSafe está a verificar o estado do Firewall do Windows nesta vista.", "CyberSafe is checking Windows Firewall status in this view."),
       temLeitura: false,
     };
   }
   // ERRO COM LEITURA ANTERIOR: a leitura conservada é sempre mostrada COM a
   // ressalva da tentativa actual — nunca «ATIVO» liso como se fosse o presente.
   if (estado.leitura) {
-    const win = windowsFirewallDisplay(estado.leitura);
+    const win = windowsFirewallDisplay(estado.leitura, language);
     const ressalva =
       estado.motivo === "resposta_ilegivel"
-        ? "a tentativa mais recente respondeu com um envelope que a app não sabe ler"
-        : "a tentativa de atualização não respondeu";
+        ? text("a tentativa mais recente respondeu com um envelope que a app não sabe ler", "the latest response was unreadable")
+        : text("a tentativa de atualização não respondeu", "the latest request did not receive a response");
     return {
       status: win.status === "unknown" ? "desconhecido" : win.status,
       texto: win.text,
-      detalhe: `${win.detail} — ${ressalva}; a leitura mostrada é a última conhecida, não o estado atual confirmado.`,
+      detalhe: text(`${win.detail} — ${ressalva}; a leitura mostrada é a última conhecida, não o estado atual confirmado.`, `${win.detail} — ${ressalva}. This is the last known reading. The current state is unconfirmed.`),
       temLeitura: win.status !== "unknown",
     };
   }
   if (estado.motivo === "sem_bridge") {
     return {
       status: "desconhecido",
-      texto: "Não verificado",
-      detalhe: "Esta janela não tem acesso à consulta do estado do Firewall do Windows.",
+      texto: text("Não verificado", "Unverified"),
+      detalhe: text("Esta janela não tem acesso à consulta do estado do Firewall do Windows.", "This window cannot query Windows Firewall status."),
       temLeitura: false,
     };
   }
   if (estado.motivo === "resposta_ilegivel") {
     return {
       status: "desconhecido",
-      texto: "Não foi possível verificar",
-      detalhe: "O serviço respondeu, mas sem um estado reconhecível do Firewall do Windows nesta vista.",
+      texto: text("Não foi possível verificar", "Could not verify"),
+      detalhe: text("O serviço respondeu, mas sem um estado reconhecível do Firewall do Windows nesta vista.", "The service responded without a recognisable Windows Firewall status."),
       temLeitura: false,
     };
   }
   return {
     status: "desconhecido",
-    texto: "Não foi possível verificar",
-    detalhe: "Não foi possível verificar o estado do Firewall do Windows nesta vista.",
+    texto: text("Não foi possível verificar", "Could not verify"),
+    detalhe: text("Não foi possível verificar o estado do Firewall do Windows nesta vista.", "Could not verify Windows Firewall status in this view."),
     temLeitura: false,
   };
 }
@@ -246,8 +248,8 @@ export function copyEstadoLeituraFirewall(estado: EstadoLeituraFirewall | null):
  * coisa seria esconder o que está a acontecer; sem ponte não há pedido
  * nenhum, e o único estado honesto continua a ser o não-iniciado.
  */
-export function copiaPrimeiraPintura(temPonte: boolean): CopiaChipFirewall {
+export function copiaPrimeiraPintura(temPonte: boolean, language: AppLanguage = "pt-PT"): CopiaChipFirewall {
   return temPonte
-    ? copyEstadoLeituraFirewall({ fase: "a_consultar", leitura: null, motivo: null })
-    : copyEstadoLeituraFirewall(null);
+    ? copyEstadoLeituraFirewall({ fase: "a_consultar", leitura: null, motivo: null }, language)
+    : copyEstadoLeituraFirewall(null, language);
 }
