@@ -7,8 +7,10 @@ import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { 
   PASSWORD_CHALLENGES, ATTACHMENT_CHALLENGES, 
-  DECISION_SCENARIOS, ALERT_RESPONSE_SCENARIOS
+  DECISION_SCENARIOS, ALERT_RESPONSE_SCENARIOS,
+  PASSWORD_REASONS_EN, ATTACHMENT_TEXT_EN, DECISION_TEXT_EN, ALERT_TEXT_EN,
 } from "@cybersafe/shared-types"
+import { useAppLanguage } from "@/contexts/AppLanguageContext"
 
 type GameType = "menu" | "password" | "attachments" | "decisions" | "alerts"
 
@@ -125,11 +127,12 @@ export default function EducationalGamesPage() {
 }
 
 function GameMenu({ onSelectGame }: { onSelectGame: (game: GameType) => void }) {
+  const { text } = useAppLanguage()
   const games = [
-    { id: "password" as GameType, icon: Key, title: "Fortaleza de Senhas", desc: "Teste a força das senhas e aprenda a criar senhas seguras", color: "cyan", count: PASSWORD_CHALLENGES.length },
-    { id: "attachments" as GameType, icon: FileWarning, title: "Ameaças Ocultas", desc: "Identifique arquivos perigosos只看表面", color: "red", count: ATTACHMENT_CHALLENGES.length },
-    { id: "decisions" as GameType, icon: Brain, title: "Decisões Críticas", desc: "Escolha a melhor ação em situações de risco", color: "yellow", count: DECISION_SCENARIOS.length },
-    { id: "alerts" as GameType, icon: AlertTriangle, title: "Resposta a Alertas", desc: "Aprenda a responder corretamente aos avisos do antivírus", color: "purple", count: ALERT_RESPONSE_SCENARIOS.length },
+    { id: "password" as GameType, icon: Key, title: text("Fortaleza de Senhas", "Password Fortress"), desc: text("Teste a força das senhas e aprenda a criar senhas seguras", "Test password strength and learn to create secure passwords"), color: "cyan", count: PASSWORD_CHALLENGES.length },
+    { id: "attachments" as GameType, icon: FileWarning, title: text("Ameaças Ocultas", "Hidden Threats"), desc: text("Identifique arquivos perigosos pelo nome e pela extensão", "Spot dangerous files by their name and extension"), color: "red", count: ATTACHMENT_CHALLENGES.length },
+    { id: "decisions" as GameType, icon: Brain, title: text("Decisões Críticas", "Critical Decisions"), desc: text("Escolha a melhor ação em situações de risco", "Choose the best action in risky situations"), color: "yellow", count: DECISION_SCENARIOS.length },
+    { id: "alerts" as GameType, icon: AlertTriangle, title: text("Resposta a Alertas", "Alert Response"), desc: text("Aprenda a responder corretamente aos avisos do antivírus", "Learn to respond correctly to antivirus warnings"), color: "purple", count: ALERT_RESPONSE_SCENARIOS.length },
   ]
 
   const colors: Record<string, string> = {
@@ -143,10 +146,10 @@ function GameMenu({ onSelectGame }: { onSelectGame: (game: GameType) => void }) 
     <div className="p-8 space-y-8 animate-in fade-in duration-500">
       <div>
         <h1 className="text-2xl font-bold font-mono tracking-tight">
-          Jogos <span className="text-primary">Educativos</span>
+          {text("Jogos ", "Educational ")}<span className="text-primary">{text("Educativos", "Games")}</span>
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Aprenda segurança digital de forma interativa e divertida
+          {text("Aprenda segurança digital de forma interativa e divertida", "Learn digital security in an interactive, fun way")}
         </p>
       </div>
 
@@ -177,7 +180,7 @@ function GameMenu({ onSelectGame }: { onSelectGame: (game: GameType) => void }) 
                 </p>
                 <div className="mt-3 flex items-center gap-2 text-xs font-mono text-muted-foreground">
                   <Target className="w-3 h-3" />
-                  {game.count} desafios
+                  {text(`${game.count} desafios`, `${game.count} challenges`)}
                 </div>
               </div>
             </div>
@@ -192,12 +195,13 @@ function GameMenu({ onSelectGame }: { onSelectGame: (game: GameType) => void }) 
           </div>
           <div>
             <h4 className="font-mono font-semibold text-foreground mb-1">
-              Aprenda Brincando
+              {text("Aprenda Brincando", "Learn by Playing")}
             </h4>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Estes jogos são projetados para melhorar sua compreensão sobre segurança digital. 
-              Cada jogo foca em uma skill diferente: criação de senhas, identificação de arquivos perigosos, 
-              tomada de decisões seguras e resposta a alertas. Complete todos para se tornar um experto em segurança!
+              {text(
+                "Estes jogos são projetados para melhorar sua compreensão sobre segurança digital. Cada jogo foca em uma competência diferente: criação de senhas, identificação de arquivos perigosos, tomada de decisões seguras e resposta a alertas. Complete todos para se tornar um especialista em segurança!",
+                "These games are designed to improve your understanding of digital security. Each game focuses on a different skill: creating passwords, spotting dangerous files, making safe decisions and responding to alerts. Complete them all to become a security expert!",
+              )}
             </p>
           </div>
         </div>
@@ -214,7 +218,9 @@ function PasswordGame({
   onBack: () => void
   onRestart: () => void
 }) {
-  const challenge = PASSWORD_CHALLENGES[state.currentIndex]
+  const { language, text } = useAppLanguage()
+  const base = PASSWORD_CHALLENGES[state.currentIndex]
+  const challenge = language === "en" ? { ...base, ...{ reasons: PASSWORD_REASONS_EN[base.id] ?? base.reasons } } : base
   const total = PASSWORD_CHALLENGES.length
   const progress = ((state.currentIndex) / total) * 100
 
@@ -243,7 +249,7 @@ function PasswordGame({
     return (
       <div className="p-8 space-y-8">
         <div className="flex items-center justify-between">
-          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">← Voltar</button>
+          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">{text("← Voltar", "← Back")}</button>
         </div>
         <div className="cyber-border rounded-xl p-8 text-center">
           <div className={cn(
@@ -258,11 +264,11 @@ function PasswordGame({
             )} />
           </div>
           <h2 className="text-2xl font-bold font-mono text-foreground mb-2">
-            {percentage >= 80 ? "Excelente!" : percentage >= 50 ? "Bom trabalho!" : "Continua a praticar"}
+            {percentage >= 80 ? text("Excelente!", "Excellent!") : percentage >= 50 ? text("Bom trabalho!", "Good job!") : text("Continua a praticar", "Keep practising")}
           </h2>
-          <p className="text-lg font-mono text-primary mb-6">{percentage}% de acerto</p>
+          <p className="text-lg font-mono text-primary mb-6">{text(`${percentage}% de acerto`, `${percentage}% correct`)}</p>
           <button onClick={onRestart} className="px-6 py-3 bg-primary text-primary-foreground font-mono rounded-lg hover:bg-primary/90">
-            Jogar Novamente
+            {text("Jogar Novamente", "Play Again")}
           </button>
         </div>
       </div>
@@ -273,14 +279,14 @@ function PasswordGame({
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
         <button onClick={onBack} className="text-muted-foreground hover:text-foreground flex items-center gap-2">
-          ← Voltar aos Jogos
+          {text("← Voltar aos Jogos", "← Back to Games")}
         </button>
         <span className="font-mono text-sm text-muted-foreground">{state.score}/{state.currentIndex + (state.showAnswer ? 1 : 0)}</span>
       </div>
 
       <div className="cyber-border rounded-xl p-8">
         <div className="flex items-center justify-between mb-6">
-          <span className="font-mono text-sm text-muted-foreground">Desafio {state.currentIndex + 1}/{total}</span>
+          <span className="font-mono text-sm text-muted-foreground">{text("Desafio", "Challenge")} {state.currentIndex + 1}/{total}</span>
           <div className="w-32 h-2 bg-secondary rounded-full overflow-hidden">
             <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
@@ -290,7 +296,7 @@ function PasswordGame({
           <div className="inline-block p-4 bg-secondary/50 rounded-xl border border-border/50 mb-4">
             <code className="text-2xl font-mono text-foreground tracking-wider">{challenge.password}</code>
           </div>
-          <p className="text-muted-foreground">Esta senha é forte ou fraca?</p>
+          <p className="text-muted-foreground">{text("Esta senha é forte ou fraca?", "Is this password strong or weak?")}</p>
         </div>
 
         {!state.showAnswer ? (
@@ -299,13 +305,13 @@ function PasswordGame({
               onClick={() => handleAnswer(false)}
               className="p-4 rounded-xl border-2 border-cyber-red/30 bg-cyber-red/5 hover:bg-cyber-red/10 transition-all"
             >
-              <span className="font-mono font-semibold text-cyber-red">Fraca</span>
+              <span className="font-mono font-semibold text-cyber-red">{text("Fraca", "Weak")}</span>
             </button>
             <button
               onClick={() => handleAnswer(true)}
               className="p-4 rounded-xl border-2 border-cyber-green/30 bg-cyber-green/5 hover:bg-cyber-green/10 transition-all"
             >
-              <span className="font-mono font-semibold text-cyber-green">Forte</span>
+              <span className="font-mono font-semibold text-cyber-green">{text("Forte", "Strong")}</span>
             </button>
           </div>
         ) : (
@@ -323,7 +329,7 @@ function PasswordGame({
                 "font-mono font-bold",
                 challenge.strength === "strong" ? "text-cyber-green" : "text-cyber-red"
               )}>
-                Senha {challenge.strength === "strong" ? "Forte" : "Fraca"}
+                {challenge.strength === "strong" ? text("Senha Forte", "Strong Password") : text("Senha Fraca", "Weak Password")}
               </span>
             </div>
             <ul className="space-y-1">
@@ -335,7 +341,7 @@ function PasswordGame({
               ))}
             </ul>
             <button onClick={next} className="mt-4 w-full py-2 bg-primary text-primary-foreground font-mono rounded-lg">
-              {state.currentIndex + 1 >= total ? "Ver Resultado" : "Próximo"}
+              {state.currentIndex + 1 >= total ? text("Ver Resultado", "See Result") : text("Próximo", "Next")}
             </button>
           </div>
         )}
@@ -352,7 +358,9 @@ function AttachmentGame({
   onBack: () => void
   onRestart: () => void
 }) {
-  const challenge = ATTACHMENT_CHALLENGES[state.currentIndex]
+  const { language, text } = useAppLanguage()
+  const base = ATTACHMENT_CHALLENGES[state.currentIndex]
+  const challenge = language === "en" ? { ...base, ...ATTACHMENT_TEXT_EN[base.id] } : base
   const total = ATTACHMENT_CHALLENGES.length
   const progress = ((state.currentIndex) / total) * 100
 
@@ -381,7 +389,7 @@ function AttachmentGame({
     return (
       <div className="p-8 space-y-8">
         <div className="flex items-center justify-between">
-          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">← Voltar</button>
+          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">{text("← Voltar", "← Back")}</button>
         </div>
         <div className="cyber-border rounded-xl p-8 text-center">
           <div className={cn(
@@ -396,11 +404,11 @@ function AttachmentGame({
             )} />
           </div>
           <h2 className="text-2xl font-bold font-mono text-foreground mb-2">
-            {percentage >= 80 ? "Excelente!" : percentage >= 50 ? "Bom trabalho!" : "Continua a praticar"}
+            {percentage >= 80 ? text("Excelente!", "Excellent!") : percentage >= 50 ? text("Bom trabalho!", "Good job!") : text("Continua a praticar", "Keep practising")}
           </h2>
-          <p className="text-lg font-mono text-primary mb-6">{percentage}% de acerto</p>
+          <p className="text-lg font-mono text-primary mb-6">{text(`${percentage}% de acerto`, `${percentage}% correct`)}</p>
           <button onClick={onRestart} className="px-6 py-3 bg-primary text-primary-foreground font-mono rounded-lg hover:bg-primary/90">
-            Jogar Novamente
+            {text("Jogar Novamente", "Play Again")}
           </button>
         </div>
       </div>
@@ -411,14 +419,14 @@ function AttachmentGame({
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
         <button onClick={onBack} className="text-muted-foreground hover:text-foreground flex items-center gap-2">
-          ← Voltar aos Jogos
+          {text("← Voltar aos Jogos", "← Back to Games")}
         </button>
         <span className="font-mono text-sm text-muted-foreground">{state.score}/{state.currentIndex + (state.showAnswer ? 1 : 0)}</span>
       </div>
 
       <div className="cyber-border rounded-xl p-8">
         <div className="flex items-center justify-between mb-6">
-          <span className="font-mono text-sm text-muted-foreground">Desafio {state.currentIndex + 1}/{total}</span>
+          <span className="font-mono text-sm text-muted-foreground">{text("Desafio", "Challenge")} {state.currentIndex + 1}/{total}</span>
           <div className="w-32 h-2 bg-secondary rounded-full overflow-hidden">
             <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
@@ -432,7 +440,7 @@ function AttachmentGame({
             )} />
             <code className="text-lg font-mono text-foreground">{challenge.filename}</code>
           </div>
-          <p className="text-muted-foreground">Este arquivo é perigoso?</p>
+          <p className="text-muted-foreground">{text("Este arquivo é perigoso?", "Is this file dangerous?")}</p>
         </div>
 
         {!state.showAnswer ? (
@@ -441,13 +449,13 @@ function AttachmentGame({
               onClick={() => handleAnswer(true)}
               className="p-4 rounded-xl border-2 border-cyber-red/30 bg-cyber-red/5 hover:bg-cyber-red/10 transition-all"
             >
-              <span className="font-mono font-semibold text-cyber-red">Perigoso</span>
+              <span className="font-mono font-semibold text-cyber-red">{text("Perigoso", "Dangerous")}</span>
             </button>
             <button
               onClick={() => handleAnswer(false)}
               className="p-4 rounded-xl border-2 border-cyber-green/30 bg-cyber-green/5 hover:bg-cyber-green/10 transition-all"
             >
-              <span className="font-mono font-semibold text-cyber-green">Seguro</span>
+              <span className="font-mono font-semibold text-cyber-green">{text("Seguro", "Safe")}</span>
             </button>
           </div>
         ) : (
@@ -479,7 +487,7 @@ function AttachmentGame({
               </div>
             )}
             <button onClick={next} className="mt-4 w-full py-2 bg-primary text-primary-foreground font-mono rounded-lg">
-              {state.currentIndex + 1 >= total ? "Ver Resultado" : "Próximo"}
+              {state.currentIndex + 1 >= total ? text("Ver Resultado", "See Result") : text("Próximo", "Next")}
             </button>
           </div>
         )}
@@ -496,7 +504,9 @@ function DecisionGame({
   onBack: () => void
   onRestart: () => void
 }) {
-  const challenge = DECISION_SCENARIOS[state.currentIndex]
+  const { language, text } = useAppLanguage()
+  const base = DECISION_SCENARIOS[state.currentIndex]
+  const challenge = language === "en" ? { ...base, ...DECISION_TEXT_EN[base.id] } : base
   const total = DECISION_SCENARIOS.length
   const progress = ((state.currentIndex) / total) * 100
 
@@ -525,7 +535,7 @@ function DecisionGame({
     return (
       <div className="p-8 space-y-8">
         <div className="flex items-center justify-between">
-          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">← Voltar</button>
+          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">{text("← Voltar", "← Back")}</button>
         </div>
         <div className="cyber-border rounded-xl p-8 text-center">
           <div className={cn(
@@ -540,11 +550,11 @@ function DecisionGame({
             )} />
           </div>
           <h2 className="text-2xl font-bold font-mono text-foreground mb-2">
-            {percentage >= 80 ? "Excelente!" : percentage >= 50 ? "Bom trabalho!" : "Continua a praticar"}
+            {percentage >= 80 ? text("Excelente!", "Excellent!") : percentage >= 50 ? text("Bom trabalho!", "Good job!") : text("Continua a praticar", "Keep practising")}
           </h2>
-          <p className="text-lg font-mono text-primary mb-6">{percentage}% de acerto</p>
+          <p className="text-lg font-mono text-primary mb-6">{text(`${percentage}% de acerto`, `${percentage}% correct`)}</p>
           <button onClick={onRestart} className="px-6 py-3 bg-primary text-primary-foreground font-mono rounded-lg hover:bg-primary/90">
-            Jogar Novamente
+            {text("Jogar Novamente", "Play Again")}
           </button>
         </div>
       </div>
@@ -555,14 +565,14 @@ function DecisionGame({
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
         <button onClick={onBack} className="text-muted-foreground hover:text-foreground flex items-center gap-2">
-          ← Voltar aos Jogos
+          {text("← Voltar aos Jogos", "← Back to Games")}
         </button>
         <span className="font-mono text-sm text-muted-foreground">{state.score}/{state.currentIndex + (state.showAnswer ? 1 : 0)}</span>
       </div>
 
       <div className="cyber-border rounded-xl p-8">
         <div className="flex items-center justify-between mb-6">
-          <span className="font-mono text-sm text-muted-foreground">Desafio {state.currentIndex + 1}/{total}</span>
+          <span className="font-mono text-sm text-muted-foreground">{text("Desafio", "Challenge")} {state.currentIndex + 1}/{total}</span>
           <div className="w-32 h-2 bg-secondary rounded-full overflow-hidden">
             <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
@@ -602,7 +612,7 @@ function DecisionGame({
               </div>
               <p className="text-sm text-muted-foreground">{challenge.explanation}</p>
               <button onClick={next} className="mt-4 w-full py-2 bg-primary text-primary-foreground font-mono rounded-lg">
-                {state.currentIndex + 1 >= total ? "Ver Resultado" : "Próximo"}
+                {state.currentIndex + 1 >= total ? text("Ver Resultado", "See Result") : text("Próximo", "Next")}
               </button>
             </div>
           )}
@@ -620,7 +630,9 @@ function AlertResponseGame({
   onBack: () => void
   onRestart: () => void
 }) {
-  const challenge = ALERT_RESPONSE_SCENARIOS[state.currentIndex]
+  const { language, text } = useAppLanguage()
+  const base = ALERT_RESPONSE_SCENARIOS[state.currentIndex]
+  const challenge = language === "en" ? { ...base, ...ALERT_TEXT_EN[base.id] } : base
   const total = ALERT_RESPONSE_SCENARIOS.length
   const progress = ((state.currentIndex) / total) * 100
 
@@ -649,7 +661,7 @@ function AlertResponseGame({
     return (
       <div className="p-8 space-y-8">
         <div className="flex items-center justify-between">
-          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">← Voltar</button>
+          <button onClick={onBack} className="text-muted-foreground hover:text-foreground">{text("← Voltar", "← Back")}</button>
         </div>
         <div className="cyber-border rounded-xl p-8 text-center">
           <div className={cn(
@@ -664,11 +676,11 @@ function AlertResponseGame({
             )} />
           </div>
           <h2 className="text-2xl font-bold font-mono text-foreground mb-2">
-            {percentage >= 80 ? "Excelente!" : percentage >= 50 ? "Bom trabalho!" : "Continua a praticar"}
+            {percentage >= 80 ? text("Excelente!", "Excellent!") : percentage >= 50 ? text("Bom trabalho!", "Good job!") : text("Continua a praticar", "Keep practising")}
           </h2>
-          <p className="text-lg font-mono text-primary mb-6">{percentage}% de acerto</p>
+          <p className="text-lg font-mono text-primary mb-6">{text(`${percentage}% de acerto`, `${percentage}% correct`)}</p>
           <button onClick={onRestart} className="px-6 py-3 bg-primary text-primary-foreground font-mono rounded-lg hover:bg-primary/90">
-            Jogar Novamente
+            {text("Jogar Novamente", "Play Again")}
           </button>
         </div>
       </div>
@@ -679,14 +691,14 @@ function AlertResponseGame({
     <div className="p-8 space-y-8">
       <div className="flex items-center justify-between">
         <button onClick={onBack} className="text-muted-foreground hover:text-foreground flex items-center gap-2">
-          ← Voltar aos Jogos
+          {text("← Voltar aos Jogos", "← Back to Games")}
         </button>
         <span className="font-mono text-sm text-muted-foreground">{state.score}/{state.currentIndex + (state.showAnswer ? 1 : 0)}</span>
       </div>
 
       <div className="cyber-border rounded-xl p-8">
         <div className="flex items-center justify-between mb-6">
-          <span className="font-mono text-sm text-muted-foreground">Desafio {state.currentIndex + 1}/{total}</span>
+          <span className="font-mono text-sm text-muted-foreground">{text("Desafio", "Challenge")} {state.currentIndex + 1}/{total}</span>
           <div className="w-32 h-2 bg-secondary rounded-full overflow-hidden">
             <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
           </div>
@@ -729,7 +741,7 @@ function AlertResponseGame({
               </div>
               <p className="text-sm text-muted-foreground">{challenge.explanation}</p>
               <button onClick={next} className="mt-4 w-full py-2 bg-primary text-primary-foreground font-mono rounded-lg">
-                {state.currentIndex + 1 >= total ? "Ver Resultado" : "Próximo"}
+                {state.currentIndex + 1 >= total ? text("Ver Resultado", "See Result") : text("Próximo", "Next")}
               </button>
             </div>
           )}

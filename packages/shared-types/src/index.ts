@@ -2377,12 +2377,12 @@ export const PASSWORD_CHALLENGES: PasswordChallenge[] = [
   { id: "p1", password: "123456", strength: "weak", reasons: ["Sequência numérica muito simples", "Muito usado em ataques de dicionário", "Sem combinação de caracteres"] },
   { id: "p2", password: "senha123", strength: "weak", reasons: ["Palavra comum do dicionário", "Sequência previsível", "Fácil de adivinhar"] },
   { id: "p3", password: "Tr0ub4dor&3", strength: "medium", reasons: ["Substituição previsível (o por 0)", "Palavra do dicionário base", "Poderia ser mais longa"] },
-  { id: "p4", password: "K9#mP2$xL@nQ8", strength: "strong", reasons: ["16 caracteres aleatórios", "Mistura maiúsculas, minúsculas, números e símbolos", "Sem palavras de dicionário"] },
+  { id: "p4", password: "K9#mP2$xL@nQ8", strength: "strong", reasons: ["13 caracteres aleatórios", "Mistura maiúsculas, minúsculas, números e símbolos", "Sem palavras de dicionário"] },
   { id: "p5", password: "minhaSenhaForte2024!", strength: "medium", reasons: ["Frase passphrase é boa", "Mas usa palavras conhecidas", "Poderia usar palavras aleatórias"] },
   { id: "p6", password: "qwerty", strength: "weak", reasons: ["Sequência de teclado padrão", "Extremamente comum", "Sem variação"] },
   { id: "p7", password: "C0ntr4s3n@_S3gUr4", strength: "strong", reasons: ["Boa combinação de caracteres", "Tamanho razoável", "Mistura de tipos"] },
   { id: "p8", password: "admin", strength: "weak", reasons: ["Nome de usuário padrão", "Extremamente comum", "Sem caracteres especiais"] },
-  { id: "p9", password: "Xy9#kL2@mNpQ", strength: "strong", reasons: ["完全ランダム", "Mistura completa de caracteres", "Impossível de adivinhar"] },
+  { id: "p9", password: "Xy9#kL2@mNpQ", strength: "strong", reasons: ["Totalmente aleatória", "Mistura completa de caracteres", "Impossível de adivinhar"] },
   { id: "p10", password: "amor123", strength: "weak", reasons: ["Palavra pessoal previsível", "Sequência numérica simples", "Informação pessoal"] },
 ];
 
@@ -2816,6 +2816,7 @@ export type { EngineContextCopy } from "./engine-context.js";
 // evita duas cópias do mesmo regex a divergirem — o caso `gmail.c` passou nas
 // duas. Formato, não confirmação.
 export { isValidEmailFormat } from "./email-format.js";
+export { PASSWORD_REASONS_EN, ATTACHMENT_TEXT_EN, DECISION_TEXT_EN, ALERT_TEXT_EN } from "./educational-content-en.js";
 
 // Contrato do updater de aplicação (TP-UPDATE): única exportação destes tipos —
 // evita cópias que divergem. Não há mais nada de app-update aqui de propósito.
