@@ -1,6 +1,6 @@
 // English pages. Same structure and file names as pages.mjs, so each page has a direct twin.
 // Only facts that can be checked in the repository; anything that does not exist yet is marked as planned.
-import { REPO, orbital, glyph, G } from './pages.mjs';
+import { REPO, SPONSORS, orbital, glyph, G } from './pages.mjs';
 
 const RELEASES = `${REPO}/releases`;
 
@@ -354,13 +354,10 @@ ${head('Transparency', 'What CyberSafe does with data, where the code comes from
 </div>`),
 
   page('apoiar.html', 'Support the project', 'Ways to support CyberSafe development.', `
-${head('Support the project', 'The core protection is free and will stay that way. Support pays for development time, infrastructure and code signing.')}
-<div class="note" role="note"><p>There is no active way to pay yet. This page describes what is being prepared.</p></div>
+${head('Support the project', 'Voluntary sponsorship helps fund maintenance, testing and infrastructure. Core protection remains free.')}
+<div class="actions"><a class="btn btn-primary" href="${SPONSORS}">View GitHub Sponsors profile</a></div>
 <ul class="rows">
 <li><strong>Contribute</strong><span>Code, testing, translations and bug reports on <a href="${REPO}">GitHub</a>.</span>${S.live}</li>
-<li><strong>GitHub Sponsors</strong><span>Monthly or one-off support through GitHub.</span>${S.plan}</li>
-<li><strong>Supporter</strong><span>Recognition for supporters, without locking any protection.</span>${S.plan}</li>
-<li><strong>Donations</strong><span>One-off contribution.</span>${S.plan}</li>
 </ul>`),
 
   page('suporte.html', 'Support', 'Where to get help with CyberSafe and how to report problems.', `

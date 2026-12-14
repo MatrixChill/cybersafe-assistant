@@ -1,6 +1,7 @@
 // Conteúdo das páginas. Só factos verificáveis no repositório; o que não existe
 // ainda fica marcado como planeado. Nenhum preço, cliente, testemunho ou número inventado.
 export const REPO = 'https://github.com/MatrixChill/cybersafe-assistant';
+export const SPONSORS = 'https://github.com/sponsors/MatrixChill';
 const RELEASES = `${REPO}/releases`;
 
 export const NAV = [
@@ -374,13 +375,10 @@ ${head('Transparência', 'O que o CyberSafe faz com os dados, de onde vem o cód
 </div>`),
 
   page('apoiar.html', 'Apoiar o projeto', 'Formas de apoiar o desenvolvimento do CyberSafe.', `
-${head('Apoiar o projeto', 'O núcleo de proteção é gratuito e vai continuar assim. Os apoios pagam tempo de desenvolvimento, infraestrutura e a assinatura de código.')}
-<div class="note" role="note"><p>Ainda não há nenhuma forma de pagamento ativa. Esta página descreve o que está a ser preparado.</p></div>
+${head('Apoiar o projeto', 'O apoio financeiro é voluntário e ajuda a financiar a manutenção, os testes e a infraestrutura. O núcleo de proteção continua gratuito.')}
+<div class="actions"><a class="btn btn-primary" href="${SPONSORS}">Ver perfil no GitHub Sponsors</a></div>
 <ul class="rows">
 <li><strong>Contribuir</strong><span>Código, testes, traduções e relatórios de erros no <a href="${REPO}">GitHub</a>.</span>${S.live}</li>
-<li><strong>GitHub Sponsors</strong><span>Apoio mensal ou pontual através do GitHub.</span>${S.plan}</li>
-<li><strong>Supporter</strong><span>Reconhecimento para quem apoia, sem bloquear proteção.</span>${S.plan}</li>
-<li><strong>Donativos</strong><span>Contribuição pontual.</span>${S.plan}</li>
 </ul>`),
 
   page('suporte.html', 'Suporte', 'Onde pedir ajuda com o CyberSafe e como reportar problemas.', `

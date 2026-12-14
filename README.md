@@ -32,6 +32,12 @@ Criado por **Caio Amorim** no âmbito da **Prova de Aptidão Profissional**, exp
 
 O que está distribuído, integrado no `main`, em PR, experimental ou planeado: [Estado do projeto](docs/project-status.pt-PT.md) · [Project status (EN)](docs/project-status.md) · [Evidências técnicas](docs/evidence.md) · [Uso de agentes de IA](docs/ai-assisted-development.md) · [Contribuir](CONTRIBUTING.pt-PT.md) · [Contributing](CONTRIBUTING.md)
 
+## Apoio financeiro / Financial support
+
+O apoio é voluntário e ajuda a financiar a manutenção, os testes e a infraestrutura do CyberSafe Assistant. O núcleo de proteção continua gratuito. Consulta o [perfil do projeto no GitHub Sponsors](https://github.com/sponsors/MatrixChill).
+
+<p lang="en">Voluntary sponsorship helps fund maintenance, testing and infrastructure for CyberSafe Assistant. Core protection remains free. Visit the <a href="https://github.com/sponsors/MatrixChill">project’s GitHub Sponsors profile</a>.</p>
+
 ## O que pode fazer
 
 | Área | Funcionalidades |
