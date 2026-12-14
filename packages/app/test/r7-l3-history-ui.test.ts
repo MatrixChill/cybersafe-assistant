@@ -104,7 +104,8 @@ describe("R7-L3-B 1 — PT-PT no documento de relatório, no simulador e no pain
   test("nenhum locale pt-BR em código de produto", () => {
     for (const [nome, fonte] of [["ReportsPage", reports], ["SimulatorPage", simulator], ["ScanHistoryPanel", painel]] as const) {
       assert.equal(/pt-BR/.test(fonte), false, `${nome}: ainda há locale pt-BR`);
-      assert.match(fonte, /"pt-PT"/, `${nome}: sem locale PT-PT explícito`);
+      if (nome === "SimulatorPage") assert.match(fonte, /const \{ language, text \} = useAppLanguage\(\)/);
+      else assert.match(fonte, /"pt-PT"/, `${nome}: sem locale PT-PT explícito`);
     }
   });
 
@@ -117,11 +118,11 @@ describe("R7-L3-B 1 — PT-PT no documento de relatório, no simulador e no pain
     assert.equal(/<html lang="(?!pt-PT)/.test(painel), false, "o A4 do histórico declara outra língua");
   });
 
-  test("as datas formatadas lêem-se em PT-PT em todos os pontos", () => {
+  test("as datas do simulador seguem a opção do utilizador e os relatórios existentes mantêm PT-PT", () => {
     const chamadas = [...reports.matchAll(/toLocale(?:String|DateString|DateTimeFormat)\("([A-Za-z-]+)"/g)];
     assert.ok(chamadas.length >= 4, `esperava as datas do relatório todas medidas, vi ${chamadas.length}`);
     for (const m of chamadas) assert.equal(m[1], "pt-PT", `locale errado: ${m[0]}`);
-    assert.match(simulator, /toLocaleDateString\("pt-PT"\)/);
+    assert.match(simulator, /toLocaleDateString\(language\)/);
     assert.match(painel, /toLocaleString\("pt-PT", \{ dateStyle: "short", timeStyle: "short" \}\)/);
   });
 
@@ -131,7 +132,7 @@ describe("R7-L3-B 1 — PT-PT no documento de relatório, no simulador e no pain
         assert.equal(fonte.includes(palavra), false, `${nome}: ${palavra}`);
       }
     }
-    assert.match(simulator, /Vais receber 6 URLs reais/);
+    assert.match(simulator, /Classifica seis endereços de exemplo/);
     assert.match(simulator, /Vê como te saíste no desafio de phishing/);
     assert.match(simulator, /Acertaste /);
   });

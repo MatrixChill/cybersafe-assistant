@@ -8,6 +8,8 @@ import { APP_LANGUAGE_KEY, loadAppLanguage, saveAppLanguage } from "../src/lib/a
 import { engineHealthPresentation } from "../src/lib/engineHealthPresentation";
 import { securityEventPresentation } from "../src/lib/securityEventPresentation";
 import { classificarIntencao, respostaLocal } from "../src/lib/matrixKnowledge";
+import { trainingScenarioCopy } from "../src/lib/trainingScenarioCopy";
+import { TRAINING_SCENARIOS } from "@cybersafe/shared-types";
 import Sidebar from "../src/v2/LabSidebar";
 
 function useStorage(t: TestContext, getStorage: () => Partial<Storage>) {
@@ -85,4 +87,15 @@ test("MATRIX can explain coverage offline in English without claiming to measure
   assert.equal(classificarIntencao("degraded protection", "en"), "degradado");
   assert.match(respostaLocal("degradado", "en"), /some coverage is limited/);
   assert.match(respostaLocal("degradado", "pt-PT"), /proteção aparece com limitações/i);
+});
+
+test("every phishing lesson has an English description and explanation", () => {
+  for (const scenario of TRAINING_SCENARIOS) {
+    const english = trainingScenarioCopy(scenario, "en");
+    assert.ok(english.description.trim(), scenario.id);
+    assert.notEqual(english.description, scenario.description, scenario.id);
+    assert.ok(english.explanation.trim(), scenario.id);
+    assert.notEqual(english.explanation, scenario.explanation, scenario.id);
+    assert.equal(trainingScenarioCopy(scenario, "pt-PT"), scenario);
+  }
 });

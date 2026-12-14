@@ -10,9 +10,9 @@ Esta etapa abrange os textos principais de entrada, registo e onboarding, os 12 
 
 Ao acrescentar mensagens, usa `src/lib/appMessages.ts` para a cópia partilhada e `useAppLanguage()` para a cópia específica de um componente. Traduz os estados do serviço a partir de códigos e parâmetros estáveis. Preserva as diferenças entre «indisponível», «inconclusivo» e «deteção», e disponibiliza os registos originais para diagnóstico. Mantém permissões, rotas e veredictos independentes do idioma.
 
-Antes de apresentar suporte bilingue completo, revê os detalhes técnicos sem códigos de origem, as lições do Simulador, as exportações, o instalador e os utilitários de serviço. Confirma os diálogos nativos em execução no Windows e nas edições Linux distribuídas.
+Antes de apresentar suporte bilingue completo, revê os detalhes técnicos sem códigos de origem, as exportações, o instalador e os utilitários de serviço. Confirma os diálogos nativos em execução no Windows e nas edições Linux distribuídas.
 
-**English.** Portuguese is the default. Change the language on the sign-in screen or under **Settings → General → Interface language**. The choice is stored locally and applies to the app, the Electron tray menu and supported desktop notifications. Core screens and common status messages are available in both languages. Original diagnostic records, some exercise and report content, and external provider replies may still be in another language.
+**English.** Portuguese is the default. Change the language on the sign-in screen or under **Settings → General → Interface language**. The choice is stored locally and applies to the app, the Electron tray menu and supported desktop notifications. Core screens, common status messages and phishing lessons are available in both languages. Original diagnostic records, some report content and external provider replies may still be in another language.
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 

@@ -5,6 +5,7 @@ import { useState, useEffect } from "react"
 import { TRAINING_SCENARIOS, type TrainingScenario } from "@cybersafe/shared-types"
 import { cn } from "@/lib/utils"
 import { MatrixAvatar } from "../components/MatrixAvatar"
+import { trainingScenarioCopy } from "../lib/trainingScenarioCopy";
 
 type Answer = "safe" | "dangerous" | null
 
@@ -145,7 +146,7 @@ export default function SimulatorPage() {
           <div className="flex items-center gap-4 text-left mb-6 p-4 rounded-xl bg-black/20 border border-border">
             <MatrixAvatar mood="guide" size="sm" />
             <p className="text-xs text-muted-foreground leading-relaxed">
-              <span className="font-mono text-primary font-bold">Matrix</span>: "Vou treinar contigo! Lembra-te: desconfia de domínios estranhos, falta de HTTPS e pedidos urgentes de login. Boa sorte!"
+              <span className="font-mono text-primary font-bold">MATRIX</span>: {text("Desconfia de domínios estranhos, falta de HTTPS e pedidos urgentes de login.", "Watch for unfamiliar domains, missing HTTPS and urgent sign-in requests.")}
             </p>
           </div>
 
@@ -157,10 +158,11 @@ export default function SimulatorPage() {
             {text("Desafio de Identificação de Phishing ", "Phishing identification challenge ")}
           </h2>
           <p className="text-sm text-muted-foreground max-w-lg mx-auto mb-8 leading-relaxed">
-            {text("Vais receber 6 URLs reais para analisar. Em cada uma, decide se é ", "Review six URLs. Decide whether each is ")}
-            <span className="text-cyber-green font-semibold"> segura</span> ou 
-            <span className="text-cyber-red font-semibold"> perigosa</span>. 
-            Depois de cada resposta, recebes uma explicação detalhada.
+            {text("Classifica seis endereços de exemplo como ", "Classify six example addresses as ")}
+            <span className="text-cyber-green font-semibold">{text("seguros", "safe")}</span>
+            {text(" ou ", " or ")}
+            <span className="text-cyber-red font-semibold">{text("perigosos", "dangerous")}</span>.
+            {" "}{text("Recebes uma explicação depois de cada resposta.", "You will see an explanation after each answer.")}
           </p>
 
           <button
@@ -181,8 +183,8 @@ export default function SimulatorPage() {
               <div className="text-[10px] font-mono text-muted-foreground uppercase">{text("Duração", "Duration")}</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold font-mono text-cyber-green">Educativo</div>
-              <div className="text-[10px] font-mono text-muted-foreground uppercase">Objetivo</div>
+              <div className="text-2xl font-bold font-mono text-cyber-green">{text("Educativo", "Educational")}</div>
+              <div className="text-[10px] font-mono text-muted-foreground uppercase">{text("Objetivo", "Purpose")}</div>
             </div>
           </div>
         </div>
@@ -205,7 +207,7 @@ export default function SimulatorPage() {
                       <Star className={cn("w-4 h-4", s.score >= 80 ? "text-cyber-green" : s.score >= 50 ? "text-cyber-yellow" : "text-cyber-red")} />
                     </div>
                     <span className="text-xs font-mono text-muted-foreground">
-                      {new Date(s.completedAt).toLocaleDateString("pt-PT")}
+                      {new Date(s.completedAt).toLocaleDateString(language)}
                     </span>
                   </div>
                   <span className={cn(
@@ -243,12 +245,13 @@ export default function SimulatorPage() {
   // ── PLAYING SCREEN ──
   if (gameState === "playing") {
     const scenario = scenarios[currentIndex]
+    const copy = trainingScenarioCopy(scenario, language);
     const isCorrect = selectedAnswer 
       ? (selectedAnswer === "safe" && scenario.isSafe) || (selectedAnswer === "dangerous" && !scenario.isSafe)
       : null
 
     return (
-      <div className="p-8 space-y-8 animate-in fade-in duration-300">
+      <div lang={language} className="p-8 space-y-8 animate-in fade-in duration-300">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
@@ -316,7 +319,7 @@ export default function SimulatorPage() {
           </div>
 
           <p className="text-sm text-foreground leading-relaxed mb-6 pl-16">
-            {scenario.description}
+            {copy.description}
           </p>
 
           {/* Answer Buttons */}
@@ -328,7 +331,7 @@ export default function SimulatorPage() {
               >
                 <div className="flex items-center justify-center gap-3">
                   <CheckCircle2 className="w-6 h-6 text-cyber-green group-hover:scale-110 transition-transform" />
-                  <span className="font-mono font-semibold text-cyber-green">SEGURO</span>
+                  <span className="font-mono font-semibold text-cyber-green">{text("SEGURO", "SAFE")}</span>
                 </div>
               </button>
               
@@ -338,7 +341,7 @@ export default function SimulatorPage() {
               >
                 <div className="flex items-center justify-center gap-3">
                   <XCircle className="w-6 h-6 text-cyber-red group-hover:scale-110 transition-transform" />
-                  <span className="font-mono font-semibold text-cyber-red">PERIGOSO</span>
+                  <span className="font-mono font-semibold text-cyber-red">{text("PERIGOSO", "DANGEROUS")}</span>
                 </div>
               </button>
             </div>
@@ -360,16 +363,16 @@ export default function SimulatorPage() {
                   "font-mono font-bold text-sm",
                   isCorrect ? "text-cyber-green" : "text-cyber-red"
                 )}>
-                  {isCorrect ? "Correto!" : "Incorreto!"}
+                  {isCorrect ? text("Correto!", "Correct!") : text("Incorreto!", "Incorrect!")}
                 </span>
                 <span className="text-xs font-mono text-muted-foreground ml-2">
-                  {text("Este site é ", "This site is ")}{scenario.isSafe ? "SEGURO" : "PERIGOSO"}
+                  {text("Este site é ", "This site is ")}{scenario.isSafe ? text("SEGURO", "SAFE") : text("PERIGOSO", "DANGEROUS")}
                 </span>
               </div>
               
               {showExplanation && (
                 <p className="text-sm text-muted-foreground leading-relaxed mt-2 animate-in fade-in duration-300">
-                  {scenario.explanation}
+                  {copy.explanation}
                 </p>
               )}
             </div>
@@ -394,10 +397,10 @@ export default function SimulatorPage() {
 
   // ── RESULT SCREEN ──
   return (
-    <div className="p-8 space-y-8 animate-in fade-in duration-500">
+    <div lang={language} className="p-8 space-y-8 animate-in fade-in duration-500">
       <div>
         <h1 className="text-2xl font-bold font-mono tracking-tight">
-          Resultado <span className="text-primary">Final</span>
+          {language === "en" ? <>Final <span className="text-primary">result</span></> : <>Resultado <span className="text-primary">final</span></>}
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
           {text("Vê como te saíste no desafio de phishing ", "Review your phishing challenge results ")}
@@ -423,10 +426,10 @@ export default function SimulatorPage() {
         </div>
         
         <h2 className="text-xl font-bold font-mono text-foreground mb-2">
-          {percentage >= 80 ? "Excelente! 🎉" : percentage >= 50 ? text("Bom trabalho! 👍", "Well done! 👍") : text("Continua a praticar 💪", "Keep practising 💪")}
+          {percentage >= 80 ? text("Excelente! 🎉", "Excellent! 🎉") : percentage >= 50 ? text("Bom trabalho! 👍", "Well done! 👍") : text("Continua a praticar 💪", "Keep practising 💪")}
         </h2>
         <p className="text-sm text-muted-foreground mb-6">
-          Acertaste <span className="text-primary font-bold">{score}</span> de <span className="text-primary font-bold">{total}</span>{text(" cenários ", " scenarios ")}
+          {text("Acertaste ", "You answered ")}<span className="text-primary font-bold">{score}</span>{text(" de ", " of ")}<span className="text-primary font-bold">{total}</span>{text(" cenários.", " scenarios correctly.")}
         </p>
 
         {/* Score Bar */}
@@ -464,7 +467,7 @@ export default function SimulatorPage() {
                   )}
                   <div className="min-w-0">
                     <code className="text-xs font-mono text-foreground break-all block">{r.scenario.url}</code>
-                    <p className="text-[11px] text-muted-foreground mt-1">{r.scenario.explanation}</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">{trainingScenarioCopy(r.scenario, language).explanation}</p>
                   </div>
                 </div>
                 <span className={cn(
