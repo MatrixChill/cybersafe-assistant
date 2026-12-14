@@ -111,6 +111,13 @@ Var CSSpaceState
 
 !macro customHeader
   !insertmacro CS_LangStrings
+  ; Frases fora do ficheiro gerado (o gerador não está no repositório).
+  LangString CS_LicensesMissing 1033 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 2070 "As licenças de terceiros não estão disponíveis neste instalador."
+  LangString CS_StepWelcome 1033 "01  /  WELCOME"
+  LangString CS_StepWelcome 2070 "01  /  BOAS-VINDAS"
+  LangString CS_StepVerify 1033 "02  /  VERIFICATION"
+  LangString CS_StepVerify 2070 "02  /  VERIFICAÇÃO"
   !insertmacro CS_Deferred
 !macroend
 
@@ -498,7 +505,7 @@ FunctionEnd
     ${If} ${FileExists} "$PLUGINSDIR\THIRD-PARTY-NOTICES.txt"
       ExecShell "open" "$PLUGINSDIR\THIRD-PARTY-NOTICES.txt"
     ${Else}
-      MessageBox MB_ICONEXCLAMATION|MB_OK "As licencas de terceiros nao estao disponiveis neste instalador."
+      MessageBox MB_ICONEXCLAMATION|MB_OK "$(CS_LicensesMissing)"
     ${EndIf}
   FunctionEnd
 
@@ -529,7 +536,7 @@ FunctionEnd
     File "/oname=THIRD-PARTY-NOTICES.txt" "${BUILD_RESOURCES_DIR}\..\..\..\assets\licenses\THIRD-PARTY-NOTICES.txt"
     Call CS_CreateFonts
 
-    ${NSD_CreateLabel} 0 0 1u 1u "01  /  BOAS-VINDAS"
+    ${NSD_CreateLabel} 0 0 1u 1u "$(CS_StepWelcome)"
     Pop $R9
     !insertmacro CS_Place $R9 39 3 57 6
     SetCtlColors $R9 0xC1D616 0x07151A
@@ -781,7 +788,7 @@ FunctionEnd
     !insertmacro CS_BeginPage "page-config.bmp"
     Call CS_CreateFonts
 
-    ${NSD_CreateLabel} 0 0 1u 1u "02  /  VERIFICAÇÃO"
+    ${NSD_CreateLabel} 0 0 1u 1u "$(CS_StepVerify)"
     Pop $R9
     !insertmacro CS_Place $R9 39 3 57 3
     SetCtlColors $R9 0xC1D616 0x07151A
