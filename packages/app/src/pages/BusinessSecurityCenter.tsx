@@ -383,12 +383,12 @@ export default function BusinessSecurityCenter({
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Processo</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Processo", "Process")}</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">PID</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Protocolo</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Destino</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Porta Remota", "Remote port")}</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Estado</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Estado", "Status")}</th>
                   <th className="text-right py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider w-20"></th>
                 </tr>
               </thead>
@@ -539,11 +539,11 @@ export default function BusinessSecurityCenter({
                 onClick={() => setSelectedConnection(null)}
                 className="text-muted-foreground hover:text-foreground text-xs font-mono"
               >
-                Fechar
+                {text("Fechar", "Close")}
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <DetailRow label="Processo" value={selectedConnection.processName} />
+              <DetailRow label={text("Processo", "Process")} value={selectedConnection.processName} />
               <DetailRow label="PID" value={selectedConnection.processPid != null ? String(selectedConnection.processPid) : "Desconhecido"} />
               {selectedConnection.processPath && (
                 <DetailRow label="Caminho" value={selectedConnection.processPath} />
@@ -551,7 +551,7 @@ export default function BusinessSecurityCenter({
               <DetailRow label="Protocolo" value={selectedConnection.connection.protocol ?? "—"} />
               <DetailRow label={text("Endereço Remoto", "Remote address")} value={selectedConnection.connection.remoteAddress || "—"} />
               <DetailRow label={text("Porta Remota", "Remote port")} value={selectedConnection.connection.remotePort != null ? String(selectedConnection.connection.remotePort) : "—"} />
-              <DetailRow label="Estado" value={selectedConnection.connection.state ?? "—"} />
+              <DetailRow label={text("Estado", "Status")} value={selectedConnection.connection.state ?? "—"} />
               {selectedConnection.connection.domain && (
                 <DetailRow label={text("Domínio", "Domain")} value={selectedConnection.connection.domain} />
               )}
@@ -562,7 +562,7 @@ export default function BusinessSecurityCenter({
                 onClick={() => setSelectedConnection(null)}
                 className="px-4 py-2 font-mono text-sm rounded bg-secondary/50 hover:bg-secondary transition-colors"
               >
-                Fechar
+                {text("Fechar", "Close")}
               </button>
             </div>
           </div>

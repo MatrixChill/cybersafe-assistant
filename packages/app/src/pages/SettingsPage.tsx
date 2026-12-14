@@ -624,6 +624,7 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
                     <button
                       key={option.id}
                       type="button"
+                      /* i18n-params-reviewed: cada idioma usa o seu mapa de nomes. */
                       aria-label={text(`Material da interface: ${SURFACE_LABELS[option.id]}`, `Interface material: ${SURFACE_NAMES_EN[option.id]}`)}
                       onClick={() => setSurface(option.id)}
                       aria-pressed={selected}
@@ -671,6 +672,7 @@ export default function SettingsPage({ linuxDesktop = false }: { linuxDesktop?: 
                     <button
                       key={option.id}
                       type="button"
+                      /* i18n-params-reviewed: option.name guarda [PT, EN]. */
                       aria-label={text(`Cor de destaque: ${option.name[0]}`, `Accent colour: ${option.name[1]}`)}
                       onClick={() => setAccent(option.id)}
                       aria-pressed={selected}

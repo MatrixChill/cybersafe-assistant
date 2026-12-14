@@ -82,7 +82,7 @@ function networkFilterState(engine?: EngineHealth): NetworkFilterState {
 function limitationText(reasons: string[], language: AppLanguage): string {
   return reasons.length ? languageText(language,
     ` Limitações reportadas: ${reasons.slice(0, 2).join(" · ")}.`,
-    " See the original diagnostics in Protection status for the reported limits.",
+    ` Reported limitations: ${reasons.slice(0, 2).join(" · ")}.`,
   ) : "";
 }
 

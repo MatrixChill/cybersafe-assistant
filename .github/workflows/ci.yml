@@ -79,6 +79,30 @@ jobs:
           ctest --test-dir output/nigor-ci --output-on-failure
       # This source/runtime job does not certify Arch packaging, graphical
       # Nigor/Wayland sessions, USB hardware or the full cross-platform suite.
+  i18n:
+    name: Interface text (PT-PT / English)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Install locked dependencies without native lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: No new untranslated text and no broken placeholders
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            node scripts/i18n-audit.mjs --check "$BASE_SHA"
+          else
+            node scripts/i18n-audit.mjs --check
+          fi
+
   edition-split:
     name: Edition split (public reputation adapter)
     runs-on: ubuntu-24.04

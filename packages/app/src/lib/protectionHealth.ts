@@ -166,6 +166,7 @@ export function windowsFirewallDisplay(state?: WindowsFirewallState | null, lang
   return {
     status: "inactive",
     text: text("DESATIVADO", "DISABLED"),
+    // i18n-params-reviewed: o valor de recurso é traduzido ("desconhecido"/"unknown").
     detail: text(`Perfis desligados: ${off.join(", ") || "desconhecido"}`, `Disabled profiles: ${off.join(", ") || "unknown"}`),
   };
 }

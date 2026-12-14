@@ -223,7 +223,7 @@ export function deriveBootReadiness(input: BootReadinessInput, language: AppLang
       busy: false,
       tone: "warn",
       text: loading.errorSync,
-      detail: languageText(language, `${erroSync} O painel abre com o aviso visível.`, "The dashboard opens with a synchronisation warning."),
+      detail: languageText(language, `${erroSync} O painel abre com o aviso visível.`, `${erroSync} The dashboard opens with this warning visible.`),
       limitation: boot.errorLimitation,
       confirmed,
       canEnterLimited: false,

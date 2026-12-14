@@ -289,7 +289,7 @@ export function deriveLoadingState(input: LoadingInput, language: AppLanguage = 
       canRetry: true,
       tone: "warn",
       text: copy.errorSync,
-      detail: text(`${syncError} Podes repetir a sincronização.`, "You can retry synchronisation."),
+      detail: text(`${syncError} Podes repetir a sincronização.`, `${syncError} You can retry synchronisation.`),
     };
   }
 

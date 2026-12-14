@@ -959,7 +959,7 @@ const handleAnalyze = async (pid: number) => {
                   <h4 className="text-sm font-mono text-muted-foreground uppercase tracking-wider">{text("Heurística Local", "Local heuristics")}</h4>
                   <div className="p-4 rounded-lg bg-secondary/30 border border-border space-y-3">
                      <div className="flex justify-between items-center text-sm font-mono">
-                        <span className="text-muted-foreground">Severidade</span>
+                        <span className="text-muted-foreground">{text("Severidade", "Severity")}</span>
                         <span className={analysisResult.fileScan.overallSeverity === "low" ? "text-cyber-green" : "text-cyber-red"}>{analysisResult.fileScan.overallSeverity.toUpperCase()}</span>
                      </div>
                      <div className="flex justify-between items-center text-sm font-mono">
@@ -1019,7 +1019,7 @@ const handleAnalyze = async (pid: number) => {
                 onClick={() => setAnalysisResult(null)}
                 className="px-4 py-2 font-mono text-sm rounded bg-secondary/50 hover:bg-secondary transition-colors"
               >
-                Fechar
+                {text("Fechar", "Close")}
               </button>
               {analysisResult.recommendation !== "safe" && !analysisResult.isCritical && (
                  <span

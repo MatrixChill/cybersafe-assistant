@@ -265,7 +265,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             onClick={() => setQuarantineNotice(null)}
             className="text-cyber-green/80 hover:text-cyber-green underline underline-offset-2"
           >
-            Fechar
+            {text("Fechar", "Close")}
           </button>
         </div>
       )}
@@ -280,7 +280,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             onClick={() => setQuarantineAlert(null)}
             className="text-destructive/80 hover:text-destructive underline underline-offset-2"
           >
-            Fechar
+            {text("Fechar", "Close")}
           </button>
         </div>
       )}
@@ -475,7 +475,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             </div>
             <dl className="mt-4 space-y-2 text-[11px] font-mono">
               <div>
-                <dt className="text-muted-foreground">Ficheiro</dt>
+                <dt className="text-muted-foreground">{text("Ficheiro", "File")}</dt>
                 <dd className="text-foreground break-all">{c.fileName}</dd>
               </div>
               <div>

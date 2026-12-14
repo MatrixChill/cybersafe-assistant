@@ -1132,7 +1132,7 @@ function trayActionHandlers(): Pick<
           {
             title: text("Proteção em tempo real ativada", "Real-time protection enabled"),
             body: res.degraded?.length
-              ? text(`Monitorização ativada com uma limitação: ${res.degraded[0].reason}`, "Monitoring started with limited coverage. See the protection panel for details.")
+              ? text(`Monitorização ativada com uma limitação: ${res.degraded[0].reason}`, `Monitoring started with a limitation: ${res.degraded[0].reason}`)
               : text("A monitorização do CyberSafe foi ativada. Consulte os motores e as limitações no painel de proteção.", "CyberSafe monitoring is enabled. See the protection panel for engine status and coverage limits."),
           },
           protectionFailToast("ativar", res, preferences.language),
