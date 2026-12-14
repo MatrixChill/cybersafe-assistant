@@ -4,6 +4,7 @@ import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import {
   buildFindingGuidance,
   FINDING_SEVERITY_LABEL,
+  FINDING_SEVERITY_LABEL_EN,
 } from "@cybersafe/shared-types";
 import type { DashboardProps } from "./LabDashboard";
 import type { HardwareSnapshot } from "@cybersafe/shared-types";
@@ -145,7 +146,7 @@ export function LabDiagnostics(p: DashboardProps) {
           return (
             <details key={f.id}>
               <summary>
-                {f.title} · {FINDING_SEVERITY_LABEL[f.severity]}
+                {f.title} · {(language === "en" ? FINDING_SEVERITY_LABEL_EN : FINDING_SEVERITY_LABEL)[f.severity]}
               </summary>
               <p>{g.significado}</p>
               {g.dado.length > 0 && (

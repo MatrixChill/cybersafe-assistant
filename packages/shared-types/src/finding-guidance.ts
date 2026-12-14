@@ -38,6 +38,13 @@ export const FINDING_SEVERITY_LABEL: Record<FindingSeverity, string> = {
   informative: "NOTA",
 };
 
+export const FINDING_SEVERITY_LABEL_EN: Record<FindingSeverity, string> = {
+  urgent: "NOW",
+  attention: "PROBLEM",
+  recommended: "IMPROVEMENT",
+  informative: "NOTE",
+};
+
 export interface FindingGuidance {
   /** O DADO: so o que existe no `evidence`. Vazio quando nao ha evidence. */
   dado: string[];

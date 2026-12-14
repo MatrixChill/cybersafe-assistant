@@ -45,3 +45,10 @@ export const GPU_ABSENT_HINT = "O sistema não reportou nenhum controlador gráf
 
 /** Placa presente, mas sem sensor térmico legível. */
 export const GPU_NO_SENSOR_LABEL = "Placa detetada · sem leitura térmica";
+
+/** Versões EN das mesmas frases (mesmo significado, revistas). */
+export const GPU_PENDING_LABEL_EN = "No GPU reading";
+export const GPU_PENDING_HINT_EN = "The hardware reading has not returned graphics card data yet. This does not mean the card is missing.";
+export const GPU_ABSENT_LABEL_EN = "Not detected";
+export const GPU_ABSENT_HINT_EN = "The system reported no graphics controller.";
+export const GPU_NO_SENSOR_LABEL_EN = "Card detected · no thermal reading";

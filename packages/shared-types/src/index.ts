@@ -2805,6 +2805,7 @@ export {
   buildFindingGuidance,
   buildFindingDado,
   FINDING_SEVERITY_LABEL,
+  FINDING_SEVERITY_LABEL_EN,
 } from "./finding-guidance.js";
 export type { FindingGuidance } from "./finding-guidance.js";
 export type { ProcessIntelligenceContext } from "./process-intelligence.js";

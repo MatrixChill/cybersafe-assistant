@@ -106,8 +106,8 @@ export default function LabDashboard(
   );
   const presence = gpuPresence(p.serviceConnected === true ? p.hardware?.gpu : null);
   const gpuText = presence === "absent"
-    ? GPU_ABSENT_LABEL
-    : presence === "pending" ? GPU_PENDING_LABEL : gpuUsage.text;
+    ? text(GPU_ABSENT_LABEL, "Not detected")
+    : presence === "pending" ? text(GPU_PENDING_LABEL, "No GPU reading") : gpuUsage.text;
   const current = p.history.phase === "pronto" ? p.history.entry : null;
   const eventPhase =
     p.serviceConnected === false

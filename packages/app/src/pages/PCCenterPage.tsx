@@ -55,6 +55,11 @@ import {
   GPU_NO_SENSOR_LABEL,
   GPU_PENDING_HINT,
   GPU_PENDING_LABEL,
+  GPU_ABSENT_HINT_EN,
+  GPU_ABSENT_LABEL_EN,
+  GPU_NO_SENSOR_LABEL_EN,
+  GPU_PENDING_HINT_EN,
+  GPU_PENDING_LABEL_EN,
   gpuPresence,
 } from "@/lib/gpuDisplay";
 import {
@@ -1111,9 +1116,9 @@ export function AdvancedView({
               <Monitor className="w-8 h-8 mb-2 opacity-20" />
               <span
                 className="text-sm font-medium cursor-help"
-                title={gpu === "absent" ? GPU_ABSENT_HINT : GPU_PENDING_HINT}
+                title={gpu === "absent" ? text(GPU_ABSENT_HINT, GPU_ABSENT_HINT_EN) : text(GPU_PENDING_HINT, GPU_PENDING_HINT_EN)}
               >
-                {gpu === "absent" ? GPU_ABSENT_LABEL : GPU_PENDING_LABEL}
+                {gpu === "absent" ? text(GPU_ABSENT_LABEL, GPU_ABSENT_LABEL_EN) : text(GPU_PENDING_LABEL, GPU_PENDING_LABEL_EN)}
               </span>
             </div>
           )}
@@ -1478,7 +1483,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
                   {/* A placa ESTÁ detetada: sem o modelo aqui, a falta de
                       temperatura lia-se como falta de placa gráfica. */}
                   <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={hardware.gpu.model}>{hardware.gpu.model}</p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-0.5 font-mono">{GPU_NO_SENSOR_LABEL}</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-0.5 font-mono">{text(GPU_NO_SENSOR_LABEL, GPU_NO_SENSOR_LABEL_EN)}</p>
                 </>
               )}
             </div>
@@ -1490,9 +1495,9 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
               </div>
               <span
                 className="text-lg font-mono text-muted-foreground cursor-help"
-                title={gpu === "absent" ? GPU_ABSENT_HINT : GPU_PENDING_HINT}
+                title={gpu === "absent" ? text(GPU_ABSENT_HINT, GPU_ABSENT_HINT_EN) : text(GPU_PENDING_HINT, GPU_PENDING_HINT_EN)}
               >
-                {gpu === "absent" ? GPU_ABSENT_LABEL : GPU_PENDING_LABEL}
+                {gpu === "absent" ? text(GPU_ABSENT_LABEL, GPU_ABSENT_LABEL_EN) : text(GPU_PENDING_LABEL, GPU_PENDING_LABEL_EN)}
               </span>
             </div>
           )}
