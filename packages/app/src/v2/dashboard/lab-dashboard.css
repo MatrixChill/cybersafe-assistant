@@ -920,6 +920,17 @@ html[data-v2-theme="belbete"] .cs-v2 .v2-dashboard .panel {
 .cs-v2 .v2-dashboard .dashboard-bottom > .panel,
 .cs-v2 .v2-dashboard .activity-body { min-width: 0; }
 .cs-v2 .v2-dashboard .activity-list { max-height: 28rem; overflow-y: auto; overscroll-behavior: contain; }
+.cs-v2 .v2-dashboard .activity-list .activity { border-top: 0; position: relative; }
+.cs-v2 .v2-dashboard .activity-list .activity:not(:last-child)::before {
+  position: absolute;
+  content: "";
+  inset: auto auto 0 13px;
+  height: calc(100% - 24px);
+  border-inline-start: 1px solid var(--v2-border-strong);
+  pointer-events: none;
+}
+.cs-v2 .v2-dashboard .activity-list .activity-icon { position: relative; }
+.cs-v2 .v2-dashboard .timeline-toggle { margin-top: var(--v2-space-3); min-height: 40px; }
 .cs-v2 .v2-dashboard .activity-message,
 .cs-v2 .v2-dashboard .activity-original pre {
   display: block; max-height: 8rem; overflow: auto;

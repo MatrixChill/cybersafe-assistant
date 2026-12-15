@@ -3,7 +3,7 @@ import { activityEventsForDisplay, securityEventPresentation } from "@/lib/secur
 /** Presentation structure from Design Lab src/SecurityPages.tsx Dashboard.
  * No service access or demo imports: the container supplies measured contracts.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -93,6 +93,8 @@ export default function LabDashboard(
   const [details, setDetails] = useState(false),
     [control, setControl] = useState(false),
     [engine, setEngine] = useState<string | null>(null);
+  const [timelineExpanded, setTimelineExpanded] = useState(false);
+  const timelineId = useId();
   const engines = engineCards(p.dashboard.engineHealth, p.serviceConnected, language);
   const verdict = dashboardVerdict(p.dashboard, p.realtime, p.serviceConnected, language);
   const cpu = cpuUsageDisplay(
@@ -121,7 +123,7 @@ export default function LabDashboard(
       ? "sem_ligacao"
       : (p.eventsReadPhase ?? "a_consultar");
   const events =
-    eventPhase === "pronto" ? activityEventsForDisplay(p.events ?? [], 3) : [];
+    eventPhase === "pronto" ? activityEventsForDisplay(p.events ?? [], 12) : [];
   const selected = engines.find((e) => e.key === engine);
   const active = engines.filter((e) => e.state === "ACTIVE").length;
   const states = Object.fromEntries(
@@ -382,13 +384,17 @@ export default function LabDashboard(
             title={text("Atividade recente", "Recent activity")}
             detail={text(readingCopy[eventPhase], readingCopyEn[eventPhase])}
           />
-          <div className="activity-list">
-            {events.map((e) => {
+          {events.length > 0 && (
+          <ol id={timelineId} className="activity-list">
+            {(timelineExpanded ? events : events.slice(0, 3)).map((e) => {
               const presentation = securityEventPresentation(e, language);
+              const time = new Date(e.timestamp);
+              const validTime = Number.isFinite(time.getTime());
               return (
-              <div className="activity" key={e.id}>
+              <li className="activity" key={e.id}>
                 <span
-                  className={`activity-icon ${["observed","requested","unknown"].includes(presentation.provenance) ? "state-na" : e.severity === "high" ? "state-error" : "state-loading"}`}
+                  aria-hidden="true"
+                  className={`activity-icon ${["observed","requested","unknown"].includes(presentation.provenance) ? "state-na" : e.severity === "high" || e.severity === "critical" ? "state-error" : "state-loading"}`}
                 >
                   <Clock3 size={14} />
                 </span>
@@ -402,23 +408,30 @@ export default function LabDashboard(
                     </details>
                   )}
                 </div>
-                <time>
-                  {new Date(e.timestamp).toLocaleTimeString(language, {
+                {validTime ? <time dateTime={time.toISOString()}>
+                  {time.toLocaleTimeString(language, {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}
-                </time>
-              </div>
+                </time> : <span className="caption">{text("Hora indisponível", "Time unavailable")}</span>}
+              </li>
               );
             })}
-            {!events.length && (
-              <p>
-                {eventPhase === "pronto"
-                  ? text("Sem eventos nesta consulta confirmada.", "No events in this confirmed reading.")
-                  : text("Sem uma lista atual confirmada. Nenhum evento é inventado.", "No current event list has been confirmed.")}
-              </p>
-            )}
-          </div>
+          </ol>
+          )}
+          {events.length === 0 && (
+            <p>
+              {eventPhase === "pronto"
+                ? text("Sem eventos nesta consulta confirmada.", "No events in this confirmed reading.")
+                : text("Sem uma lista atual confirmada. Nenhum evento é inventado.", "No current event list has been confirmed.")}
+            </p>
+          )}
+          {events.length > 3 && (
+            <Button className="timeline-toggle" variant="ghost" aria-controls={timelineId}
+              aria-expanded={timelineExpanded} onClick={() => setTimelineExpanded(!timelineExpanded)}>
+              {timelineExpanded ? text("Ver menos eventos", "Show fewer events") : text("Ver mais eventos", "Show more events")}
+            </Button>
+          )}
         </Panel>
         <Panel className="pc-summary">
           <SectionTitle
