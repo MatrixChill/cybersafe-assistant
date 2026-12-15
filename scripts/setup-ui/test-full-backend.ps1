@@ -32,8 +32,16 @@ try {
  if(![NativeOrbital]::IsWindowVisible($licenseEdit)){throw 'License document is not visible'}
  $licenseText=New-Object Text.StringBuilder 65536
  [NativeOrbital]::GetText($licenseEdit,0xD,[IntPtr]65536,$licenseText)|Out-Null
- $official=[IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\PRIVACIDADE.txt')) + "`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\THIRD-PARTY-NOTICES.txt'))
+ $windowTitle=New-Object Text.StringBuilder 256
+ [NativeOrbital]::GetText($h,0xD,[IntPtr]256,$windowTitle)|Out-Null
+ $notice=switch -Regex ($windowTitle.ToString()) {
+  ' — Setup$' {'PRIVACIDADE.en.txt'}
+  ' — Instalação$' {'PRIVACIDADE.txt'}
+  default {throw 'Installer did not select a supported language'}
+ }
+ $official=[IO.File]::ReadAllText((Join-Path $repo "assets\licenses\$notice")) + "`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\THIRD-PARTY-NOTICES.txt'))
  if($licenseText.ToString() -ne $official){throw 'Bundled license differs from the actual notices'}
+ Write-Host "Installer title and privacy notice verified: $($windowTitle.ToString())"
  Shot $h (Join-Path $full.dir 'license.png');Key $h 13
  Key $h 13;Key $h 39;Key $h 13
  $edit=[NativeOrbital]::GetDlgItem($h,100)

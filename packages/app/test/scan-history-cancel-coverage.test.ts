@@ -50,7 +50,8 @@ describe("histórico — a palavra certa para a contagem de um scan cancelado", 
   });
 
   test("os dois sítios usam a função — o PDF e a linha do painel", () => {
-    assert.match(painel, /const cobertura = rotuloDeCobertura\(e\.status, language\);[\s\S]{0,2000}contagem\(cobertura\.label,\s*e\.filesAnalyzed, language\)/,
+    const pdf = painel.slice(painel.indexOf("export function htmlDoRelatorio"), painel.indexOf("function nomeDoRegisto"));
+    assert.match(pdf, /const cobertura = rotuloDeCobertura\(e\.status, language\);[\s\S]*contagem\(cobertura\.label,\s*e\.filesAnalyzed, language\)/,
       "o PDF do registo tem de rotular pela função");
     assert.match(painel, /\{rotuloDeCobertura\(e\.status, language\)\.label\.toLowerCase\(\)\}\s*\{numero\(e\.filesAnalyzed\)/,
       "a linha do painel tem de rotular pela função");
