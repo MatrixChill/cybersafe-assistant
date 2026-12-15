@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>CyberSafe Island</title>
+  <link rel="stylesheet" href="island.css">
+  <script defer src="island.js"></script>
+</head>
+<body>
+  <main class="surface" id="surface" hidden>
+    <header>
+      <img src="../cybersafe/icon-32.png" width="28" height="28" alt="">
+      <div class="summary">
+        <strong id="headline"></strong>
+        <span id="status" role="status"></span>
+      </div>
+      <button id="expand" type="button" aria-expanded="false" aria-controls="details"></button>
+      <button id="hide" type="button">×</button>
+    </header>
+    <div id="reading" class="reading" hidden>
+      <span id="scan"></span>
+      <progress id="progress" max="100" hidden></progress>
+    </div>
+    <div id="details" class="details" hidden><button id="open" type="button"></button></div>
+  </main>
+</body>
+</html>

@@ -365,6 +365,7 @@ export async function handleQuickScanRequest(
 export interface TrayMenuHandlers {
   open: () => void;
   exit: () => void;
+  island?: { enabled: boolean; toggle: () => void };
   /** Verificação rápida. Só é oferecida quando o motor aceita o pedido. */
   quickScan?: () => void;
   /** Abre a página de estado da proteção na janela. */
@@ -429,6 +430,14 @@ export function buildTrayMenuTemplate(
   // ativação/retoma vive no bloco de estado em tempo real, mais abaixo.
 
   items.push({ label: text("Abrir CyberSafe", "Open CyberSafe"), click: handlers.open });
+  if (handlers.island) {
+    items.push({
+      label: handlers.island.enabled
+        ? text("Ocultar CyberSafe Island", "Hide CyberSafe Island")
+        : text("Mostrar CyberSafe Island (experimental)", "Show CyberSafe Island (experimental)"),
+      click: handlers.island.toggle,
+    });
+  }
   if (handlers.quickScan) {
     items.push({ label: text("Executar verificação rápida", "Run a quick scan"), click: handlers.quickScan });
   }

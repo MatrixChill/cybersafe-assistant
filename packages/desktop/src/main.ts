@@ -28,6 +28,7 @@ import { resolveExistingService } from "./service-readiness.js";
 import { DEFAULT_API_PORT, startLocalApi, stopLocalApi, type ApiRuntime } from "./api-lifecycle.js";
 import { buildTrayMenuTemplate, createTrayQuickScan, trayProtectionLevel, trayTooltip, resolveTrayIconAsset, type TrayMenuHandlers, type TrayProtectionInfo, type TrayProtectionLevel, type TrayScanInfo } from "./tray-menu.js";
 import { trayTooltipWithIdentity } from "./tray-identity.js";
+import { createIslandWindow } from "./island.js";
 import { PendingProtection, SnapshotCommitter } from "./pending-protection.js";
 import { protectionFailToast, requestProtectionToggle, type ProtectionActionResult } from "./protection-toggle-result.js";
 import { ensurePdfExtension, validateReportPath } from "./report-save.js";
@@ -1047,6 +1048,17 @@ async function quitCyberSafe() {
   app.quit();
 }
 
+let islandWindow: ReturnType<typeof createIslandWindow> | null = null;
+
+function refreshIsland(info: TrayProtectionInfo) {
+  if (!islandWindow?.enabled || isQuitting) return;
+  islandWindow.publish({
+    info, language: preferences.language ?? "pt-PT",
+    suspended: controllerState === null || controllerState.machine.weak
+      || controllerState.level === "minimal" || controllerState.gameMode.active,
+  });
+}
+
 function updateTrayMenu() {
   if (!tray) return;
 
@@ -1057,6 +1069,7 @@ function updateTrayMenu() {
     scan: trayScanInfo,
   };
   const level = trayProtectionLevel(info);
+  refreshIsland(info);
 
   // O tooltip deixou de mentir. Antes dizia "protecao em tempo real a
   // funcionar" sempre que o servico estava de pe — e o servico estar de pe
@@ -1072,6 +1085,21 @@ function updateTrayMenu() {
   // Copy + tradução de estados vivem em tray-menu.ts (testável, sem enums crus).
   const template = buildTrayMenuTemplate(info, {
     open: () => requestMainWindowForeground(),
+    island: process.platform === "win32" && !fronteiraLeituraWindows.activo ? {
+      enabled: islandWindow?.enabled ?? false,
+      toggle: () => {
+        if (isQuitting) return;
+        if (!islandWindow) {
+          islandWindow = createIslandWindow(__dirname, requestMainWindowForeground, updateTrayMenu);
+          app.once("before-quit", () => {
+            islandWindow?.dispose();
+            islandWindow = null;
+          });
+        }
+        islandWindow.toggle();
+        updateTrayMenu();
+      },
+    } : undefined,
     // Confirmação integrada (modal CyberSafe) — nunca o diálogo nativo branco.
     exit: () => {
       void exitConfirmation.request();
@@ -1692,6 +1720,7 @@ function controllerTick(): ResourceControllerState {
   if (hiddenRelease && hiddenRelease.level !== level) {
     scheduleHiddenRelease(hiddenRelease.window);
   }
+  refreshIsland({ ...trayProtectionInfo(), serviceRunning: isServiceRunning, scan: trayScanInfo });
   return controllerState;
 }
 
