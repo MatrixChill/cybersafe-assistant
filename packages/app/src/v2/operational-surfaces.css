@@ -22,6 +22,19 @@ html {
 .cs-v2 [data-cs-page="pccenter"] details {background:var(--v2-panel);}
 .cs-v2 [data-cs-page="monitor"] [role="log"] {background:var(--v2-panel);font-variant-numeric:tabular-nums;}
 .cs-v2 [data-cs-page="scanner"] [role="progressbar"] {min-height:8px;}
+.cs-v2 .orbital-disclosure > summary {
+  min-height: 36px;
+  padding-block: var(--v2-space-2);
+}
+.cs-v2 .orbital-disclosure > summary::marker { color: var(--v2-accent); }
+.cs-v2 .orbital-disclosure > summary:focus-visible {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 3px;
+}
+.cs-v2 .orbital-disclosure[open] {
+  background-color: var(--v2-panel);
+  border-color: var(--v2-material-border);
+}
 .cs-v2 [data-cs-page] table {background:var(--v2-panel);font-variant-numeric:tabular-nums;}
 .cs-v2 [data-cs-overlay],.cs-v2 dialog {
   background:var(--cs-overlay-fill);

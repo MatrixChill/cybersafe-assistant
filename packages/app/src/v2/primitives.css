@@ -420,6 +420,21 @@ display: flex;
 font-size: 19px;
 }
 
+.cs-v2 dialog.orbital-dialog {
+  max-inline-size: min(42rem, calc(100vw - var(--v2-space-6)));
+  max-block-size: calc(100dvh - var(--v2-space-6));
+}
+
+.cs-v2 dialog.orbital-dialog::backdrop {
+  background: color-mix(in srgb, var(--v2-inset) 72%, transparent);
+  backdrop-filter: none;
+}
+
+.cs-v2 .orbital-dialog .dialog-head button:focus-visible {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+
 .cs-v2 .row-link {
 display: flex;
   justify-content: space-between;

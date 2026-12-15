@@ -41,7 +41,8 @@ test("o scanner não usa o núcleo no cabeçalho e o updater mantém a mesma cen
 test("sidebar: o estado ativo ocupa o item, não apenas um ponto de 5 px", () => {
   const css = read("..", "src", "v2", "lab-sidebar.css");
   assert.match(css, /\.lab-sidebar \.nav-group button\.active \{/);
-  assert.match(css, /inset 3px 0 0 var\(--v2-accent\)/);
+  assert.match(css, /button\.active\s*\{[^}]*background: linear-gradient/);
+  assert.match(css, /\.lab-sidebar \.nav-indicator\s*\{[^}]*pointer-events: none/);
   assert.match(css, /\.nav-group button\.active > svg/);
   assert.match(css, /\.nav-group button:focus-visible/);
   assert.match(read("..", "src", "v2", "LabSidebar.tsx"), /className=\{active \? "active" : undefined\}/);

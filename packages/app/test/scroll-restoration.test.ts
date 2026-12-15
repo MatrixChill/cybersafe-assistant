@@ -35,8 +35,8 @@ test("o reset escreve scrollTop no contentor, nao no window", () => {
 });
 
 test("a ancora dispara na montagem da pagina nova (key={page}), nao ao render", () => {
-  const keyedBlock = appSource.match(/<motion\.div\s+key=\{page\}[\s\S]{0,200}/);
-  assert.ok(keyedBlock, "a pagina tem de continuar montada no motion.div key={page}");
+  const keyedBlock = appSource.match(/<div\s+key=\{page\}[^\n]*/);
+  assert.ok(keyedBlock, "a pagina tem de continuar montada num elemento key={page}");
   assert.match(
     keyedBlock[0],
     /ref=\{anchorNewPageAtTop\}/,
@@ -47,11 +47,10 @@ test("a ancora dispara na montagem da pagina nova (key={page}), nao ao render", 
 test("a identidade da ancora e estavel (useCallback [])", () => {
   // Um ref recreated a cada render e desanexado/reanexado em cada commit:
   // o reset dispararia tambem nos refreshes da mesma rota — o bug inverso.
-  assert.match(
-    appSource,
-    /const anchorNewPageAtTop = useCallback\([\s\S]{0,250}scrollTop\s*=\s*0[\s\S]{0,120}\}, \[\]\);/,
-    "a ancora tem de ser um useCallback com dependencias vazias",
-  );
+  const callback = appSource.match(/const anchorNewPageAtTop = useCallback\([\s\S]*?\n  \}, \[\]\);/)?.[0];
+  assert.ok(callback, "a ancora tem de ser um useCallback com dependencias vazias");
+  assert.match(callback, /mainScrollRef\.current\.scrollTop\s*=\s*0/);
   // E so age em montagens (node nao-nulo), nunca no desmontar da pagina que sai.
-  assert.match(appSource, /if \(node && mainScrollRef\.current\)/);
+  assert.match(callback, /if \(!node\) return/);
+  assert.match(callback, /mountedRouteRef\.current !== route/);
 });

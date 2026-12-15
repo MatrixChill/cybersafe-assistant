@@ -187,17 +187,24 @@ export function Modal({
   const id = useId();
   const { text: modalText } = useAppLanguage();
   useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
     const previous = document.activeElement as HTMLElement | null;
-    ref.current?.showModal();
+    dialog.showModal();
     return () => {
-      previous?.focus();
+      if (dialog.open) dialog.close();
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
   return (
     <dialog
       ref={ref}
+      className="orbital-dialog orbital-glass"
       aria-labelledby={id}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
