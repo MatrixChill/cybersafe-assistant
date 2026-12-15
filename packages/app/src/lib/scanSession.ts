@@ -583,12 +583,12 @@ export function scanEtaSeconds(state: ScanState | null): number | null {
 }
 
 /** Formata um ETA curto e honesto. */
-export function formatEta(seconds: number | null): string | null {
+export function formatEta(seconds: number | null, language: AppLanguage = "pt-PT"): string | null {
   if (seconds === null) return null;
-  if (seconds <= 1) return "menos de 1 segundo restante";
-  if (seconds < 60) return `~${seconds}s restantes`;
+  if (seconds <= 1) return languageText(language, "menos de 1 segundo restante", "less than 1 second left");
+  if (seconds < 60) return languageText(language, `~${seconds}s restantes`, `~${seconds} s left`);
   const minutes = Math.round(seconds / 60);
-  return `~${minutes} min restantes`;
+  return languageText(language, `~${minutes} min restantes`, `~${minutes} min left`);
 }
 
 /**
@@ -656,10 +656,12 @@ export function cancelButtonState(
   ui: ScanUiStatus,
   hasScanId: boolean,
   cancelRequested: boolean,
+  language: AppLanguage = "pt-PT",
 ): { enabled: boolean; label: string } {
-  if (!isActiveUiStatus(ui) || !hasScanId) return { enabled: false, label: "Cancelar" };
-  if (cancelRequested) return { enabled: false, label: "Cancelamento pedido..." };
-  return { enabled: true, label: "Cancelar" };
+  const cancel = languageText(language, "Cancelar", "Cancel");
+  if (!isActiveUiStatus(ui) || !hasScanId) return { enabled: false, label: cancel };
+  if (cancelRequested) return { enabled: false, label: languageText(language, "Cancelamento pedido...", "Cancellation requested…") };
+  return { enabled: true, label: cancel };
 }
 
 /**
@@ -887,23 +889,24 @@ export function scopeTitle(scope: ScanScope, type: ScanType, language: AppLangua
 }
 
 /** Título do painel durante a análise, por tipo de alvo e por fase. */
-export function activeScanTitle(scope: ScanScope, ui: ScanUiStatus): string {
+export function activeScanTitle(scope: ScanScope, ui: ScanUiStatus, language: AppLanguage = "pt-PT"): string {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (scope === "file") {
-    if (ui === "preparing") return "A preparar a análise do ficheiro...";
-    if (ui === "gathering") return "A verificar o ficheiro selecionado...";
-    if (ui === "finalizing") return "A concluir a análise do ficheiro...";
-    return "A analisar o ficheiro...";
+    if (ui === "preparing") return text("A preparar a análise do ficheiro...", "Preparing the file scan…");
+    if (ui === "gathering") return text("A verificar o ficheiro selecionado...", "Checking the selected file…");
+    if (ui === "finalizing") return text("A concluir a análise do ficheiro...", "Finishing the file scan…");
+    return text("A analisar o ficheiro...", "Scanning the file…");
   }
   if (scope === "folder") {
-    if (ui === "preparing") return "A preparar a análise da pasta...";
-    if (ui === "gathering") return "A identificar os ficheiros da pasta...";
-    if (ui === "finalizing") return "A concluir a análise da pasta...";
-    return "A analisar os ficheiros da pasta...";
+    if (ui === "preparing") return text("A preparar a análise da pasta...", "Preparing the folder scan…");
+    if (ui === "gathering") return text("A identificar os ficheiros da pasta...", "Finding files in the folder…");
+    if (ui === "finalizing") return text("A concluir a análise da pasta...", "Finishing the folder scan…");
+    return text("A analisar os ficheiros da pasta...", "Scanning files in the folder…");
   }
-  if (ui === "preparing") return "A preparar a análise do computador...";
-  if (ui === "gathering") return "A identificar ficheiros a analisar...";
-  if (ui === "finalizing") return "A concluir a análise...";
-  return "Análise em execução";
+  if (ui === "preparing") return text("A preparar a análise do computador...", "Preparing the computer scan…");
+  if (ui === "gathering") return text("A identificar ficheiros a analisar...", "Finding files to scan…");
+  if (ui === "finalizing") return text("A concluir a análise...", "Finishing the scan…");
+  return text("Análise em execução", "Scan in progress");
 }
 
 /**
@@ -918,18 +921,21 @@ export function activeScanDetail(
   filesInEngineBatch = 0,
   filesVerifiedInBatch = 0,
   engineBatchElapsedSeconds?: number,
+  language: AppLanguage = "pt-PT",
 ): string {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   switch (ui) {
     case "preparing":
-      return "A contactar o motor de análise local.";
+      return text("A contactar o motor de análise local.", "Contacting the local scan engine.");
     case "gathering":
-      if (scope === "file") return "A localizar o ficheiro selecionado.";
+      if (scope === "file") return text("A localizar o ficheiro selecionado.", "Locating the selected file.");
       if (scope === "folder") {
-        return targetName ? `A listar os ficheiros dentro de «${targetName}».` : "A listar os ficheiros da pasta.";
+        return targetName ? text(`A listar os ficheiros dentro de «${targetName}».`, `Listing files in “${targetName}”.`)
+          : text("A listar os ficheiros da pasta.", "Listing files in the folder.");
       }
       return type === "full"
-        ? "A percorrer as pastas do seu utilizador e os arranques automáticos."
-        : "A percorrer as áreas prioritárias (Downloads, Desktop, Documentos, Arranque/Temporários).";
+        ? text("A percorrer as pastas do seu utilizador e os arranques automáticos.", "Checking your user folders and startup locations.")
+        : text("A percorrer as áreas prioritárias (Downloads, Desktop, Documentos, Arranque/Temporários).", "Checking priority locations, including Downloads, Desktop, Documents, startup and temporary files.");
     case "scanning":
       // O batch do ClamAV é UMA invocação para N ficheiros e demora ~7,6 s a
       // carregar a base antes de devolver qualquer coisa. Dizer "A verificar os
@@ -938,22 +944,22 @@ export function activeScanDetail(
       if (filesInEngineBatch > 0) {
         const done = filesVerifiedInBatch ?? 0;
         const elapsed = typeof engineBatchElapsedSeconds === "number" && engineBatchElapsedSeconds >= 0
-          ? ` Há ${engineBatchElapsedSeconds} s.`
+          ? text(` Há ${engineBatchElapsedSeconds} s.`, ` Elapsed: ${engineBatchElapsedSeconds} s.`)
           : "";
         if (done > 0) {
-          return `Fase de assinaturas: ${done} de ${filesInEngineBatch} verificados pelo motor.${elapsed}`;
+          return text(`Fase de assinaturas: ${done} de ${filesInEngineBatch} verificados pelo motor.`, `Signature check: ${done} of ${filesInEngineBatch} checked by the engine.`) + elapsed;
         }
         return filesInEngineBatch === 1
-          ? `O motor de assinaturas está a preparar 1 ficheiro; ainda não devolveu o primeiro resultado.${elapsed}`
-          : `O motor de assinaturas está a preparar ${filesInEngineBatch} ficheiros de uma só vez; ainda não devolveu o primeiro resultado.${elapsed}`;
+          ? text("O motor de assinaturas está a preparar 1 ficheiro; ainda não devolveu o primeiro resultado.", "The signature engine is preparing 1 file. It has yet to return a result.") + elapsed
+          : text(`O motor de assinaturas está a preparar ${filesInEngineBatch} ficheiros de uma só vez; ainda não devolveu o primeiro resultado.`, `The signature engine is preparing a batch of ${filesInEngineBatch} files. It has yet to return a result.`) + elapsed;
       }
-      if (scope === "file") return "A carregar e verificar o conteúdo do ficheiro.";
-      if (scope === "folder") return "A verificar os ficheiros encontrados na pasta.";
-      return "A verificar os ficheiros encontrados.";
+      if (scope === "file") return text("A carregar e verificar o conteúdo do ficheiro.", "Reading and checking the file contents.");
+      if (scope === "folder") return text("A verificar os ficheiros encontrados na pasta.", "Checking the files found in the folder.");
+      return text("A verificar os ficheiros encontrados.", "Checking the files found.");
     case "finalizing":
-      return "A recolher o resultado da análise.";
+      return text("A recolher o resultado da análise.", "Collecting the scan results.");
     default:
-      return "Análise concluída.";
+      return text("Análise concluída.", "Scan completed.");
   }
 }
 
@@ -971,12 +977,13 @@ export function activeScanTarget(
   scope: ScanScope,
   currentFile?: string,
   targetName?: string,
+  language: AppLanguage = "pt-PT",
 ): string | null {
   if (scope === "file") {
     const name = currentFile || targetName;
-    return name ? `Ficheiro: ${name}` : null;
+    return name ? languageText(language, `Ficheiro: ${name}`, `File: ${name}`) : null;
   }
-  if (scope === "folder") return targetName ? `Pasta: ${targetName}` : null;
+  if (scope === "folder") return targetName ? languageText(language, `Pasta: ${targetName}`, `Folder: ${targetName}`) : null;
   return null;
 }
 
@@ -999,22 +1006,25 @@ export function scanProgressReadout(input: {
   percent: number | null;
   discovered: number;
   hasFileActivity?: boolean;
+  language?: AppLanguage;
 }): { label: string; percent: number | null } {
-  const { scope, ui, percent, discovered, hasFileActivity = false } = input;
+  const { scope, ui, percent, discovered, hasFileActivity = false, language = "pt-PT" } = input;
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (ui === "gathering") {
-    return { label: `${discovered} ${discovered === 1 ? "ficheiro" : "ficheiros"}`, percent: null };
+    const unit = discovered === 1 ? text("ficheiro", "file") : text("ficheiros", "files");
+    return { label: `${discovered} ${unit}`, percent: null };
   }
   if (ui === "scanning") {
     if (scope === "file") {
       return hasFileActivity
         ? { label: "100%", percent: 100 }
-        : { label: "a verificar", percent: null };
+        : { label: text("a verificar", "checking"), percent: null };
     }
     return percent !== null
       ? { label: `${percent}%`, percent }
-      : { label: "a analisar", percent: null };
+      : { label: text("a analisar", "scanning"), percent: null };
   }
-  if (ui === "finalizing") return { label: "a concluir", percent: null };
+  if (ui === "finalizing") return { label: text("a concluir", "finishing"), percent: null };
   // `preparing`: ainda nao ha nada medido — as reticencias sao a verdade.
   return { label: "…", percent: null };
 }

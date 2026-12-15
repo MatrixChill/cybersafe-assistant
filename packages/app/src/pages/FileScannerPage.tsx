@@ -1118,7 +1118,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
    * — derivado no render: não é efeito, não é temporizador, não escreve nada.
    */
   const sessaoTerminada = isTerminal ? activeScanId : null
-  const cancel = cancelButtonState(uiStatus, !!activeScanId, cancelRequested)
+  const cancel = cancelButtonState(uiStatus, !!activeScanId, cancelRequested, language)
 
   const effectiveType = normalizeScanType(scanProgress?.type ?? scanType)
   const scope: ScanScope = scanScopeFor(
@@ -1154,7 +1154,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   const activeExcludedReasons = (scanProgress?.filesExcluded ?? 0) > 0
     ? excludedReasonsLabel(scanProgress?.filesExcludedBy ?? [], language)
     : null
-  const etaLabel = formatEta(scanEtaSeconds(scanProgress))
+  const etaLabel = formatEta(scanEtaSeconds(scanProgress), language)
   // DECOMPOSIÇÃO do resultado: considerados = analisados + ignorados + falhados.
   // É o que responde (com números do motor) a "se eram 800, onde ficaram os
   // 137?". Sem estado do motor não há decomposição a afirmar.
@@ -1163,13 +1163,14 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   // Linha do alvo e contador: um so dono da copy (`lib/scanSession.ts`). O
   // contador NUNCA repete a frase de fase do titulo — era essa repeticao que
   // punha «A analisar os ficheiros da pasta...» duas vezes no mesmo cartao.
-  const targetLine = activeScanTarget(scope, currentFile, targetName)
+  const targetLine = activeScanTarget(scope, currentFile, targetName, language)
   const readout = scanProgressReadout({
     scope,
     ui: uiStatus,
     percent: bar.percent,
     discovered,
     hasFileActivity,
+    language,
   })
 
   return (
@@ -1235,7 +1236,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             <div className="flex items-center gap-3">
               <MatrixAvatar mood="defender" size="sm" />
               <div>
-                <h3 className="font-mono font-semibold text-foreground">{activeScanTitle(scope, uiStatus)}</h3>
+                <h3 className="font-mono font-semibold text-foreground">{activeScanTitle(scope, uiStatus, language)}</h3>
                 <p className="text-xs text-muted-foreground">{analysisName}</p>
               </div>
             </div>
@@ -1279,6 +1280,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
                 scanProgress?.filesInEngineBatch ?? 0,
                 scanProgress?.filesInEngineScanned ?? 0,
                 engineBatchElapsed ?? undefined,
+                language,
               )}
               {etaLabel ? ` ${etaLabel}.` : ""}
             </p>
