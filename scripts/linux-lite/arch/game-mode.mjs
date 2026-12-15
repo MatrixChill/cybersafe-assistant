@@ -26,10 +26,12 @@ export async function waitForGameMode({
   waitMs = 2 * 60 * 60 * 1000,
 } = {}) {
   const deadline = now() + waitMs;
-  while (await read()) {
+  while (now() < deadline) {
+    const active = await read();
     const remaining = deadline - now();
     if (remaining <= 0) return false;
+    if (!active) return true;
     await sleep(Math.min(intervalMs, remaining));
   }
-  return true;
+  return false;
 }

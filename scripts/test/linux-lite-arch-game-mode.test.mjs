@@ -44,3 +44,26 @@ test('a long gaming session expires the scheduled request without submitting it'
   assert.equal(permitted, false);
   assert.equal(now, 65_000);
 });
+
+test('a session ending at the deadline does not start the expired scan', async () => {
+  let now = 0;
+  const permitted = await waitForGameMode({
+    read: async () => now < 65_000,
+    now: () => now,
+    sleep: async ms => { now += ms; },
+    waitMs: 65_000,
+  });
+  assert.equal(permitted, false);
+  assert.equal(now, 65_000);
+});
+
+test('a GameMode reading that arrives after the deadline cannot permit a scan', async () => {
+  let now = 0;
+  const permitted = await waitForGameMode({
+    read: async () => { now = 65_200; return false; },
+    now: () => now,
+    sleep: async () => { assert.fail('an expired request must never sleep'); },
+    waitMs: 65_000,
+  });
+  assert.equal(permitted, false);
+});
