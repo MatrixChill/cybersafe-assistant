@@ -217,11 +217,11 @@ export default function LabDashboard(
         </div>
       )}
       <div className="dashboard-top">
-        <Panel className="protection-hero">
+        <Panel className="protection-hero orbital-glass">
           <DashboardAtmosphere />
           <div className="hero-copy">
             <div className="eyebrow">
-              <span className="tiny-square" />
+              <span className={`tiny-square verdict-mark-${p.isLoading ? "proc" : verdict.tone}`} aria-hidden="true" />
               {text("ESTADO DA PROTEÇÃO ", "PROTECTION STATUS ")}
             </div>
             <h2>{p.isLoading ? text("A consultar a proteção…", "Checking protection…") : verdict.title}</h2>

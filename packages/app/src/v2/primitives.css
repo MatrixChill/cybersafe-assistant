@@ -7,6 +7,25 @@
      2. os nomes de token levam o prefixo --v2- (mesma razao: uma so fonte).
    Selector repetido no lab (dentro de @media) e deitado fora daqui: so a
    primeira ocorrencia, que e a base. */
+/* A primeira superfície Orbital Glass usa só pintura estática, sem filtro. */
+.cs-v2 .orbital-glass {
+  --orbital-glass-surface:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--v2-accent) 54%, transparent), transparent)
+      top / 100% 1px no-repeat,
+    linear-gradient(152deg, color-mix(in srgb, var(--v2-accent) 9%, transparent), transparent 58%),
+    var(--v2-panel);
+}
+
+html[data-solid="true"] .cs-v2 .orbital-glass {
+  --orbital-glass-surface: var(--v2-panel);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .cs-v2 .orbital-glass {
+    --orbital-glass-surface: var(--v2-panel);
+  }
+}
+
 .cs-v2 .page-head {
 display: flex;
   justify-content: space-between;

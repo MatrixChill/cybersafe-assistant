@@ -934,7 +934,16 @@ html[data-v2-theme="belbete"] .cs-v2 .v2-dashboard .panel {
 .cs-v2 .v2-dashboard .brand-scene[data-orbital-proposal="true"]:has(.three-scene)>.orbiting-core{opacity:0}
 
 /* Readable operational hierarchy; the protection message remains dominant. */
-.cs-v2 .v2-dashboard .protection-hero {gap:var(--v2-space-6);background:var(--v2-hero);}
+.cs-v2 .v2-dashboard .protection-hero {
+  gap: var(--v2-space-6);
+  background: var(--orbital-glass-surface, var(--v2-hero));
+  backdrop-filter: none;
+}
+.cs-v2 .v2-dashboard .verdict-mark-ok { background: var(--v2-ok); }
+.cs-v2 .v2-dashboard .verdict-mark-warn { background: var(--v2-warn); }
+.cs-v2 .v2-dashboard .verdict-mark-crit { background: var(--v2-danger); }
+.cs-v2 .v2-dashboard .verdict-mark-proc,
+.cs-v2 .v2-dashboard .verdict-mark-na { background: var(--v2-subtle); }
 .cs-v2 .v2-dashboard .hero-copy {flex:1;min-width:0;max-width:62%;}
 .cs-v2 .v2-dashboard .hero-copy>p {font-size:13px;line-height:1.65;}
 .cs-v2 .v2-dashboard .hero-copy .eyebrow {font-size:10px;}
