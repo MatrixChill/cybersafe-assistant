@@ -88,6 +88,16 @@ describe("R7-L3 — scanLine (copy da linha de análise)", () => {
     assert.equal(scanLine({ status: "cancelled" }), null);
     assert.equal(scanLine({ status: "weird" }), null);
   });
+
+  it("preserva deteções e lacunas de cobertura na mesma conclusão", () => {
+    const scan = { status: "completed", threatsFound: 1, filesInconclusive: 10 };
+    assert.equal(scanLine(scan), "Última análise: concluída — 1 ameaça detetada · 10 ficheiros inconclusivos");
+    assert.equal(scanLine(scan, "en"), "Last scan: completed — 1 threat detected · 10 inconclusive files");
+    assert.equal(scanLine({ ...scan, filesAnalyzed: 10 }, "en"),
+      "Last scan: completed — 1 threat detected · Incomplete coverage: 10/10 files scanned");
+    assert.equal(scanLine({ ...scan, filesAnalyzed: 9 }, "en"),
+      "Last scan: completed — 1 threat detected · 10 inconclusive files");
+  });
 });
 
 describe("R7-L3 — linha de análise no menu da tray", () => {

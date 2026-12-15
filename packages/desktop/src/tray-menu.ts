@@ -278,6 +278,8 @@ export interface TrayScanInfo {
   progress?: number | null;
   /** Ameaças detetadas (só afirmado no fim da análise). */
   threatsFound?: number;
+  filesInconclusive?: number;
+  filesAnalyzed?: number;
 }
 
 /** Fases do motor → frase em português. Fase desconhecida = sem fase. */
@@ -322,13 +324,24 @@ export function scanLine(scan?: TrayScanInfo | null, language: AppLanguage = "pt
       typeof scan.threatsFound === "number" && Number.isFinite(scan.threatsFound)
         ? Math.max(0, Math.round(scan.threatsFound))
         : 0;
-    if (threats > 0) {
-      if (language === "en") return `Last scan: completed — ${threats} ${threats === 1 ? "threat detected" : "threats detected"}`;
-      return `Última análise: concluída — ${
-        threats === 1 ? "1 ameaça detetada" : `${threats} ameaças detetadas`
-      }`;
+    const inconclusive = Number.isSafeInteger(scan.filesInconclusive) && (scan.filesInconclusive ?? 0) > 0
+      ? scan.filesInconclusive : null;
+    const complete = languageText(language, "Última análise: concluída", "Last scan: completed");
+    const details = [];
+    if (threats > 0) details.push(languageText(language,
+      threats === 1 ? "1 ameaça detetada" : `${threats} ameaças detetadas`,
+      `${threats} ${threats === 1 ? "threat detected" : "threats detected"}`));
+    if (inconclusive) {
+      const analyzed = scan.filesAnalyzed ?? 0;
+      details.push(Number.isSafeInteger(analyzed) && analyzed >= inconclusive
+        ? languageText(language,
+          `Cobertura incompleta: ${inconclusive}/${analyzed} ${analyzed === 1 ? "ficheiro analisado" : "ficheiros analisados"}`,
+          `Incomplete coverage: ${inconclusive}/${analyzed} ${analyzed === 1 ? "file scanned" : "files scanned"}`)
+        : languageText(language,
+          inconclusive === 1 ? "1 ficheiro inconclusivo" : `${inconclusive} ficheiros inconclusivos`,
+          `${inconclusive} inconclusive ${inconclusive === 1 ? "file" : "files"}`));
     }
-    return languageText(language, "Última análise: concluída", "Last scan: completed");
+    return details.length ? `${complete} — ${details.join(" · ")}` : complete;
   }
   if (scan.status === "failed") {
     return languageText(language, "Última análise: falhou", "Last scan: failed");
@@ -365,6 +378,7 @@ export async function handleQuickScanRequest(
 export interface TrayMenuHandlers {
   open: () => void;
   exit: () => void;
+  island?: { enabled: boolean; toggle: () => void };
   /** Verificação rápida. Só é oferecida quando o motor aceita o pedido. */
   quickScan?: () => void;
   /** Abre a página de estado da proteção na janela. */
@@ -429,6 +443,14 @@ export function buildTrayMenuTemplate(
   // ativação/retoma vive no bloco de estado em tempo real, mais abaixo.
 
   items.push({ label: text("Abrir CyberSafe", "Open CyberSafe"), click: handlers.open });
+  if (handlers.island) {
+    items.push({
+      label: handlers.island.enabled
+        ? text("Ocultar CyberSafe Island", "Hide CyberSafe Island")
+        : text("Mostrar CyberSafe Island (experimental)", "Show CyberSafe Island (experimental)"),
+      click: handlers.island.toggle,
+    });
+  }
   if (handlers.quickScan) {
     items.push({ label: text("Executar verificação rápida", "Run a quick scan"), click: handlers.quickScan });
   }

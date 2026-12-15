@@ -28,6 +28,8 @@ import { resolveExistingService } from "./service-readiness.js";
 import { DEFAULT_API_PORT, startLocalApi, stopLocalApi, type ApiRuntime } from "./api-lifecycle.js";
 import { buildTrayMenuTemplate, createTrayQuickScan, trayProtectionLevel, trayTooltip, resolveTrayIconAsset, type TrayMenuHandlers, type TrayProtectionInfo, type TrayProtectionLevel, type TrayScanInfo } from "./tray-menu.js";
 import { trayTooltipWithIdentity } from "./tray-identity.js";
+import { createIslandWindow, type IslandPlacement } from "./island.js";
+import { islandSuspended } from "./island-telemetry.js";
 import { PendingProtection, SnapshotCommitter } from "./pending-protection.js";
 import { protectionFailToast, requestProtectionToggle, type ProtectionActionResult } from "./protection-toggle-result.js";
 import { ensurePdfExtension, validateReportPath } from "./report-save.js";
@@ -76,7 +78,7 @@ import { DEFAULT_APP_LANGUAGE, isAppLanguage, languageText, type AppLanguage } f
 import { changeOptimizationPreference, optimizationPreference } from "./optimization-preference.js";
 import { readAutoState, runOptimization, sanitizePolicy, writeAutoState } from "./auto-optimize.js";
 import { listXdgAutostart, readLinuxPower, setLinuxPower, setXdgAutostart } from "./linux-optimize.js";
-import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
+import { AUTO_GAME_IDLE, GAMEMODE_BUSCTL_ARGS, focusStateFromGameMode, isFocusBusy, parseFocusState, updateAutoGame, type AutoGameMemory } from "./focus-detector.js";
 import { hiddenReleaseDelayMs, hiddenReleaseLevel, hiddenReleaseRemainingMs, shouldReleaseHiddenWindow } from "./window-release.js";
 import { INITIAL_MEMORY, cpuPercentBetween, decideLevel, gameModeUntil, isWeakMachine, memoryBudget, osPriority, priorityFor, updatePressure, type ControllerMemory } from "./resource-controller.js";
 import { listStartupApps, setStartupEnabled } from "./startup-apps.js";
@@ -167,7 +169,7 @@ function uiText(pt: string, en: string): string {
   return languageText(preferences.language ?? DEFAULT_APP_LANGUAGE, pt, en);
 }
 
-let preferences: { notificationsEnabled: boolean; language?: AppLanguage; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences } = {
+let preferences: { notificationsEnabled: boolean; language?: AppLanguage; automaticUpdateCheckEnabled?: boolean; previewUpdateOptIn?: boolean; lastSuccessfulUpdateCheckAt?: string; windowMaterial?: BackgroundMaterial; optimization?: OptimizationPreferences; islandPlacement?: IslandPlacement } = {
   notificationsEnabled: true,
   automaticUpdateCheckEnabled: false,
 };
@@ -185,6 +187,9 @@ function loadPreferences() {
     const parsed = JSON.parse(raw);
     preferences.language = isAppLanguage(parsed.language) ? parsed.language : undefined;
     preferences.optimization = optimizationPreference(parsed.optimization);
+    if (parsed.islandPlacement === "left" || parsed.islandPlacement === "center" || parsed.islandPlacement === "right") {
+      preferences.islandPlacement = parsed.islandPlacement;
+    }
     if (typeof parsed.notificationsEnabled === "boolean") {
       preferences.notificationsEnabled = parsed.notificationsEnabled;
     }
@@ -424,6 +429,9 @@ function createWindow() {
     // função existe sempre. A verificação nunca pode impedir o arranque.
     if (typeof startStartupUpdateCheck === "function") startStartupUpdateCheck();
   });
+  const onFullscreenChanged = () => updateTrayMenu();
+  mainWindow.on("enter-full-screen", onFullscreenChanged);
+  mainWindow.on("leave-full-screen", onFullscreenChanged);
   mainWindow.once("ready-to-show", () => {
     if (!app.isPackaged) mainWindow?.webContents.openDevTools();
   });
@@ -1047,6 +1055,19 @@ async function quitCyberSafe() {
   app.quit();
 }
 
+let islandWindow: ReturnType<typeof createIslandWindow> | null = null;
+let islandFullscreenProbe = false;
+
+function refreshIsland(info: TrayProtectionInfo) {
+  if (!islandWindow?.enabled || isQuitting) return;
+  islandWindow.publish({
+    info, language: preferences.language ?? "pt-PT",
+    suspended: islandSuspended(controllerState,
+      islandFullscreenProbe || Boolean(mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen())),
+    resources: controllerState ?? undefined,
+  });
+}
+
 function updateTrayMenu() {
   if (!tray) return;
 
@@ -1057,6 +1078,7 @@ function updateTrayMenu() {
     scan: trayScanInfo,
   };
   const level = trayProtectionLevel(info);
+  refreshIsland(info);
 
   // O tooltip deixou de mentir. Antes dizia "protecao em tempo real a
   // funcionar" sempre que o servico estava de pe — e o servico estar de pe
@@ -1072,6 +1094,29 @@ function updateTrayMenu() {
   // Copy + tradução de estados vivem em tray-menu.ts (testável, sem enums crus).
   const template = buildTrayMenuTemplate(info, {
     open: () => requestMainWindowForeground(),
+    island: process.platform === "win32" && !fronteiraLeituraWindows.activo ? {
+      enabled: islandWindow?.enabled ?? false,
+      toggle: () => {
+        if (isQuitting) return;
+        if (!islandWindow) {
+          islandWindow = createIslandWindow(__dirname, requestMainWindowForeground, updateTrayMenu, {
+            readHardware: () => client.request("hardware.snapshot", undefined),
+            placement: preferences.islandPlacement,
+            savePlacement: value => {
+              const previous = preferences.islandPlacement;
+              preferences.islandPlacement = value;
+              if (!savePreferences()) preferences.islandPlacement = previous;
+            },
+          });
+          app.once("before-quit", () => {
+            islandWindow?.dispose();
+            islandWindow = null;
+          });
+        }
+        islandWindow.toggle();
+        updateTrayMenu();
+      },
+    } : undefined,
     // Confirmação integrada (modal CyberSafe) — nunca o diálogo nativo branco.
     exit: () => {
       void exitConfirmation.request();
@@ -1557,6 +1602,10 @@ function wireRealtimeEvents() {
             status: "completed",
             threatsFound:
               typeof scanState.threatsFound === "number" ? scanState.threatsFound : undefined,
+            filesInconclusive:
+              typeof scanState.filesInconclusive === "number" ? scanState.filesInconclusive : undefined,
+            filesAnalyzed:
+              typeof scanState.filesAnalyzed === "number" ? scanState.filesAnalyzed : undefined,
           });
           notifyScanEnd(scanState as ScanState);
         } else if (scanState.status === "failed") {
@@ -1612,12 +1661,19 @@ function probeFocusState(): void {
   const exe = focusEnginePath();
   if (!fs.existsSync(exe)) {
     autoGame = updateAutoGame(autoGame, null);
+    islandFullscreenProbe = false;
     return;
   }
   focusProbeRunning = true;
   execFile(exe, ["--focus-state"], { timeout: 2_000, windowsHide: true }, (error, stdout) => {
     focusProbeRunning = false;
-    autoGame = updateAutoGame(autoGame, error ? null : parseFocusState(String(stdout)));
+    const state = error ? null : parseFocusState(String(stdout));
+    autoGame = updateAutoGame(autoGame, state);
+    const busy = isFocusBusy(state);
+    if (busy !== islandFullscreenProbe) {
+      islandFullscreenProbe = busy;
+      refreshIsland({ ...trayProtectionInfo(), serviceRunning: isServiceRunning, scan: trayScanInfo });
+    }
   });
 }
 let appliedPriority: { pid: number; p: string }[] = [];
@@ -1692,6 +1748,7 @@ function controllerTick(): ResourceControllerState {
   if (hiddenRelease && hiddenRelease.level !== level) {
     scheduleHiddenRelease(hiddenRelease.window);
   }
+  refreshIsland({ ...trayProtectionInfo(), serviceRunning: isServiceRunning, scan: trayScanInfo });
   return controllerState;
 }
 
