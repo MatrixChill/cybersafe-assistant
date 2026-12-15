@@ -30,6 +30,7 @@ export type MatrixIntent =
   | "clamav"
   | "yara"
   | "hashdb"
+  | "virustotal"
   | "nativo"
   | "eicar"
   | "quarentena-motivo"
@@ -87,6 +88,7 @@ const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
   ["degradado", (t) => algum(t, ["degradado", "degradada", "limitacoes", "com limitacoes", "cobertura nao confirmada"])],
   ["clamav", (t) => algum(t, ["clamav", "clamscan"])],
   ["yara", (t) => algum(t, ["yara"])],
+  ["virustotal", (t) => algum(t, ["virustotal"])],
   ["hashdb", (t) => algum(t, ["hashdb", "base de hashes", "base de assinaturas", "hash", "sha-256", "sha256"])],
   ["nativo", (t) => algum(t, ["motor nativo", "native engine", "c++"])],
   ["motores", (t) => algum(t, ["motores", "quatro motores", "4 motores", "motor"])],
@@ -110,6 +112,7 @@ const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
 ];
 
 const englishRules: ReadonlyArray<readonly [MatrixIntent, (text: string) => boolean]> = [
+  ["virustotal", t => contemTermo(t, "virustotal")],
   ["quarentena-restauro", t => algum(t, ["restore", "restoring"]) && algum(t, ["quarantine", "file", "isolated"])],
   ["quarentena-motivo", t => algum(t, ["why", "reason"]) && algum(t, ["quarantine", "quarantined", "isolated"])],
   ["quarentena", t => algum(t, ["quarantine", "quarantined"])],
@@ -200,6 +203,8 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
     "O **YARA** usa regras que descrevem padrões de malware (texto, bytes, estruturas). Uma regra marcada como evidência forte pesa mais do que uma genérica. Se o YARA não concluir a leitura de um ficheiro, isso aparece como lacuna, nunca como «limpo».",
   hashdb:
     "A **HashDB** compara o **SHA-256 do ficheiro inteiro** com uma base de assinaturas verificadas. Só uma coincidência exata conta: mudar um único byte muda o hash. É por isso a prova mais forte — e a única que o CyberSafe aceita para isolar automaticamente, quando ativas essa política.",
+  virustotal:
+    "Nas edições que incluem esta integração, abre **Integrações externas** para configurar a tua chave pessoal e consultar as condições da API. Também podes pedir uma consulta em **Ameaças** quando a deteção tem um SHA-256. A consulta que pedes partilha apenas o SHA-256. O relatório externo não altera o veredicto local, e a ausência de resultados não confirma que o ficheiro seja seguro. Não partilhes a chave no chat.",
   nativo:
     "O **motor nativo** é um componente em C++ que analisa ficheiros diretamente no PC, de forma rápida. Se não estiver disponível ou falhar, o resultado da análise fica marcado como incompleto em vez de ser dado como seguro.",
   eicar:
@@ -283,7 +288,7 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
  * fornecedor no modo Online.
  */
 export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixIntent>([
-  "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "nativo", "eicar",
+  "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "virustotal", "nativo", "eicar",
   "quarentena-motivo", "quarentena-restauro", "quarentena", "inconclusivo", "degradado",
   "tempo-real", "scanner", "atualizacoes", "otimizar",
   "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao",
