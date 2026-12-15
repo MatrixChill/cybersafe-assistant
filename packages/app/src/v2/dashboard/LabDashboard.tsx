@@ -78,6 +78,13 @@ const readingCopy: Record<ReadPhase, string> = {
   sem_ligacao: "Sem ligação ao serviço",
   erro: "Não foi possível consultar o serviço",
 };
+const readingCopyEn: Record<ReadPhase, string> = {
+  a_consultar: "Reading service status…",
+  pronto: "Service response confirmed",
+  sem_confirmacao: "Reading unconfirmed",
+  sem_ligacao: "No connection to the service",
+  erro: "Could not read the service status",
+};
 export default function LabDashboard(
   p: DashboardProps & { history: HistoryReading },
 ) {
@@ -128,7 +135,7 @@ export default function LabDashboard(
       data-reduced={!animate}
     >
       <PageHead
-        eyebrow="CENTRO DE SEGURANÇA"
+        eyebrow={text("CENTRO DE SEGURANÇA", "SECURITY CENTRE")}
         title={text("O essencial, sob controlo.", "Your security at a glance.")}
         description={text("Uma leitura clara da proteção e do desempenho do teu computador.", "See the protection and performance of your computer.")}
       >
@@ -239,7 +246,7 @@ export default function LabDashboard(
               )}
               <span className="caption">
                 {p.serviceConnected === true && p.dashboard.engineHealth
-                  ? `Relatório do serviço · ${active} de 4 motores ativos`
+                  ? text(`Relatório do serviço · ${active} de 4 motores ativos`, `Service report · ${active} of 4 engines active`)
                   : text("Motores sem leitura", "No engine reading")}
               </span>
             </div>
@@ -260,7 +267,7 @@ export default function LabDashboard(
                     ? text("Análise completa", "Full scan")
                     : text("Análise personalizada", "Custom scan")}
               </h2>
-              <p>{new Date(current.endedAt).toLocaleString("pt-PT")}</p>
+              <p>{new Date(current.endedAt).toLocaleString(language === "en" ? "en-GB" : "pt-PT")}</p>
               <div className="scan-number">
                 {Number.isFinite(current.filesAnalyzed)
                   ? current.filesAnalyzed
@@ -292,7 +299,7 @@ export default function LabDashboard(
               <h2>
                 {p.history.phase === "pronto"
                   ? text("Ainda sem análises registadas", "No scans recorded yet")
-                  : readingCopy[p.history.phase]}
+                  : text(readingCopy[p.history.phase], readingCopyEn[p.history.phase])}
               </h2>
               <p>
                 {p.history.phase === "pronto"
@@ -321,9 +328,9 @@ export default function LabDashboard(
       <div id="dashboard-engines">
         <SectionTitle
           title={text("Os teus motores de análise", "Your scan engines")}
-          detail="Estados independentes. Nenhuma suposição de proteção."
+          detail={text("Estados independentes. Nenhuma suposição de proteção.", "Each engine reports its own status. Overall protection depends on the available readings.")}
           onLink={() => setDetails(true)}
-          linkLabel="Explorar motores"
+          linkLabel={text("Explorar motores", "Explore engines")}
         />
       </div>
       <div
@@ -373,7 +380,7 @@ export default function LabDashboard(
         <Panel>
           <SectionTitle
             title={text("Atividade recente", "Recent activity")}
-            detail={readingCopy[eventPhase]}
+            detail={text(readingCopy[eventPhase], readingCopyEn[eventPhase])}
           />
           <div className="activity-list">
             {events.map((e) => {
