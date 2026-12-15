@@ -1029,7 +1029,7 @@ async function quitCyberSafe() {
     statusInterval = null;
   }
   pendingProtection.abandon();
-  tray?.setToolTip("Encerrando CyberSafe...");
+  tray?.setToolTip(uiText("A encerrar o CyberSafe…", "Closing CyberSafe…"));
 
   console.log("[Electron] Electron shutdown requested");
   if (externalLinuxService) {
