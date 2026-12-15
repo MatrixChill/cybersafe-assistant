@@ -566,7 +566,7 @@
   box-shadow: 0 24px 100px #0007;
   overflow: auto;
 }
-.cs-v2 .v2-dashboard dialog::backdrop {
+.cs-v2 .v2-dashboard dialog:not(.orbital-dialog)::backdrop {
   background: #020812a8;
   backdrop-filter: blur(4px);
 }

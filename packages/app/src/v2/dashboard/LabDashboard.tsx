@@ -141,9 +141,15 @@ export default function LabDashboard(
         title={text("O essencial, sob controlo.", "Your security at a glance.")}
         description={text("Uma leitura clara da proteção e do desempenho do teu computador.", "See the protection and performance of your computer.")}
       >
-        <details className="scan-options">
+        <details className="scan-options" onKeyDown={(event) => {
+          if (event.key !== "Escape" || !event.currentTarget.open) return;
+          event.preventDefault();
+          event.stopPropagation();
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+        }}>
           <summary className="text-link">{text("Outras análises", "Other scans")}</summary>
-          <div className="inset">
+          <div className="inset orbital-glass">
             <Button
               data-testid="scan-quick"
               disabled={!p.onScan || p.serviceConnected !== true}
