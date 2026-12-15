@@ -47,6 +47,47 @@ test('a carga fria recusa pressão de memória mesmo quando o limite total é su
   available.mock.mockImplementation(() => 1.25 * GiB);
   assert.equal(coldClamavMemoryRefusal(), null);
 });
+test('a margem transitória durante a recarga não autoriza uma segunda base num cgroup de 1,5 GiB', linux, async t => {
+  const GiB = 1024 ** 3;
+  t.mock.method(process, 'constrainedMemory', () => 1.5 * GiB);
+  t.mock.method(process, 'availableMemory', () => 1.1 * GiB);
+  assert.equal(coldClamavMemoryRefusal(), null, 'o perfil sem daemon mantém a análise a pedido');
+
+  const f = await fixture(t);
+  const binary = path.join(f.root, 'clamscan');
+  await fs.writeFile(binary, '#!/bin/sh\nprintf "ClamAV 1.5.5\\n"\n', { mode: 0o700 });
+  const daily = path.join(f.root, 'daily.cvd');
+  const temporary = path.join(f.root, 'daily-replacement');
+  const now = Math.floor(Date.now() / 1000);
+  const definition = `ClamAV-VDB:Test:1:10:90:hash:sig:builder:${now}`.padEnd(512);
+  await fs.writeFile(daily, definition);
+  const spawn = t.mock.fn(() => null);
+  const clamav = new ClamavBridge({
+    datadir: f.root, requireDailyMetadata: true, linuxDaemonSocket: f.socketPath,
+    linuxDaemonDatabaseDir: f.root, probeTimeoutMs: 200, spawn,
+  });
+  t.after(() => clamav.dispose());
+  t.mock.method(clamav, 'resolveBinaryPath', async () => ({ path: binary, recusados: [] }));
+  assert.equal(await clamav.isAvailable(), true);
+
+  f.setDailyVersion(null);
+  await fs.writeFile(temporary, definition);
+  await fs.rename(temporary, daily);
+  await clamav.refreshDatabaseIfChanged();
+  const pending = await clamav.scanFiles([f.file]);
+  assert.equal(pending.files[0].verdict, 'error');
+  assert.equal(clamav.health.reason, 'memory-budget');
+  assert.equal(clamav.databaseStatus.loadedVersion, null);
+  assert.equal(spawn.mock.callCount(), 0);
+
+  f.setDailyVersion(1);
+  await clamav.refreshDatabaseIfChanged();
+  const recovered = await clamav.scanFiles([f.file]);
+  assert.equal(recovered.timing?.backend, 'clamd');
+  assert.equal(recovered.files[0].verdict, 'clean');
+  assert.equal(clamav.health.status, 'active');
+  assert.equal(spawn.mock.callCount(), 0);
+});
 test('o daemon com assinaturas atuais continua recusado se o binário está desatualizado', linux, async t => {
   const f = await fixture(t, 'stream: OK\0', 0, '1.5.4');
   assert.equal(await f.client.databaseVersion(), null);
