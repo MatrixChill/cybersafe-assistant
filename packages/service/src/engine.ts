@@ -3436,6 +3436,8 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
       readOnly?: boolean;
       /** Local evidence only. Do not write history, publish, quarantine or block. */
       inspectionOnly?: boolean;
+      /** Size from the inspection's private snapshot, never from an RPC argument. */
+      inspectionBytes?: number;
     },
   ): Promise<ServiceResponseMap["scan.artifact"]> {
     try {
@@ -3482,6 +3484,7 @@ await this.signatures.load(path.join(this.definitionsDir, "hashes", "default.jso
         : options?.clamavOutcome ?? this.clamavOutcomeFor(filePath, options?.scanId);
       const analysis = await this.analyzer.analyze(filePath, undefined, undefined, {
         signal: options?.backgroundSignal ?? this.signalForScan(options?.scanId),
+        inspectionBytes: options?.inspectionBytes,
         // FASE 4: se o batch ja correu, o veredicto vem dai. Sem batch, o
         // analyzer corre o seu proprio scanFile.
         clamavOutcome,
@@ -5635,9 +5638,9 @@ if (processInfo.path) {
         if (this.exclusions.exclusionReason(request.path)) return inconclusiveInspection("excluded");
         this.executableInspectionInFlight = true;
         try {
-          return await inspectLinuxExecutable(request.path, async (snapshot, signal) => {
+          return await inspectLinuxExecutable(request.path, async (snapshot, signal, bytes) => {
             const result = await this.scanArtifact(snapshot, "service", {
-              priority: "user", backgroundSignal: signal, inspectionOnly: true,
+              priority: "user", backgroundSignal: signal, inspectionOnly: true, inspectionBytes: bytes,
             });
             return result?.results[0];
           });

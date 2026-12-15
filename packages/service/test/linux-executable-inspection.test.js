@@ -17,10 +17,12 @@ test("Linux inspection reports snapshot evidence, coverage gaps and source repla
   try {
     await writeFile(original, benign);
     let inspectedPath;
-    const result = await inspectLinuxExecutable(original, async snapshot => {
+    const result = await inspectLinuxExecutable(original, async (snapshot, signal, bytes) => {
       inspectedPath = snapshot;
       assert.notEqual(snapshot, original);
       assert.deepEqual(await readFile(snapshot), benign);
+      assert.equal(bytes, benign.length);
+      assert.equal(signal.aborted, false);
       assert.equal((await stat(snapshot)).mode & 0o777, 0o400);
       return { verdict: "safe", analysisState: "completed", sha256 };
     });
