@@ -4,12 +4,17 @@ pkgver=@VERSION@
 pkgrel=12
 pkgdesc='Academic desktop security and diagnostics for Linux (experimental)'
 _edition=@EDITION@
+_lab_release=@LAB_RELEASE@
 conflicts=('cybersafe-assistant-nigor')
 if [[ $_edition == nigor ]]; then
   pkgname=cybersafe-assistant-nigor
   pkgrel=9
   pkgdesc='CyberSafe Assistant Nigor OS Edition with optional account (experimental)'
   conflicts=('cybersafe-assistant-linux-lite')
+fi
+if [[ $_lab_release != 0 ]]; then
+  pkgrel=$_lab_release
+  pkgdesc="$pkgdesc — laboratório local"
 fi
 arch=('x86_64')
 url='https://github.com/MatrixChill/cybersafe-assistant'
@@ -119,6 +124,10 @@ package() {
       "$pkgdir/usr/lib/systemd/user/cybersafe-linux.service" "$target/diagnose.mjs"
     sed -i 's/^Name=CyberSafe Assistant.*/Name=CyberSafe Assistant Nigor OS/' \
       "$pkgdir/usr/share/applications/cybersafe-assistant-linux-lite.desktop"
+  fi
+  if [[ $_lab_release != 0 ]]; then
+    # The lab build keeps the same service and profile. It has no update feed.
+    printf '{"edition":"%s","schema":2,"publicKeys":[]}\n' "$_edition" > "$target/update-channel.json"
   fi
   ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron \
     scripts/linux-lite/arch/collect-licenses.mjs "$target" \
