@@ -26,17 +26,20 @@ import {
  */
 const execFileAsync = promisify(execFile);
 
-/** A 1 GiB, o laboratório Linux perdeu a unidade tanto no FreshClam como
- * na carga local do ClamAV. Esta recusa antecede novos processos pesados.
- * O teto e a memória disponível são reavaliados a cada tentativa. Um daemon
- * residente continua sujeito à validação de identidade e base. */
-export function coldClamavMemoryRefusal(): string | null {
+/** Uma base carregada ocupa cerca de 1 GiB. Durante uma recarga sequencial,
+ * o daemon liberta temporariamente a base antiga. Essa folga não pode ser
+ * usada para iniciar outro processo: ambos voltam a precisar da base. */
+export function coldClamavMemoryRefusal({ residentConfigured = false } = {}): string | null {
   if (process.platform !== "linux") return null;
+  const loadBudget = 1024 ** 3;
   const physical = os.totalmem();
   const constrained = process.constrainedMemory();
   const budget = constrained > 0 ? Math.min(physical, constrained) : physical;
   const available = process.availableMemory?.();
-  if ((budget > 0 && budget <= 1024 ** 3) || (available !== undefined && available <= 1024 ** 3)) {
+  if (residentConfigured && budget > 0 && budget <= 2 * loadBudget) {
+    return "O limite de memória não permite carregar outra base ClamAV enquanto o daemon está configurado. Aguarda pelo motor residente.";
+  }
+  if ((budget > 0 && budget <= loadBudget) || (available !== undefined && available <= loadBudget)) {
     return "Memória insuficiente para carregar as assinaturas ClamAV no processo local.";
   }
   return null;
@@ -4048,7 +4051,7 @@ export class ClamavBridge {
    * vida dos scans. `probeClamavLoad` ficou como runner puro dos testes.
    */
   private async runLoadProof(chosen: ClamavDbCandidate): Promise<ClamavLoadProof> {
-    const memoryRefusal = coldClamavMemoryRefusal();
+    const memoryRefusal = coldClamavMemoryRefusal({ residentConfigured: this.daemon !== null });
     if (memoryRefusal) {
       return { stdout: null, stderr: null, exitCode: null, reason: "memory-budget", error: memoryRefusal };
     }
@@ -4173,7 +4176,7 @@ export class ClamavBridge {
       }
 
       const spawnFn = this.options.spawn ?? spawnClamav;
-      const memoryRefusal = coldClamavMemoryRefusal();
+      const memoryRefusal = coldClamavMemoryRefusal({ residentConfigured: this.daemon !== null });
       if (memoryRefusal) {
         return { stdout: null, stderr: null, exitCode: null, reason: "memory-budget", error: memoryRefusal };
       }
@@ -4842,7 +4845,7 @@ export class ClamavBridge {
       if (revision !== this.databaseGeneration) {
         return unavailable("As definições ClamAV mudaram enquanto a análise aguardava vaga. Repete a análise.");
       }
-      const memoryRefusal = coldClamavMemoryRefusal();
+      const memoryRefusal = coldClamavMemoryRefusal({ residentConfigured: this.daemon !== null });
       if (memoryRefusal) {
         this._health = { status: "degraded", reason: "memory-budget", detail: memoryRefusal };
         return { ...unavailable(memoryRefusal), status: this._health };
