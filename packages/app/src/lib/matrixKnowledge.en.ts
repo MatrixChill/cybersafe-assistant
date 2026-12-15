@@ -1,6 +1,7 @@
 import type { MatrixIntent } from "./matrixKnowledge";
 
 export const englishMatrixReplies = {
+  "clamav-memoria": "ClamAV needs memory to load and reload its signatures. When the daemon is available, it can reuse the loaded database. If memory is insufficient or reloading prevents a check, that scan may be **inconclusive**. Once the engine is active again, its status confirms current availability. Open **View engine status** on the Dashboard and check the individual scan in History.",
   "clamav-degradado": "ClamAV is shown as active after it loads its signatures and passes a scan of a benign file. A degraded state means that check was not confirmed. Open **View engine status** on the Dashboard to see whether signatures are missing, the check timed out or the engine is still starting.",
   "prova-carga": "The ClamAV health check loads the signature database and scans a benign file. If the check times out and the child process has not exited, CyberSafe waits for a confirmed exit before reusing that slot.",
   "cobertura-recuperacao": "Coverage recovery means the scan queue rejected some attempts and CyberSafe is trying those paths again. Coverage returns to confirmed only after the current file versions have been analysed. Unavailable or deleted files are accounted for separately.",
@@ -13,6 +14,7 @@ export const englishMatrixReplies = {
   clamav: "**ClamAV** is an open-source antivirus engine that checks files against a signature database. Loading or refreshing the database can take time. **Checking** means a health check is still running.",
   yara: "**YARA** matches rules against file content. Rules differ in the strength of the evidence they provide. An incomplete YARA check is a coverage gap, and cannot establish that the file is safe.",
   hashdb: "**HashDB** compares the SHA-256 of the entire file against known signatures. An exact match applies to that file identity. Automatic quarantine has additional policy, confidence and identity requirements.",
+  virustotal: "In editions that include this integration, open **External integrations** to configure your personal key and read the API terms. You can also request a lookup in **Threats** when a detection has a SHA-256 hash. The lookup you request shares only the SHA-256 hash. The external report does not change the local verdict, and a missing report does not establish that the file is safe. Keep the key out of chat.",
   nativo: "The **native engine** is a C++ component that inspects files on the computer. Its failure or absence leaves part of the scan unconfirmed.",
   eicar: "**EICAR** is an inert antivirus test file. Its detection can demonstrate that a specific test path worked. Windows Defender may intercept it first, which is an external detection rather than evidence of detection by CyberSafe.",
   "quarentena-motivo": "Quarantine records explain which engine supplied the evidence and whether isolation was confirmed. Open **Quarantine → Details** for the reason and SHA-256. Automatic isolation requires the configured policy and confirmed criteria.",

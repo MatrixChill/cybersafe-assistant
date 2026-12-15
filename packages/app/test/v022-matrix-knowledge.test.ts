@@ -88,6 +88,33 @@ test("perguntas do produto respondem localmente mesmo no modo Online", () => {
   assert.equal(motivoDoEncaminhamentoLocal(base), null);
 });
 
+test("MATRIX explica a reputação VirusTotal localmente nas duas línguas", () => {
+  const base = { perguntaProcesso: false, perguntaSegurancaLocal: false, identidadePerdida: false, perigo: false, foraDoTema: false, consentimentoProcesso: false, temContextoProcesso: false, modoLocal: false };
+  for (const [language, texto, guard] of [
+    ["pt-PT", "O SHA-256 no VirusTotal prova que o ficheiro é seguro?", /não altera o veredicto local/],
+    ["en", "Can I scan a hash with VirusTotal?", /does not change the local verdict/],
+  ] as const) {
+    const intent = classificarIntencao(texto, language);
+    assert.equal(intent, "virustotal");
+    assert.equal(motivoDoEncaminhamentoLocal({
+      ...base, texto, respostaDoProduto: INTENCOES_DO_PRODUTO.has(intent),
+    }), "conhecimento-produto");
+    assert.match(respostaLocal(intent, language), guard);
+  }
+});
+
+test("MATRIX distingue recarga e pressão de memória de um veredicto concluído", () => {
+  for (const [language, question, expected] of [
+    ["pt-PT", "O ClamAV está degradado por falta de memória?", /inconclusiva/],
+    ["en", "Why does clamd need memory during a reload?", /inconclusive/],
+  ] as const) {
+    const intent = classificarIntencao(question, language);
+    assert.equal(intent, "clamav-memoria");
+    assert.ok(INTENCOES_DO_PRODUTO.has(intent));
+    assert.match(respostaLocal(intent, language), expected);
+  }
+});
+
 test("seguimento: «Posso fechá-lo?» e «usa tanta RAM» referem o processo selecionado", () => {
   const alvo = { pid: 4242, startedAt: "2026-11-06T10:00:00.000Z" };
   assert.equal(isProcessQuestion("Posso fechá-lo?"), true);

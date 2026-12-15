@@ -18,6 +18,7 @@ import { englishMatrixReplies } from "./matrixKnowledge.en";
 
 export type MatrixIntent =
   | "clamav-degradado"
+  | "clamav-memoria"
   | "prova-carga"
   | "cobertura-recuperacao"
   | "usb"
@@ -30,6 +31,7 @@ export type MatrixIntent =
   | "clamav"
   | "yara"
   | "hashdb"
+  | "virustotal"
   | "nativo"
   | "eicar"
   | "quarentena-motivo"
@@ -65,6 +67,8 @@ export function contemTermo(texto: string, termo: string): boolean {
 }
 
 const algum = (texto: string, termos: readonly string[]) => termos.some((t) => contemTermo(texto, t));
+const memoriaClamav = (texto: string) => algum(texto, ["clamav", "clamscan", "clamd"])
+  && algum(texto, ["ram", "memoria", "memory", "oom", "recarga", "reload"]);
 
 /**
  * Ordem = prioridade. As intenções específicas (quarentena-motivo, EICAR,
@@ -79,6 +83,7 @@ const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
   ["inconclusivo", (t) => algum(t, ["inconclusivo", "inconclusiva", "inconclusivos", "inconclusivas", "nao concluida", "nao concluido"])],
   // v0.2.3 — perguntas específicas sobre os problemas reais observados.
   ["prova-carga", (t) => algum(t, ["prova de carga", "vaga envenenada", "prova recusada"])],
+  ["clamav-memoria", memoriaClamav],
   ["clamav-degradado", (t) => algum(t, ["clamav", "clamscan"]) && algum(t, ["degradado", "degradada", "indisponivel", "falha", "falhou", "nao funciona", "nao esta ativo"])],
   ["cobertura-recuperacao", (t) => algum(t, ["em recuperacao", "a recuperar", "recuperacao da cobertura", "cobertura em recuperacao"])],
   ["usb", (t) => algum(t, ["usb", "pen", "pendrive", "pen drive", "dispositivo externo", "disco externo"])],
@@ -87,6 +92,7 @@ const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
   ["degradado", (t) => algum(t, ["degradado", "degradada", "limitacoes", "com limitacoes", "cobertura nao confirmada"])],
   ["clamav", (t) => algum(t, ["clamav", "clamscan"])],
   ["yara", (t) => algum(t, ["yara"])],
+  ["virustotal", (t) => algum(t, ["virustotal"])],
   ["hashdb", (t) => algum(t, ["hashdb", "base de hashes", "base de assinaturas", "hash", "sha-256", "sha256"])],
   ["nativo", (t) => algum(t, ["motor nativo", "native engine", "c++"])],
   ["motores", (t) => algum(t, ["motores", "quatro motores", "4 motores", "motor"])],
@@ -110,6 +116,8 @@ const REGRAS: ReadonlyArray<readonly [MatrixIntent, (t: string) => boolean]> = [
 ];
 
 const englishRules: ReadonlyArray<readonly [MatrixIntent, (text: string) => boolean]> = [
+  ["clamav-memoria", memoriaClamav],
+  ["virustotal", t => contemTermo(t, "virustotal")],
   ["quarentena-restauro", t => algum(t, ["restore", "restoring"]) && algum(t, ["quarantine", "file", "isolated"])],
   ["quarentena-motivo", t => algum(t, ["why", "reason"]) && algum(t, ["quarantine", "quarantined", "isolated"])],
   ["quarentena", t => algum(t, ["quarantine", "quarantined"])],
@@ -152,6 +160,8 @@ export const MATRIX_APRESENTACAO =
   "O que gostarias de fazer hoje?";
 
 const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
+  "clamav-memoria":
+    "O ClamAV precisa de memória para carregar e recarregar as assinaturas. Um daemon disponível pode reutilizar a base já carregada. Se faltar memória ou a recarga impedir uma verificação, essa análise pode ficar **inconclusiva**. O regresso do motor ao estado Ativo só confirma a disponibilidade atual. Vê **Ver estado dos motores** no Painel e consulta o resultado dessa análise no Histórico.",
   "clamav-degradado":
     "O ClamAV só aparece **Ativo** depois de uma prova real: carrega a base de assinaturas e analisa um ficheiro benigno. Aparece degradado quando essa prova não se confirma. As causas mais comuns:\n\n" +
     "- **carga lenta** — o computador está ocupado ou outro antivírus está a analisar a base; o CyberSafe tenta de novo com mais tempo (até 2 minutos);\n" +
@@ -200,6 +210,8 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
     "O **YARA** usa regras que descrevem padrões de malware (texto, bytes, estruturas). Uma regra marcada como evidência forte pesa mais do que uma genérica. Se o YARA não concluir a leitura de um ficheiro, isso aparece como lacuna, nunca como «limpo».",
   hashdb:
     "A **HashDB** compara o **SHA-256 do ficheiro inteiro** com uma base de assinaturas verificadas. Só uma coincidência exata conta: mudar um único byte muda o hash. É por isso a prova mais forte — e a única que o CyberSafe aceita para isolar automaticamente, quando ativas essa política.",
+  virustotal:
+    "Nas edições que incluem esta integração, abre **Integrações externas** para configurar a tua chave pessoal e consultar as condições da API. Também podes pedir uma consulta em **Ameaças** quando a deteção tem um SHA-256. A consulta que pedes partilha apenas o SHA-256. O relatório externo não altera o veredicto local, e a ausência de resultados não confirma que o ficheiro seja seguro. Não partilhes a chave no chat.",
   nativo:
     "O **motor nativo** é um componente em C++ que analisa ficheiros diretamente no PC, de forma rápida. Se não estiver disponível ou falhar, o resultado da análise fica marcado como incompleto em vez de ser dado como seguro.",
   eicar:
@@ -283,10 +295,10 @@ const RESPOSTAS: Record<Exclude<MatrixIntent, "versao">, string> = {
  * fornecedor no modo Online.
  */
 export const INTENCOES_DO_PRODUTO: ReadonlySet<MatrixIntent> = new Set<MatrixIntent>([
-  "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "nativo", "eicar",
+  "saudacao", "identidade", "capacidades", "motores", "clamav", "yara", "hashdb", "virustotal", "nativo", "eicar",
   "quarentena-motivo", "quarentena-restauro", "quarentena", "inconclusivo", "degradado",
   "tempo-real", "scanner", "atualizacoes", "otimizar",
-  "clamav-degradado", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao",
+  "clamav-degradado", "clamav-memoria", "prova-carga", "cobertura-recuperacao", "usb", "arranque", "versao",
 ]);
 
 export function respostaLocal(intencao: MatrixIntent, language: AppLanguage = "pt-PT"): string {
