@@ -10,13 +10,16 @@ test("PDF consolidado em EN: lang, títulos e nota de limites", () => {
   const html = generateConsolidatedPdfHtml(r, "en");
   assert.match(html, /<html lang="en">/);
   assert.match(html, /Executive Summary/);
+  assert.match(html, /<title>CyberSafe Assistant — Consolidated Security Report<\/title>/);
+  assert.match(html, /content: "Page " counter\(page\) " of " counter\(pages\);/);
   assert.match(html, /not an absolute guarantee/);
   assert.match(r.summaryText, /^Consolidated report of 1 scan/);
-  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ""), /Resumo Executivo|Cronologia/);
+  assert.doesNotMatch(html.replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, ""), /Resumo Executivo|Cronologia|Página/);
 });
 
 test("PDF consolidado mantém PT-PT por omissão", () => {
   const html = generateConsolidatedPdfHtml(buildConsolidatedScanReport([entry]));
   assert.match(html, /<html lang="pt-PT">/);
   assert.match(html, /Resumo Executivo/);
+  assert.match(html, /content: "Página " counter\(page\) " de " counter\(pages\);/);
 });

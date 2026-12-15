@@ -73,13 +73,13 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport, lang
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
-<title>CyberSafe Assistant — Relatório Consolidado de Segurança</title>
+<title>CyberSafe Assistant — ${L("Relatório Consolidado de Segurança", "Consolidated Security Report")}</title>
 <style>
   @page {
     size: A4 portrait;
     margin: 15mm 12mm 15mm 12mm;
     @bottom-right {
-      content: "Página " counter(page) " de " counter(pages);
+      content: "${L("Página ", "Page ")}" counter(page) "${L(" de ", " of ")}" counter(pages);
       font-family: 'Segoe UI', system-ui, sans-serif;
       font-size: 9pt;
       color: #64748b;
