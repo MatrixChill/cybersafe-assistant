@@ -104,6 +104,7 @@ let explicacaoPendente: any = null;
 const setExplicacaoPendente = (v: any) => { explicacaoPendente = typeof v === "function" ? v(explicacaoPendente) : v; };
 
 let phase = "idle";
+const setActiveStage = (_stage: string) => {};
 const setPhase = (v: any) => { phase = v; };
 const setMode = (_v: string) => {};
 let messages: any[] = [{ role: "assistant", content: "Oi! Tudo bem? Em que posso ajudar?" }];

@@ -123,6 +123,7 @@ export interface LocalSecuritySnapshotInput {
 /** Resposta pronta para o chat. */
 export interface LocalSecurityAnswer {
   reply: string;
+  evidence: "observed" | "limitations";
 }
 
 /**
@@ -382,6 +383,7 @@ export async function answerLocalSecurityQuestion(
   if (!bridge) {
     const now = clock();
     return {
+      evidence: "limitations",
       reply: buildLocalSecurityReply({
         protection: null,
         hardware: null,
@@ -413,6 +415,8 @@ export async function answerLocalSecurityQuestion(
 
   const now = clock();
   return {
+    evidence: [protectionResult, hardwareResult, pcStateResult, threatsResult]
+      .some(result => result.status === "fulfilled" && result.value != null) ? "observed" : "limitations",
     reply: buildLocalSecurityReply({
       protection:
         protectionResult.status === "fulfilled" ? protectionResult.value : null,

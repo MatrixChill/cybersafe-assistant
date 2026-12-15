@@ -383,6 +383,7 @@ const streamedRef = { current: "" };
 const setStreamed = (_v: string) => {};
 const setOfertaIa = (_v: any) => {};
 const setInput = (_v: string) => {};
+const setActiveStage = (_stage: string) => {};
 const setPhase = (_v: string) => {};
 const setMode = (_v: string) => {};
 const processDiagnostic: any = { measuredAt: "2026-10-22T20:00:00.000Z", ram: { totalMb: 16384, usedMb: 12000, availableMb: 4384 }, cpuPercent: 37.5, topProcesses: [], trends: [], limitations: [], recommendations: [] };

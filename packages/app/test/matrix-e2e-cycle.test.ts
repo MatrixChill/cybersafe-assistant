@@ -236,9 +236,9 @@ test("N/Q: o cartão é compacto, só abre com pendente/decisão, e há uma só 
 
 test("H/T/U: a origem é por resposta; a configuração não ocupa o eixo do pedido", () => {
   const barra = SRC.slice(SRC.indexOf("data-matrix-status-bar"), SRC.indexOf("data-matrix-privacy-bar"));
-  assert.match(barra, /matrixRoutingStateLabel\(estadoVisivel, language\) \?\? translate\("Sem pedido em curso", "No request in progress"\)/);
+  assert.match(barra, /matrixRoutingStateLabel\(estadoVisivel, language\) \?\? matrixOrbLabel\(orb, language\)/);
   assert.doesNotMatch(barra, /matrixConfigLabel/, "configuração no eixo do pedido confundia «verificado» com «respondeu»");
-  assert.equal((SRC.match(/matrixConfigLabelHonesto\(mode\)/g) ?? []).length, 1, "a configuração vive só no cabeçalho");
+  assert.equal((SRC.match(/matrixConfigLabelHonesto\(mode, language\)/g) ?? []).length, 1, "a configuração vive só no cabeçalho");
 });
 
 test("O/R: a caixa de escrita fica fixa fora do scroll, e o erro oferece nova tentativa", () => {

@@ -1,0 +1,67 @@
+.matrix-orb {
+  --orb-hue: 181;
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  flex: none;
+  border: 1px solid oklch(70% 0.13 var(--orb-hue) / 0.55);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #153b4c 0%, #0c202e 55%, #07101f 88%);
+  box-shadow: inset 0 0 10px #0008, 0 0 12px oklch(70% 0.13 var(--orb-hue) / 0.22);
+}
+
+.matrix-orb__core {
+  inline-size: 57%;
+  block-size: 57%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 29%, #e7fbff, oklch(80% 0.16 var(--orb-hue)) 25%, oklch(51% 0.15 var(--orb-hue)) 62%, #10172a 82%);
+  box-shadow: 0 0 7px oklch(78% 0.14 var(--orb-hue) / 0.55);
+}
+
+.matrix-orb__orbit {
+  position: absolute;
+  inline-size: 101%;
+  block-size: 45%;
+  border: 1px solid oklch(87% 0.12 var(--orb-hue) / 0.77);
+  border-radius: 50%;
+  transform: rotate(-35deg);
+}
+
+.matrix-orb[data-matrix-orb="received"] { --orb-hue: 205; }
+.matrix-orb[data-matrix-orb="local"] { --orb-hue: 155; }
+.matrix-orb[data-matrix-orb="provider"] { --orb-hue: 285; }
+.matrix-orb[data-matrix-orb="responding"] { --orb-hue: 218; }
+.matrix-orb[data-matrix-orb="offline"],
+.matrix-orb[data-matrix-orb="no-key"] { --orb-hue: 77; }
+.matrix-orb[data-matrix-orb="error"] { --orb-hue: 27; }
+
+@keyframes matrix-orb-orbit {
+  from { transform: rotate(-35deg); }
+  to { transform: rotate(325deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .matrix-orb:is([data-matrix-orb="received"], [data-matrix-orb="local"], [data-matrix-orb="provider"], [data-matrix-orb="responding"]) .matrix-orb__orbit {
+    animation: matrix-orb-orbit 2s linear infinite;
+  }
+}
+
+.matrix-evidence {
+  margin-block-start: 0.5rem;
+  border-block-start: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.matrix-evidence summary {
+  padding-block: 0.4rem 0.2rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+.matrix-evidence summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.matrix-evidence p { margin-block: 0.3rem; }
+.matrix-evidence strong { display: block; color: var(--foreground); }
+
