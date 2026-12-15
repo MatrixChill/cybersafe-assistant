@@ -80,10 +80,16 @@ export function classeTermica(device: PcThermalDevice, celsius: number | null | 
   return banda ? TEXTO[banda] : NEUTRO_TEXTO;
 }
 
-export function motivoTermico(device: PcThermalDevice, celsius: number | null | undefined): string {
+export function motivoTermico(device: PcThermalDevice, celsius: number | null | undefined, language: "pt-PT" | "en" = "pt-PT"): string {
   const banda = pcThermalBand(device, celsius);
-  if (!banda) return "sem leitura de temperatura";
   const limiar = PC_THERMAL_BANDS[device];
+  if (language === "en") {
+    if (!banda) return "no temperature reading";
+    if (banda === "alert") return `possible overheating: above ${limiar.alert} °C`;
+    if (banda === "watch") return `warm: above ${limiar.watch} °C`;
+    return "within the generic display band";
+  }
+  if (!banda) return "sem leitura de temperatura";
   if (banda === "alert") return `possível sobreaquecimento — acima de ${limiar.alert} °C`;
   if (banda === "watch") return `quente — acima de ${limiar.watch} °C`;
   return "dentro da banda genérica de apresentação";

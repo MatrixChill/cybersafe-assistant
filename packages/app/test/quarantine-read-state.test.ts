@@ -129,8 +129,8 @@ describe("verificação estrutural (não simula eventos)", () => {
     const chama = fontePagina.indexOf("await onChanged();", abre);
     const liberta = fontePagina.indexOf("setARecarregar(false)", abre);
     assert.ok(abre > 0 && chama > abre && liberta > chama, "recarregar → onChanged → libertar o botão");
-    assert.match(fontePagina, /\{falhouLeitura \? QUARENTENA_TENTAR_NOVAMENTE : QUARENTENA_ATUALIZAR\}/);
-    assert.match(fontePagina, /aria-label=\{QUARENTENA_ATUALIZAR_ARIA\}/, "o botão tem nome acessível");
+    assert.match(fontePagina, /\{falhouLeitura \? text\(QUARENTENA_TENTAR_NOVAMENTE, "Try again"\) : text\(QUARENTENA_ATUALIZAR, "Refresh"\)\}/);
+    assert.match(fontePagina, /aria-label=\{text\(QUARENTENA_ATUALIZAR_ARIA, "Refresh quarantine from the service"\)\}/, "o botão tem nome acessível");
   });
 
   test("o texto interno do runtime não vai para o ecrã na quarentena", () => {

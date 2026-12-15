@@ -79,11 +79,10 @@ describe("2 — ReportsPage e MonitorPage nao passam raw status", () => {
 
   test("ProtectionDetails e o terceiro sitio, e usa a mesma fonte", () => {
     const src = ler("components/ProtectionDetails.tsx");
-    // Os 4 badges chamam engineStatusText diretamente (a tabela STATUS_META).
-    // O WFP NAO chama: delega em wfpModuleDisplay, que esta em
-    // protectionHealth.ts e chama a MESMA funcao. Uma fonte, nao cinco palpites.
-    const usos = src.match(/engineStatusText\(/g) ?? [];
-    assert.equal(usos.length, 4, `esperava 4 badges, encontrei ${usos.length}`);
+    // Os quatro motores percorrem o mesmo mapa de estados, com o idioma da app.
+    // O WFP delega em wfpModuleDisplay, que utiliza o mesmo mapa.
+    assert.match(src, /ENGINE_ROWS\.map/);
+    assert.match(src, /engineStatusText\(status, language\)/);
     assert.ok(src.includes("wfpModuleDisplay"), "o WFP tem de continuar delegado a protectionHealth");
   });
 

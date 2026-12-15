@@ -60,9 +60,9 @@ test('authorization is bound to the instance actually in cause, with the field a
   assert.match(cartao, /data-matrix-consent-revoke/, 'tem de existir revogação explícita e sempre alcançável');
   assert.match(cartao, /disabled=\{enviando\}/, 'o botão só pode estar desactivado enquanto um envio está em curso');
   assert.match(cartao, /data-matrix-consent-details/, 'os detalhes completos têm de existir');
-  assert.match(cartao, /<summary[^>]*>Ver detalhes<\/summary>/, 'os detalhes começam recolhidos');
-  assert.match(cartao, /Envia ao fornecedor de IA apenas: \{CAMPOS_AUTORIZADOS\.join\(", "\)\}/, 'o âmbito tem de ser listado');
-  assert.match(cartao, /Nunca envia: \{CAMPOS_NUNCAS_AUTORIZADOS\.join\(", "\)\}/, 'o que nunca sai tem de estar escrito');
+  assert.match(cartao, /<summary[^>]*>\{translate\("Ver detalhes", "View details"\)\}<\/summary>/, 'os detalhes começam recolhidos');
+  assert.match(cartao, /translate\("Envia ao fornecedor de IA apenas:\s*", "The AI provider receives only:\s*"\)\}\s*\{CAMPOS_AUTORIZADOS\.join\(", "\)\}/, 'o âmbito tem de ser listado');
+  assert.match(cartao, /translate\("Nunca envia:\s*", "Never shared:\s*"\)\}\s*\{CAMPOS_NUNCAS_AUTORIZADOS\.join\(", "\)\}/, 'o que nunca sai tem de estar escrito');
   assert.match(cartao, /AMBITO_CONSENTIMENTO\.duracaoMs/, 'a duração tem de ser declarada, não implicada');
   assert.match(cartao, /data-matrix-consent-target/, 'o cartão tem de identificar o alvo (PID ou máquina)');
   assert.match(cartao, /fornecedor/, 'o cartão tem de identificar o fornecedor');

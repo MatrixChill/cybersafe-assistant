@@ -15,14 +15,15 @@
  *  · com `phase` ausente (serviço antigo / não comunicada) diz-se isso mesmo, e
  *    a frase sobre a percentagem só afirma percentagem quando ela é um número.
  */
-import type { ScanPhase } from "@cybersafe/shared-types";
+import type { AppLanguage, ScanPhase } from "@cybersafe/shared-types";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 /** Ordem do contrato `ScanPhase` em `shared-types`. */
-export const FASES: { fase: ScanPhase; nome: string }[] = [
-  { fase: "preparing", nome: "Preparar análise" },
-  { fase: "gathering", nome: "Recolher ficheiros" },
-  { fase: "scanning", nome: "Analisar" },
-  { fase: "finalizing", nome: "Fechar relatório" },
+export const FASES: { fase: ScanPhase; nome: string; nomeEn: string }[] = [
+  { fase: "preparing", nome: "Preparar análise", nomeEn: "Prepare scan" },
+  { fase: "gathering", nome: "Recolher ficheiros", nomeEn: "Collect files" },
+  { fase: "scanning", nome: "Analisar", nomeEn: "Scan" },
+  { fase: "finalizing", nome: "Fechar relatório", nomeEn: "Finish report" },
 ];
 
 const ORDEM: Record<ScanPhase, number> = {
@@ -56,6 +57,7 @@ export function ScanPhaseList({
   status: string;
   progress: number;
 }) {
+  const { language, text } = useAppLanguage();
   const valida = percentagemValida(progress);
   const terminada = status === "completed" || status === "failed" || status === "cancelled";
   return (
@@ -65,7 +67,8 @@ export function ScanPhaseList({
       data-estado={status}
       data-fases-inferidas="false"
     >
-      {FASES.map(({ fase, nome }) => {
+      {FASES.map(({ fase, nome: nomePt, nomeEn }) => {
+        const nome = language === "en" ? nomeEn : nomePt;
         const atual = faseAtual(fase, phase);
         return (
           <span
@@ -83,21 +86,22 @@ export function ScanPhaseList({
       {!phase && (
         <p className="caption" role="status">
           {valida
-            ? "O serviço não comunica em que fase está; apenas a percentagem recebida é afirmada."
+            ? text("O serviço não comunica em que fase está; apenas a percentagem recebida é afirmada.", "The service does not report its current phase; only the percentage received is shown.")
             : terminada
-              ? "O serviço não comunicou as fases desta análise, nem uma percentagem válida. Nada é concluído sobre o que aconteceu."
-              : "O serviço não comunicou a fase nem uma percentagem válida. Nada é afirmado sobre o progresso."}
+              ? text("O serviço não comunicou as fases desta análise, nem uma percentagem válida. Nada é concluído sobre o que aconteceu.", "The service did not report this scan's phases or a valid percentage. Nothing is concluded about what happened.")
+              : text("O serviço não comunicou a fase nem uma percentagem válida. Nada é afirmado sobre o progresso.", "The service did not report the phase or a valid percentage. Nothing is claimed about progress.")}
         </p>
       )}
       {phase && !valida && (
         <p className="caption" role="status">
-          Fase comunicada: {nomeDe(phase)}. Percentagem não recebida — não é desenhada.
+          {text(`Fase comunicada: ${nomeDe(phase, language)}. Percentagem não recebida — não é desenhada.`, `Reported phase: ${nomeDe(phase, language)}. No percentage received, so none is drawn.`)}
         </p>
       )}
     </div>
   );
 }
 
-function nomeDe(phase: ScanPhase): string {
-  return FASES.find((f) => f.fase === phase)?.nome ?? phase;
+function nomeDe(phase: ScanPhase, language: AppLanguage): string {
+  const fase = FASES.find((f) => f.fase === phase);
+  return (language === "en" ? fase?.nomeEn : fase?.nome) ?? phase;
 }

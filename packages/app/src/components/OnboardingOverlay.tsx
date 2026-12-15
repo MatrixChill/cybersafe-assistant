@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { markOnboardingSeen } from "../lib/onboarding";
 import { protecaoLinux } from "../lib/platformTruth";
 import { MatrixAvatar } from "./MatrixAvatar";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 
 export interface OnboardingStep {
   icon: typeof Shield;
@@ -37,6 +38,27 @@ const STEPS: OnboardingStep[] = [
   },
 ];
 
+const STEPS_EN: OnboardingStep[] = [
+  {
+    icon: Shield,
+    title: "Real-time protection",
+    description: "CyberSafe monitors processes, files, network activity and system status. Suspicious activity is shown with its priority.",
+    highlight: "The dashboard shows the confirmed status of each security engine.",
+  },
+  {
+    icon: FileSearch,
+    title: "Security scan",
+    description: "Run a quick or deep computer scan, or scan a file or folder. Progress updates while the scan runs.",
+    highlight: "Drag in a file or choose Quick scan in Security Scan.",
+  },
+  {
+    icon: Sparkles,
+    title: "MATRIX, your assistant",
+    description: "Ask about your computer in your own words. MATRIX uses available evidence to explain what it can confirm.",
+    highlight: "Open the floating chat on the right whenever you need it.",
+  },
+];
+
 interface OnboardingOverlayProps {
   onDone?: () => void;
   onSkip?: () => void;
@@ -48,12 +70,14 @@ interface OnboardingOverlayProps {
 }
 
 export function OnboardingOverlay({ onDone, onSkip, plataforma = null }: OnboardingOverlayProps) {
+  const { language, text } = useAppLanguage();
+  const steps = language === "en" ? STEPS_EN : STEPS;
   const [step, setStep] = useState(0);
-  const total = STEPS.length;
+  const total = steps.length;
   /* A primeira página nomeia o mecanismo de proteção. Em Linux o mecanismo é a
      leitura periódica e não há contenção, por isso só a escrita muda: o ícone, o
      destaque e as contas do passo ficam exatamente como estão. */
-  const current = { ...STEPS[step], ...(step === 0 ? protecaoLinux(plataforma) : null) };
+  const current = { ...steps[step], ...(step === 0 ? protecaoLinux(plataforma, language) : null) };
   const isLast = step === total - 1;
   const Icon = current.icon;
 
@@ -76,7 +100,7 @@ export function OnboardingOverlay({ onDone, onSkip, plataforma = null }: Onboard
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 backdrop-blur-sm p-6">
+    <div lang={language} className="fixed inset-0 z-[200] flex items-center justify-center bg-background/70 backdrop-blur-sm p-6">
       <AnimatePresence mode="wait">
         <motion.div
           key={step}
@@ -94,12 +118,12 @@ export function OnboardingOverlay({ onDone, onSkip, plataforma = null }: Onboard
               <div className="flex items-center gap-2">
                 <MatrixAvatar mood="guide" size="sm" />
                 <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-widest">
-                  Boas-vindas — passo {step + 1} de {total}
+                  {text(`Boas-vindas — passo ${step + 1} de ${total}`, `Welcome — step ${step + 1} of ${total}`)}
                 </div>
               </div>
               <button
                 onClick={skip}
-                aria-label="Fechar boas-vindas"
+                aria-label={text("Fechar boas-vindas", "Close welcome guide")}
                 className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -127,11 +151,11 @@ export function OnboardingOverlay({ onDone, onSkip, plataforma = null }: Onboard
 
             {/* Dots */}
             <div className="flex items-center gap-2 mt-8">
-              {STEPS.map((_, i) => (
+              {steps.map((_, i) => (
                 <button
                   key={i}
                   onClick={() => setStep(i)}
-                  aria-label={`Ir para o passo ${i + 1}`}
+                  aria-label={text(`Ir para o passo ${i + 1}`, `Go to step ${i + 1}`)}
                   className={cn(
                     "h-1.5 rounded-full transition-all",
                     i === step ? "bg-primary w-8" : "bg-primary/25 w-4 hover:bg-primary/40",
@@ -145,7 +169,7 @@ export function OnboardingOverlay({ onDone, onSkip, plataforma = null }: Onboard
                 onClick={skip}
                 className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
               >
-                Agora não
+                {text("Agora não", "Not now")}
               </button>
               <button
                 onClick={next}
@@ -158,11 +182,11 @@ export function OnboardingOverlay({ onDone, onSkip, plataforma = null }: Onboard
               >
                 {isLast ? (
                   <>
-                    Começar <Check className="w-4 h-4" />
+                    {text("Começar", "Get started")} <Check className="w-4 h-4" />
                   </>
                 ) : (
                   <>
-                    Seguinte <ArrowRight className="w-4 h-4" />
+                    {text("Seguinte", "Next")} <ArrowRight className="w-4 h-4" />
                   </>
                 )}
               </button>

@@ -108,7 +108,7 @@ describe("R6-L5 4 — uma só casca de página", () => {
     for (const [nome, fonte] of [["OtimizarPage", read("src", "pages", "OtimizarPage.tsx")], ["SettingsPage", read("src", "pages", "SettingsPage.tsx")]] as const) {
       // A RAIZ, não um divisor qualquer: o que pode ter ritmo próprio é a
       // casca da página; por dentro, `space-y-*` é assunto de cada secção.
-      const raiz = /<div className="([^"]*page-shell[^"]*)"/.exec(fonte);
+      const raiz = /<div (?:lang=\{language\} )?className="([^"]*page-shell[^"]*)"/.exec(fonte);
       assert.ok(raiz, `${nome}: sem a casca partilhada na raiz`);
       assert.equal(/space-y-\d/.test(raiz[1]), false, `${nome}: espaçamento próprio na raiz: ${raiz[1]}`);
       assert.equal(/(^|\s)p-\d|lg:p-\d/.test(raiz[1]), false, `${nome}: margem própria na raiz: ${raiz[1]}`);
@@ -329,7 +329,7 @@ describe("R6-L5 4c — «Ver detalhes da proteção» é um botão, não um chip
     assert.match(fonte, /\{aLerEstado \? \(/);
     assert.match(fonte, /A ler o estado de proteção…/);
     assert.match(fonte, /const tom = aCorrer \? "proc" : tomVisual\(cartao\)/);
-    assert.match(fonte, /\{aCorrer \? "A consultar…" : classe\.rotulo\}/);
+    assert.match(fonte, /\{aCorrer \? text\("A consultar…", "Checking…"\) : classe\.rotulo\}/);
     // O diálogo não existe no markup enquanto está fechado (`open={false}`).
     assert.equal(html.includes("Ver detalhes técnicos"), false, "o modal renderiza sem estar aberto");
   });

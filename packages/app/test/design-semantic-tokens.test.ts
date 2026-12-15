@@ -157,7 +157,7 @@ describe("Painel — o nome das análises é o do Scanner, e o escopo fica no Sc
       { kind: "folder", rótulo: "Analisar uma Pasta" },
     ] as const;
     for (const { kind, rótulo } of acoes) {
-      assert.match(source, new RegExp(`>\\s*${rótulo}\\s*<`), `faltou a ação «${rótulo}» no Painel`);
+      assert.match(source, new RegExp(`>\\s*\\{text\\("${rótulo}\\s*", "[^"]+"\\)\\}\\s*<`), `faltou a ação «${rótulo}» no Painel`);
       assert.ok(tituloDe(kind).startsWith(rótulo), `«${rótulo}» diverge do cartão do Scanner («${tituloDe(kind)}»)`) ;
     }
     assert.equal(/Verifi(?:caç|cação)\s+(?:rápida|completa)/i.test(source), false,

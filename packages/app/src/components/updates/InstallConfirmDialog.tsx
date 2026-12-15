@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../contexts/AppLanguageContext";
 /**
  * TP-UPDATE-UI (17/10) / FINAL — modal de confirmação da instalação.
  *
@@ -25,6 +26,7 @@ export interface InstallConfirmDialogProps {
 }
 
 export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation, channel, onCancel, onConfirm }: InstallConfirmDialogProps) {
+  const { language, text } = useAppLanguage();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const cancelRef = useRef<HTMLButtonElement | null>(null);
 
@@ -62,6 +64,7 @@ export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation
       <div className="absolute inset-0 bg-black/60" aria-hidden onClick={onCancel} />
       <div
         ref={dialogRef}
+        lang={language}
         role="dialog"
         aria-modal="true"
         aria-labelledby="app-update-install-title"
@@ -70,19 +73,18 @@ export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation
         className="surface-elevated cyber-border relative w-full max-w-md rounded-2xl p-6 shadow-2xl"
       >
         <h3 id="app-update-install-title" className="font-mono text-lg font-bold text-foreground">
-          Instalar a atualização?
+          {text("Instalar a atualização? ", "Install the update? ")}
         </h3>
         <p id="app-update-install-description" className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Vais instalar a versão <span className="font-mono text-foreground">v{version}</span>. A instalação só
-          avança com a tua confirmação.
+          {text("Vais instalar a versão ", "You are about to install version ")}<span className="font-mono text-foreground">v{version}</span>{text(". A instalação só avança com a tua confirmação. ", ". Installation requires your confirmation. ")}
         </p>
-        {channel === "preview" && <p className="mt-3 rounded-lg border border-cyber-yellow/40 bg-cyber-yellow/10 px-3 py-2 text-xs text-foreground">Distribuição de avaliação: o Setup não tem assinatura Authenticode; o editor não é verificado pelo Windows.</p>}
+        {channel === "preview" && <p className="mt-3 rounded-lg border border-cyber-yellow/40 bg-cyber-yellow/10 px-3 py-2 text-xs text-foreground">{text("Distribuição de avaliação: o Setup não tem assinatura Authenticode; o editor não é verificado pelo Windows.", "Evaluation build. The setup has no Authenticode signature and Windows cannot verify the publisher.")}</p>}
         {requiresElevation && (
           <p
             className="mt-3 rounded-lg border border-cyber-yellow/40 bg-cyber-yellow/10 px-3 py-2 text-xs leading-relaxed text-foreground"
             data-testid="app-update-dialog-elevation"
           >
-            A instalação vai pedir permissões de administrador do Windows.
+            {text("A instalação vai pedir permissões de administrador do Windows. ", "Installation will request Windows administrator permissions. ")}
           </p>
         )}
         {!podeConfirmar && (
@@ -90,8 +92,7 @@ export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation
             className="mt-3 rounded-lg border border-cyber-yellow/40 bg-cyber-yellow/10 px-3 py-2 text-xs leading-relaxed text-foreground"
             data-testid="app-update-dialog-changed"
           >
-            A versão disponível ou as verificações mudaram enquanto este aviso estava aberto. Fecha e confirma de
-            novo.
+            {text("A versão disponível ou as verificações mudaram enquanto este aviso estava aberto. Fecha e confirma de novo. ", "The available version or security checks changed while this dialog was open. Close it and confirm again. ")}
           </p>
         )}
         <div className="mt-5 flex justify-end gap-3">
@@ -105,7 +106,7 @@ export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation
               "hover:bg-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
             )}
           >
-            Cancelar
+            {text("Cancelar ", "Cancel ")}
           </button>
           <button
             type="button"
@@ -118,7 +119,7 @@ export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation
               "disabled:opacity-50 disabled:pointer-events-none",
             )}
           >
-            Instalar agora
+            {text("Instalar agora ", "Install now ")}
           </button>
         </div>
       </div>

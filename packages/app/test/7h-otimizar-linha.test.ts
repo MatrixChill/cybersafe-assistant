@@ -257,7 +257,7 @@ describe("7H — topo: números, definição e anúncio", () => {
   });
 
   test("sem nada para correr, a ação diz «Nada por verificar» e explica porquê", () => {
-    assert.match(fonte, /porVerificar\.length === 0 \? "Nada por verificar"/,
+    assert.match(fonte, /porVerificar\.length === 0 \? text\("Nada por verificar", "No pending checks"\)/,
       "o botão continua a chamar-se «Verificar tudo agora (0)» estando desativado");
     assert.match(fonte, /\{!aExecutar && porVerificar\.length === 0 && \(/,
       "a razão do desativar não é dita junto do botão");

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../contexts/AppLanguageContext";
 /**
  * TP-UPDATE-UI (17/10) — módulo "Atualizações" das Definições.
  *
@@ -56,6 +57,7 @@ export interface UpdatesPanelProps {
 }
 
 export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
+  const { language, text } = useAppLanguage();
   // O que estava aberto na confirmação (versão vista na altura) + o instalar
   // que era possível na altura. Se mudar com o aviso aberto, confirmar bloqueia.
   const [confirmacao, setConfirmacao] = useState<{ version: string; channel: "stable" | "preview" } | null>(null);
@@ -76,8 +78,8 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
     snapshot !== null &&
     snapshot.progress !== undefined &&
     (snapshot.status === "downloading" || snapshot.status === "verifying");
-  const progress = showProgress && snapshot?.progress ? progressInfo(snapshot.progress) : null;
-  const busyLabel = busy !== null ? BUSY_LABELS[busy] ?? "A processar…" : null;
+  const progress = showProgress && snapshot?.progress ? progressInfo(snapshot.progress, language) : null;
+  const busyLabel = busy !== null ? text(BUSY_LABELS[busy] ?? "A processar…", "Processing…") : null;
   const installVersion = latest !== null ? latest.version : "";
   // Confirmação só continua válida enquanto a versão mostrada for a mesma que
   // estava quando o aviso abriu E o instalador continuar disponível (busy
@@ -87,7 +89,7 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
   const errorToShow =
     actionError ??
     (snapshot?.status === "error" && snapshot.error ? { code: snapshot.error.code, message: snapshot.error.message } : null);
-  const mappedError = errorToShow !== null ? errorCodeMessage(errorToShow.code) : "";
+  const mappedError = errorToShow !== null ? errorCodeMessage(errorToShow.code, language) : "";
   // Sem snapshot e sem leitura em curso, um erro é TERMINAL: a leitura não
   // respondeu dentro do prazo ou a ponte recusou. O único caminho daqui para
   // fora é um retry EXPLÍCITO do utilizador, que só relê o estado — nunca
@@ -95,12 +97,13 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
   // "consultar" para sempre) depois de a leitura fechar.
   const readFailed = bridgeAvailable && snapshot === null && !loading && actionError !== null;
   const readError = readFailed ? actionError : null;
-  const readErrorMessage = readError !== null ? errorCodeMessage(readError.code) : "";
+  const readErrorMessage = readError !== null ? errorCodeMessage(readError.code, language) : "";
   const panelStatus =
     snapshot?.status ?? (bridgeAvailable ? (readFailed ? "read-error" : "loading") : "no-bridge");
 
   return (
     <section
+      lang={language}
       className="surface-elevated cyber-border rounded-xl p-6"
       aria-busy={busy !== null}
       data-testid="app-update-panel"
@@ -111,8 +114,8 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
           <ArrowDownToLine className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h2 className="font-mono font-semibold text-foreground">Atualizações do CyberSafe</h2>
-          <p className="text-xs text-muted-foreground">Atualizações disponíveis para verificação. A instalação requer a sua confirmação.</p>
+          <h2 className="font-mono font-semibold text-foreground">{text("Atualizações do CyberSafe", "CyberSafe updates")}</h2>
+          <p className="text-xs text-muted-foreground">{text("Atualizações disponíveis para verificação. A instalação requer a sua confirmação.", "Check for updates here. Installation requires your confirmation.")}</p>
         </div>
       </div>
 
@@ -120,15 +123,14 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
         <div className="flex items-start gap-3 rounded-lg border border-border bg-secondary/50 p-4" data-testid="app-update-no-bridge">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
           <p className="text-sm leading-relaxed text-muted-foreground">
-            A ponte de atualizações não está disponível nesta janela (ambiente sem Electron ou preload
-            indisponível). Não é possível verificar, transferir nem instalar.
+            {text("A ponte de atualizações não está disponível nesta janela (ambiente sem Electron ou preload indisponível). Não é possível verificar, transferir nem instalar. ", "The update bridge is unavailable in this window. Checking, downloading and installation are unavailable. ")}
           </p>
         </div>
       )}
 
       {bridgeAvailable && loading && snapshot === null && (
         <p className="text-sm font-mono text-muted-foreground" data-testid="app-update-loading" aria-live="polite">
-          A consultar o estado das atualizações…
+          {text("A consultar o estado das atualizações… ", "Reading update status… ")}
         </p>
       )}
 
@@ -141,13 +143,13 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
         >
           <p className="text-sm font-mono text-destructive">{readErrorMessage}</p>
           {readError.message.length > 0 && readError.message !== readErrorMessage && (
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{readError.message}</p>
+            <p lang="pt-PT" className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{readError.message}</p>
           )}
           <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            Não foi iniciada nenhuma verificação, transferência nem instalação.
+            {text("Não foi iniciada nenhuma verificação, transferência nem instalação. ", "No update check, download or installation was started. ")}
           </p>
           <button type="button" data-testid="app-update-retry" onClick={actions.refresh} className={cn(BUTTON_SECONDARY, "mt-3")}>
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden /> Tentar novamente
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden />{text(" Tentar novamente ", " Try again ")}
           </button>
         </div>
       )}
@@ -157,14 +159,14 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
           {/* Estado: texto (aria-live) + chip com o status REAL do contrato. */}
           <div className="flex items-start justify-between gap-3" aria-live="polite">
             <p className="text-sm text-foreground leading-relaxed" data-testid="app-update-status-text">
-              {statusSummary(snapshot)}
+              {statusSummary(snapshot, language)}
             </p>
             <span
               className="shrink-0 rounded-full border border-border bg-secondary/60 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-wider text-muted-foreground"
               data-testid="app-update-status"
               data-status={snapshot.status}
             >
-              {statusLabel(snapshot.status)}
+              {statusLabel(snapshot.status, language)}
             </span>
           </div>
 
@@ -172,20 +174,20 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
             <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3" role="alert" data-testid="app-update-error">
               <p className="text-sm font-mono text-destructive">{mappedError}</p>
               {errorToShow.message.length > 0 && errorToShow.message !== mappedError && (
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{errorToShow.message}</p>
+                <p lang="pt-PT" className="mt-1 text-xs leading-relaxed text-muted-foreground select-text">{errorToShow.message}</p>
               )}
             </div>
           )}
 
           {/* Versão instalada — dados REAIS do main; sem dados diz-se desconhecida. */}
           <div className="rounded-lg border border-border bg-secondary/50 p-3" data-testid="app-update-installed">
-            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">Versão instalada</p>
+            <p className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{text("Versão instalada", "Installed version")}</p>
             <p className="mt-0.5 font-mono text-sm text-foreground select-text">{installed?.version}</p>
           </div>
 
           {(snapshot.lastSuccessfulCheckAt ?? (snapshot.status === "up-to-date" ? snapshot.checkedAt : undefined)) && (
             <p className="font-mono text-xs text-muted-foreground" data-testid="app-update-last-check">
-              Última verificação bem-sucedida: {formatCheckDate(snapshot.lastSuccessfulCheckAt ?? snapshot.checkedAt)}
+              {text("Última verificação bem-sucedida: ", "Last successful check: ")}{formatCheckDate(snapshot.lastSuccessfulCheckAt ?? snapshot.checkedAt, language)}
             </p>
           )}
 
@@ -193,11 +195,11 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
           {latest !== null && (
             <div className="rounded-lg border border-border bg-secondary/50 p-3" data-testid="app-update-latest">
               <p className="font-mono text-sm text-foreground">
-                Versão v{latest.version}
-                {latest.sizeBytes !== undefined ? ` · ${formatBytes(latest.sizeBytes)}` : ""}
+                {text("Versão v", "Version v")}{latest.version}
+                {latest.sizeBytes !== undefined ? ` · ${formatBytes(latest.sizeBytes, language)}` : ""}
               </p>
               <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                Publicada em {formatPublishedDate(latest.publishedAt)}
+                {text("Publicada em ", "Published on ")}{formatPublishedDate(latest.publishedAt, language)}
               </p>
               {latest.notes.length > 0 && (
                 <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{latest.notes}</p>
@@ -210,7 +212,7 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
             <div data-testid="app-update-progress-block">
               <div
                 role="progressbar"
-                aria-label="Progresso da transferência"
+                aria-label={text("Progresso da transferência", "Download progress")}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 {...(progress.percent !== null ? { "aria-valuenow": progress.percent } : {})}
@@ -231,7 +233,7 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
                 </p>
                 {podeCancelar && (
                   <button type="button" data-testid="app-update-cancel" onClick={actions.cancel} className={BUTTON_SECONDARY}>
-                    <X className="w-3.5 h-3.5" aria-hidden /> Cancelar
+                    <X className="w-3.5 h-3.5" aria-hidden />{text(" Cancelar ", " Cancel ")}
                   </button>
                 )}
               </div>
@@ -242,18 +244,18 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" data-testid="app-update-check" onClick={actions.check} disabled={!controls.check} className={BUTTON_SECONDARY}>
               <RefreshCw className={cn("w-3.5 h-3.5", busy === "check" && "animate-spin")} aria-hidden />
-              {busy === "check" ? "A verificar…" : checkButtonLabel(snapshot)}
+              {busy === "check" ? text("A verificar…", "Checking…") : checkButtonLabel(snapshot, language)}
             </button>
 
             {snapshot.status === "available" && (
               <button type="button" data-testid="app-update-download" onClick={actions.download} disabled={!controls.download} className={BUTTON_PRIMARY}>
-                <Download className="w-3.5 h-3.5" aria-hidden /> Transferir
+                <Download className="w-3.5 h-3.5" aria-hidden />{text(" Transferir ", " Download ")}
               </button>
             )}
 
             {(snapshot.status === "available" || snapshot.status === "downloaded") && (
               <button type="button" data-testid="app-update-defer" onClick={actions.defer} disabled={!controls.defer} className={BUTTON_SECONDARY}>
-                <Clock className="w-3.5 h-3.5" aria-hidden /> Mais tarde
+                <Clock className="w-3.5 h-3.5" aria-hidden />{text(" Mais tarde ", " Later ")}
               </button>
             )}
 
@@ -265,7 +267,7 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
                 disabled={!controls.install}
                 className={BUTTON_PRIMARY}
               >
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden /> Instalar atualização
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden />{text(" Instalar atualização ", " Install update ")}
               </button>
             )}
 
@@ -278,10 +280,10 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
 
           {snapshot.manualDownloadOnly && (
             <div role="note" className="rounded border border-border p-3 text-sm">
-              As atualizações são verificadas antes da transferência. Terá de confirmar a instalação.
+              {text("As atualizações são verificadas antes da transferência. Terá de confirmar a instalação. ", "Updates are verified before downloading. You must confirm installation. ")}
               {snapshot.status === "downloaded" && actions.revealDownload && (
                 <button type="button" disabled={state.busy !== null} onClick={() => actions.revealDownload?.()}>
-                  Abrir pasta do instalador verificado
+                  {text("Abrir pasta do instalador verificado ", "Open verified installer folder ")}
                 </button>
               )}
             </div>
@@ -289,33 +291,33 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
           {snapshot.status === "downloaded" && !snapshot.canInstall && (
             <p className="font-mono text-xs text-muted-foreground" data-testid="app-update-install-blocked">
               {snapshot.manualDownloadOnly
-                ? "O botão de instalação permanece bloqueado neste modo manual."
-                : "As verificações de segurança ainda não permitem instalar."}
+                ? text("O botão de instalação permanece bloqueado neste modo manual.", "The install button remains disabled in manual mode.")
+                : text("As verificações de segurança ainda não permitem instalar.", "Security checks do not yet permit installation.")}
             </p>
           )}
 
           {snapshot.requiresElevation === true &&
             (snapshot.status === "available" || snapshot.status === "downloaded" || snapshot.status === "installing") && (
               <p className="font-mono text-xs text-muted-foreground" data-testid="app-update-elevation">
-                Esta atualização vai pedir permissões de administrador do Windows quando for instalada.
+                {text("Esta atualização vai pedir permissões de administrador do Windows quando for instalada. ", "This update will request Windows administrator permissions when installed. ")}
               </p>
             )}
 
           <details className="rounded-lg border border-border bg-secondary/30 p-3" data-testid="app-update-advanced">
             <summary className="cursor-pointer select-none font-mono text-xs text-muted-foreground hover:text-foreground">
-              Configurações avançadas
+              {text("Configurações avançadas ", "Advanced settings ")}
             </summary>
             <div className="mt-3 space-y-3">
               <p className="rounded-lg border border-border bg-secondary/50 p-3 text-xs leading-relaxed text-muted-foreground">
-                Publicação verificada por Ed25519 e SHA-256 sobre HTTPS. Instalação automática bloqueada nesta compilação: o Setup não tem assinatura Authenticode e o editor não é verificado pelo Windows. Nada é transferido sem a tua ação.
+                {text("Publicação verificada por Ed25519 e SHA-256 sobre HTTPS. Instalação automática bloqueada nesta compilação: o Setup não tem assinatura Authenticode e o editor não é verificado pelo Windows. Nada é transferido sem a tua ação. ", "Release verified with Ed25519 and SHA-256 over HTTPS. This build blocks automatic installation. The setup has no Authenticode signature and Windows cannot verify the publisher. Downloads require your action. ")}
               </p>
               <dl className="grid grid-cols-1 gap-1.5 rounded-lg border border-border bg-secondary/50 p-3 font-mono text-xs sm:grid-cols-2" data-testid="app-update-installed-technical">
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Compilação</dt>
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{text("Compilação", "Build")}</dt>
                   <dd className="text-foreground select-text">{installed?.build}</dd>
                 </div>
                 <div>
-                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">Código</dt>
+                  <dt className="text-[11px] uppercase tracking-wider text-muted-foreground">{text("Código", "Source revision")}</dt>
                   <dd className="text-foreground select-text">{installed?.commit}</dd>
                 </div>
               </dl>
@@ -326,20 +328,20 @@ export function UpdatesPanel({ state, actions }: UpdatesPanelProps) {
           {/* Verificação automática — preferência REAL do updater. */}
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-secondary/50 p-3">
             <div>
-              <p className="text-sm font-mono text-foreground">Verificar atualizações automaticamente</p>
+              <p className="text-sm font-mono text-foreground">{text("Verificar atualizações automaticamente", "Check for updates automatically")}</p>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {snapshot.status === "unconfigured" || snapshot.status === "unsupported"
-                  ? "Indisponível enquanto as atualizações não estiverem configuradas."
+                  ? text("Indisponível enquanto as atualizações não estiverem configuradas.", "Unavailable until updates are configured.")
                   : snapshot.automaticCheckEnabled
-                    ? "Ligada — a aplicação verifica ao abrir e periodicamente."
-                    : "Desligada — só verificas quando pedires."}
+                    ? text("Ligada — a aplicação verifica ao abrir e periodicamente.", "On — the app checks at startup and periodically.")
+                    : text("Desligada — só verificas quando pedires.", "Off — updates are checked only when requested.")}
               </p>
             </div>
             <button
               type="button"
               role="switch"
               aria-checked={snapshot.automaticCheckEnabled}
-              aria-label="Verificar atualizações automaticamente"
+              aria-label={text("Verificar atualizações automaticamente", "Check for updates automatically")}
               data-testid="app-update-automatic"
               disabled={!controls.automatic}
               onClick={() => actions.setAutomaticCheck(!snapshot.automaticCheckEnabled)}

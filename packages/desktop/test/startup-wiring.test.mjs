@@ -5,7 +5,7 @@ const from=source.indexOf('    wireRealtimeEvents();',source.indexOf('app.whenRe
 const to=source.indexOf('    try {\n      await client.connect();',from);
 assert.ok(from>=0&&to>from);
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
-const run=new AsyncFunction('wireRealtimeEvents','createTray','startServiceProcess','startPackagedApi','console','dialog','app','logStartup','classifyStartupError',`let isQuitting=false; const DEFAULT_API_PORT=${DEFAULT_API_PORT};\n${source.slice(from,to)}`);
+const run=new AsyncFunction('wireRealtimeEvents','createTray','startServiceProcess','startPackagedApi','console','dialog','app','logStartup','classifyStartupError',`let isQuitting=false; const DEFAULT_API_PORT=${DEFAULT_API_PORT}; const uiText=(pt)=>pt;\n${source.slice(from,to)}`);
 test('actual boot persists service-attempt before a pending service and result after it',async()=>{
  const events=[];let release;const pending=new Promise(r=>release=r);
  const work=run(()=>{},()=>{},()=>pending,()=>events.push('API'),{error:()=>{}},{showErrorBox:()=>{}},{quit:()=>{}},event=>events.push(event),()=> 'UNKNOWN');

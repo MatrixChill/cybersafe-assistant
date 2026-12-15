@@ -4,6 +4,7 @@
  * o MESMO tipo — `success` so e true com os tres componentes confirmados.
  */
 export type { DefinitionsUpdateResult } from "./definitions-update.js";
+import { languageText, type AppLanguage } from "./language.js";
 export type Severity = "low" | "medium" | "high" | "critical";
 export type ThreatAction = "quarantined" | "alerted" | "logged" | "allowed";
 export type ProtectionStatus = "safe" | "attention" | "critical" | "degraded";
@@ -2376,12 +2377,12 @@ export const PASSWORD_CHALLENGES: PasswordChallenge[] = [
   { id: "p1", password: "123456", strength: "weak", reasons: ["Sequência numérica muito simples", "Muito usado em ataques de dicionário", "Sem combinação de caracteres"] },
   { id: "p2", password: "senha123", strength: "weak", reasons: ["Palavra comum do dicionário", "Sequência previsível", "Fácil de adivinhar"] },
   { id: "p3", password: "Tr0ub4dor&3", strength: "medium", reasons: ["Substituição previsível (o por 0)", "Palavra do dicionário base", "Poderia ser mais longa"] },
-  { id: "p4", password: "K9#mP2$xL@nQ8", strength: "strong", reasons: ["16 caracteres aleatórios", "Mistura maiúsculas, minúsculas, números e símbolos", "Sem palavras de dicionário"] },
+  { id: "p4", password: "K9#mP2$xL@nQ8", strength: "strong", reasons: ["13 caracteres aleatórios", "Mistura maiúsculas, minúsculas, números e símbolos", "Sem palavras de dicionário"] },
   { id: "p5", password: "minhaSenhaForte2024!", strength: "medium", reasons: ["Frase passphrase é boa", "Mas usa palavras conhecidas", "Poderia usar palavras aleatórias"] },
   { id: "p6", password: "qwerty", strength: "weak", reasons: ["Sequência de teclado padrão", "Extremamente comum", "Sem variação"] },
   { id: "p7", password: "C0ntr4s3n@_S3gUr4", strength: "strong", reasons: ["Boa combinação de caracteres", "Tamanho razoável", "Mistura de tipos"] },
   { id: "p8", password: "admin", strength: "weak", reasons: ["Nome de usuário padrão", "Extremamente comum", "Sem caracteres especiais"] },
-  { id: "p9", password: "Xy9#kL2@mNpQ", strength: "strong", reasons: ["完全ランダム", "Mistura completa de caracteres", "Impossível de adivinhar"] },
+  { id: "p9", password: "Xy9#kL2@mNpQ", strength: "strong", reasons: ["Totalmente aleatória", "Mistura completa de caracteres", "Impossível de adivinhar"] },
   { id: "p10", password: "amor123", strength: "weak", reasons: ["Palavra pessoal previsível", "Sequência numérica simples", "Informação pessoal"] },
 ];
 
@@ -2743,23 +2744,27 @@ export function realtimeCoverage(engine?: EngineHealth): RealtimeCoverage {
   return { ...c, state };
 }
 
-/** Números da cobertura em PT-PT, partilhados pelo serviço e pela UI. */
-export function realtimeCoverageFacts(c: RealtimeCoverage): string[] {
+/** Cobertura por tentativa e caminho, com PT-PT por omissão para o serviço. */
+export function realtimeCoverageFacts(c: RealtimeCoverage, language: AppLanguage = "pt-PT"): string[] {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   const facts: string[] = [];
   if (c.rejectedAttempts > 0) {
-    facts.push(`${c.rejectedAttempts} tentativas rejeitadas pela fila em ${c.affectedPathsCapped ? "pelo menos " : ""}${c.affectedPaths} caminhos`);
-    if (c.unrecovered === null) facts.push("desfecho da recuperação não reportado pelo serviço");
+    facts.push(text(
+      `${c.rejectedAttempts} tentativas rejeitadas pela fila em ${c.affectedPathsCapped ? "pelo menos " : ""}${c.affectedPaths} caminhos`,
+      `${c.rejectedAttempts} attempts rejected by the queue across ${c.affectedPathsCapped ? "at least " : ""}${c.affectedPaths} paths`,
+    ));
+    if (c.unrecovered === null) facts.push(text("desfecho da recuperação não reportado pelo serviço", "recovery outcome not reported by the service"));
     else {
-      if (c.unrecovered > 0) facts.push(`${c.unrecovered} caminhos sem nenhuma versão admitida`);
-      if (c.waiting > 0) facts.push(`${c.waiting} à espera de nova tentativa`);
-      if (c.analysisPending > 0) facts.push(`${c.analysisPending} admitidos com análise por concluir`);
-      if (c.inconclusive > 0) facts.push(`${c.inconclusive} com análise inconclusiva`);
-      if (c.versionUnconfirmed > 0) facts.push(`${c.versionUnconfirmed} alterados durante a análise, com a versão atual por confirmar`);
-      if (c.removed > 0) facts.push(`${c.removed} removidos antes da análise (já não existem)`);
-      facts.push(`${c.analysisConfirmed} com a versão atual analisada`);
+      if (c.unrecovered > 0) facts.push(text(`${c.unrecovered} caminhos sem nenhuma versão admitida`, `${c.unrecovered} paths without a version accepted for scanning`));
+      if (c.waiting > 0) facts.push(text(`${c.waiting} à espera de nova tentativa`, `${c.waiting} waiting for another attempt`));
+      if (c.analysisPending > 0) facts.push(text(`${c.analysisPending} admitidos com análise por concluir`, `${c.analysisPending} accepted with scans still pending`));
+      if (c.inconclusive > 0) facts.push(text(`${c.inconclusive} com análise inconclusiva`, `${c.inconclusive} with inconclusive scans`));
+      if (c.versionUnconfirmed > 0) facts.push(text(`${c.versionUnconfirmed} alterados durante a análise, com a versão atual por confirmar`, `${c.versionUnconfirmed} changed during scanning, with the current version unconfirmed`));
+      if (c.removed > 0) facts.push(text(`${c.removed} removidos antes da análise (já não existem)`, `${c.removed} removed before the scan`));
+      facts.push(text(`${c.analysisConfirmed} com a versão atual analisada`, `${c.analysisConfirmed} with the current version scanned`));
     }
   }
-  if (c.watcherIndeterminate) facts.push("sinais do watcher sem nome de ficheiro (quantidade indeterminada)");
+  if (c.watcherIndeterminate) facts.push(text("sinais do watcher sem nome de ficheiro (quantidade indeterminada)", "watcher signals without a filename (number of affected files unknown)"));
   return facts;
 }
 
@@ -2800,10 +2805,11 @@ export {
   buildFindingGuidance,
   buildFindingDado,
   FINDING_SEVERITY_LABEL,
+  FINDING_SEVERITY_LABEL_EN,
 } from "./finding-guidance.js";
 export type { FindingGuidance } from "./finding-guidance.js";
 export type { ProcessIntelligenceContext } from "./process-intelligence.js";
-export { engineContextCopy, engineStatusPt, engineUserReason, engineUserSummary } from "./engine-context.js";
+export { engineContextCopy, engineStatusLabel, engineStatusPt, engineUserReason, engineUserSummary } from "./engine-context.js";
 export { plausibleBatteryMinutes, BATTERY_ESTIMATE_MAX_MINUTES } from "./battery-estimate.js";
 export type { EngineContextCopy } from "./engine-context.js";
 
@@ -2811,6 +2817,7 @@ export type { EngineContextCopy } from "./engine-context.js";
 // evita duas cópias do mesmo regex a divergirem — o caso `gmail.c` passou nas
 // duas. Formato, não confirmação.
 export { isValidEmailFormat } from "./email-format.js";
+export { PASSWORD_REASONS_EN, ATTACHMENT_TEXT_EN, DECISION_TEXT_EN, ALERT_TEXT_EN } from "./educational-content-en.js";
 
 // Contrato do updater de aplicação (TP-UPDATE): única exportação destes tipos —
 // evita cópias que divergem. Não há mais nada de app-update aqui de propósito.
@@ -2969,3 +2976,4 @@ export interface ResourceControllerState {
   self: SelfUsageProcess[];
   sampledAt: string;
 }
+export { DEFAULT_APP_LANGUAGE, isAppLanguage, languageText, type AppLanguage } from "./language.js";

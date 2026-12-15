@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { AlertTriangle, Shield, Search, ChevronDown, Clock, Trash2, XCircle, AlertCircle, Globe, FileCode, Archive } from "lucide-react"
 import { useState } from "react"
 import type { QuarantineEntry, ThreatEvent } from "@cybersafe/shared-types"
@@ -127,6 +128,7 @@ export function requestManualQuarantine(opts: {
 }
 
 export default function ThreatsPage({ events, onClear, isClearing, quarantine, onQuarantineChanged, initialTab, quarantinePolicy, quarantineReadState }: ThreatsPageProps) {
+  const { language, text } = useAppLanguage();
   const [searchQuery, setSearchQuery] = useState("")
   const [filterSeverity, setFilterSeverity] = useState("all")
   const [showConfirmClear, setShowConfirmClear] = useState(false)
@@ -146,7 +148,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
 
   const formatTime = (iso: string) => {
     try {
-        return new Date(iso).toLocaleString("pt-PT", {
+        return new Date(iso).toLocaleString(language, {
             day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"
         })
     } catch { return iso }
@@ -173,24 +175,24 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
   }
 
   return (
-    <div className="p-8 space-y-8 animate-in fade-in duration-500">
+    <div lang={language} className="p-8 space-y-8 animate-in fade-in duration-500">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
-            Ameaças <span className="text-primary">{tab === "quarantine" ? "— Quarentena" : "Detetadas"}</span>
+            {text("Ameaças ", "Threats ")}<span className="text-primary">{tab === "quarantine" ? text("— Quarentena", "— Quarantine") : text("Detetadas", "— Detections")}</span>
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
             {tab === "quarantine"
-              ? "Registos da quarentena. O isolamento só é afirmado quando confirmado; restaurar ou eliminar é permanente."
-              : "Histórico de ameaças identificadas e bloqueadas"}
+              ? text("Registos da quarentena. O isolamento só é afirmado quando confirmado; restaurar ou eliminar é permanente.", "Quarantine records. Isolation is shown only when confirmed. Restoring or deleting an item is permanent.")
+              : text("Histórico de ameaças identificadas e bloqueadas", "History of threats identified or blocked")}
           </p>
         </div>
         
         {tab === "detecoes" && (
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 px-4 py-2 bg-secondary rounded-lg">
-            <span className="text-sm font-mono text-muted-foreground">Total:</span>
+            <span className="text-sm font-mono text-muted-foreground">{text("Total:", "Total:")}</span>
             <span className="text-sm font-mono text-foreground font-bold">{events.length}</span>          </div>
           <button 
             onClick={() => setShowConfirmClear(true)}
@@ -198,7 +200,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             className="flex items-center gap-2 px-4 py-2 bg-destructive/10 border border-destructive/30 text-destructive font-mono text-xs rounded-lg hover:bg-destructive/20 transition-all disabled:opacity-50"
           >
             <Trash2 className="w-3 h-3" />
-            {isClearing ? "LIMPANDO..." : "LIMPAR LOGS"}
+            {isClearing ? "LIMPANDO..." : text("LIMPAR LOGS", "CLEAR HISTORY")}
           </button>
         </div>
         )}
@@ -208,7 +210,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
           uma quarentena que termina nao e uma deteccao nova, e os contadores
           nunca se somam. */}
       {hasQuarantineTab && (
-        <div role="tablist" aria-label="Secções de Ameaças" className="flex gap-1 border-b border-border">
+        <div role="tablist" aria-label={text("Secções de Ameaças", "Threats sections")} className="flex gap-1 border-b border-border">
           <button
             role="tab"
             aria-selected={tab === "detecoes"}
@@ -221,7 +223,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             )}
           >
             <AlertTriangle className="w-4 h-4" />
-            Deteções
+            {text("Deteções ", "Detections ")}
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{events.length}</span>
           </button>
           <button
@@ -236,7 +238,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             )}
           >
             <Archive className="w-4 h-4" />
-            Quarentena
+            {text("Quarentena ", "Quarantine ")}
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{quarantine.length}</span>
           </button>
         </div>
@@ -263,7 +265,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             onClick={() => setQuarantineNotice(null)}
             className="text-cyber-green/80 hover:text-cyber-green underline underline-offset-2"
           >
-            Fechar
+            {text("Fechar", "Close")}
           </button>
         </div>
       )}
@@ -278,7 +280,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             onClick={() => setQuarantineAlert(null)}
             className="text-destructive/80 hover:text-destructive underline underline-offset-2"
           >
-            Fechar
+            {text("Fechar", "Close")}
           </button>
         </div>
       )}
@@ -289,7 +291,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            placeholder="Pesquisar ameaças..."
+            placeholder={text("Pesquisar ameaças...", "Search threats…")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-secondary border border-border rounded-lg pl-11 pr-4 py-3 text-sm font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all"
@@ -302,11 +304,11 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             onChange={(e) => setFilterSeverity(e.target.value)}
             className="appearance-none bg-secondary border border-border rounded-lg px-4 py-3 pr-10 text-sm font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary cursor-pointer"
           >
-            <option value="all">Todas</option>
-            <option value="critical">Crítica</option>
-            <option value="high">Alta</option>
-            <option value="medium">Média</option>
-            <option value="low">Baixa</option>
+            <option value="all">{text("Todas", "All")}</option>
+            <option value="critical">{text("Crítica", "Critical")}</option>
+            <option value="high">{text("Alta", "High")}</option>
+            <option value="medium">{text("Média", "Medium")}</option>
+            <option value="low">{text("Baixa", "Low")}</option>
           </select>
           <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         </div>
@@ -341,7 +343,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                     
                     <div className="flex items-center gap-3 mt-3">
                       <span className={`px-2 py-1 rounded text-xs font-mono border ${getSeverityColor(threat.severity)}`}>
-                        {threat.severity === "critical" ? "Crítica" : threat.severity === "high" ? "Alta" : threat.severity === "medium" ? "Média" : "Baixa"}
+                        {threat.severity === "critical" ? text("Crítica", "Critical") : threat.severity === "high" ? text("Alta", "High") : threat.severity === "medium" ? text("Média", "Medium") : text("Baixa", "Low")}
                       </span>
                       {threat.rulesTriggered.map(rule => (
                         <span
@@ -354,7 +356,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                       ))}
                       {threat.rulesTriggered.length === 0 && (
                           <span className="px-2 py-1 rounded text-xs font-mono bg-cyber-green/5 text-cyber-green border border-cyber-green/20">
-                            Aprovação Procedural
+                            {text("Aprovação Procedural ", "Procedural approval ")}
                           </span>
                       )}
                     </div>
@@ -363,7 +365,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 
                 <div className="flex flex-col items-end gap-2">
                   <div className="flex items-center gap-2 font-mono text-xs">
-                    <span className="text-muted-foreground">Confiança:</span>
+                    <span className="text-muted-foreground">{text("Confiança:", "Confidence:")}</span>
                     <span className="text-foreground font-bold">{Math.round(threat.confidence * 100)}%</span>
                   </div>
                   <div className="flex items-center gap-1 text-xs text-muted-foreground font-mono">
@@ -375,16 +377,16 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                       onClick={() => { setQuarantineAlert(null); setQuarantineConfirm(threat) }}
                       className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded-lg border border-border hover:border-primary hover:text-primary transition-colors"
                     >
-                      <Archive className="w-3.5 h-3.5" /> Colocar em quarentena…
+                      <Archive className="w-3.5 h-3.5" />{text(" Colocar em quarentena… ", " Quarantine… ")}
                     </button>
                   ) : threat.action === "quarantined" ? (
-                    <span className="text-xs font-mono text-muted-foreground border border-border rounded px-2 py-1">Em quarentena</span>
+                    <span className="text-xs font-mono text-muted-foreground border border-border rounded px-2 py-1">{text("Em quarentena", "Quarantined")}</span>
                   ) : null}
                 </div>
               </div>
               {globalThis.window?.electronAPI?.reputation && threat.sha256 && SHA256_PATTERN.test(threat.sha256) && (
                 <details className="mt-4 border-t border-border pt-3">
-                  <summary className="cursor-pointer text-sm text-foreground">Reputação externa</summary>
+                  <summary className="cursor-pointer text-sm text-foreground">{text("Reputação externa", "External reputation")}</summary>
                   <div className="mt-2"><ReputationLookupPanel key={threat.sha256} fileHash={threat.sha256} /></div>
                 </details>
               )}
@@ -396,7 +398,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
               <Shield className="w-8 h-8 text-primary" />
             </div>
             <p className="text-muted-foreground text-sm">
-              Nenhuma ameaça encontrada com os filtros atuais.
+              {text("Nenhuma ameaça encontrada com os filtros atuais. ", "No threats match the current filters. ")}
             </p>
           </div>
         )}
@@ -412,7 +414,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             {events.length}
           </div>
           <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            Ameaças Totais
+            {text("Ameaças Totais ", "Total threats ")}
           </div>
         </div>
 
@@ -424,7 +426,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             {events.filter(e => e.severity === 'high' || e.severity === 'critical').length}
           </div>
           <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            Alta Severidade
+            {text("Alta Severidade ", "High severity ")}
           </div>
         </div>
 
@@ -436,7 +438,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             {events.filter(e => classifyThreatOrigin(e.source) === 'web').length}
           </div>
           <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            Origens Web
+            {text("Origens Web ", "Web sources ")}
           </div>
         </div>
 
@@ -448,7 +450,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             {events.filter(e => classifyThreatOrigin(e.source) === 'local').length}
           </div>
           <div className="text-xs font-mono text-muted-foreground uppercase tracking-wider">
-            Origens Locais
+            {text("Origens Locais ", "Local sources ")}
           </div>
         </div>
       </div>
@@ -460,24 +462,24 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
       {quarantineConfirm && (() => {
         const c = buildQuarantineConfirmation(quarantineConfirm)
         return (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Confirmar quarentena">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text("Confirmar quarentena", "Confirm quarantine")}>
           <div className="w-full max-w-md cyber-border border-cyber-red/40 bg-card rounded-2xl shadow-lg p-6 relative overflow-hidden">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-cyber-red/15 border border-cyber-red/30 flex items-center justify-center flex-shrink-0">
                 <Archive className="w-6 h-6 text-cyber-red" />
               </div>
               <div>
-                <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">Confirmar quarentena</h2>
-                <p className="text-xs text-muted-foreground mt-1">O ficheiro sai do local atual para a quarentena do CyberSafe. Nada acontece até confirmares.</p>
+                <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">{text("Confirmar quarentena", "Confirm quarantine")}</h2>
+                <p className="text-xs text-muted-foreground mt-1">{text("O ficheiro sai do local atual para a quarentena do CyberSafe. Nada acontece até confirmares.", "The file will move from its current location to CyberSafe quarantine. The move requires your confirmation.")}</p>
               </div>
             </div>
             <dl className="mt-4 space-y-2 text-[11px] font-mono">
               <div>
-                <dt className="text-muted-foreground">Ficheiro</dt>
+                <dt className="text-muted-foreground">{text("Ficheiro", "File")}</dt>
                 <dd className="text-foreground break-all">{c.fileName}</dd>
               </div>
               <div>
-                <dt className="text-muted-foreground">Caminho</dt>
+                <dt className="text-muted-foreground">{text("Caminho", "Path")}</dt>
                 <dd className="text-foreground break-all">{c.filePath}</dd>
               </div>
               <div>
@@ -490,7 +492,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 onClick={() => setQuarantineConfirm(null)}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-muted-foreground bg-secondary border border-border rounded-lg hover:text-foreground transition-all"
               >
-                Cancelar
+                {text("Cancelar ", "Cancel ")}
               </button>
               <button
                 disabled={quarantineBusy}
@@ -502,7 +504,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                     onAlert: (m) => { setQuarantineAlert(m); setQuarantineConfirm(null) },
                     onReload: () => {
                       setQuarantineConfirm(null)
-                      setQuarantineNotice("Quarentena confirmada pelo serviço.")
+                      setQuarantineNotice(text("Quarentena confirmada pelo serviço.", "Quarantine confirmed by the service."))
                       void onQuarantineChanged?.()
                     },
                     onSettled: () => setQuarantineBusy(false),
@@ -510,7 +512,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 }}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-cyber-red rounded-lg hover:bg-cyber-red/80 transition-all disabled:opacity-50"
               >
-                {quarantineBusy ? "A ISOLAR..." : "Confirmar"}
+                {quarantineBusy ? text("A ISOLAR...", "ISOLATING…") : text("Confirmar", "Confirm")}
               </button>
             </div>
           </div>
@@ -528,10 +530,10 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
               </div>
               <div>
                 <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">
-                  Limpar Logs?
+                  {text("Limpar Logs? ", "Clear history? ")}
                 </h2>
                 <p className="text-xs text-muted-foreground mt-1">
-                  Esta ação irá apagar permanentemente o histórico de {events.length} ameaça(s) registadas.
+                  {text("Esta ação irá apagar permanentemente o histórico de ", "This will permanently delete the history of ")}{events.length}{text(" ameaça(s) registadas. ", " recorded threats. ")}
                 </p>
               </div>
             </div>
@@ -540,14 +542,14 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 onClick={() => setShowConfirmClear(false)}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-muted-foreground bg-secondary border border-border rounded-lg hover:text-foreground transition-all"
               >
-                Cancelar
+                {text("Cancelar ", "Cancel ")}
               </button>
               <button
                 onClick={() => { setShowConfirmClear(false); onClear() }}
                 disabled={isClearing}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-destructive rounded-lg hover:bg-destructive/80 transition-all disabled:opacity-50"
               >
-                {isClearing ? "A LIMPAR..." : "Sim, Limpar"}
+                {isClearing ? text("A LIMPAR...", "CLEARING…") : text("Sim, Limpar", "Yes, clear")}
               </button>
             </div>
           </div>

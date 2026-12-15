@@ -118,7 +118,7 @@ describe("recuperação depois de a comunicação voltar", () => {
     const recorte = pagina.slice(banda, banda + 1200);
     assert.match(recorte, /role="status" aria-live="polite"/);
     assert.ok(
-      recorte.indexOf('role="status"') < recorte.indexOf("{QUARENTENA_RECUPERADA_NOTE}"),
+      recorte.indexOf('role="status"') < recorte.indexOf('{text(QUARENTENA_RECUPERADA_NOTE, "Connection restored. This list reflects the latest reading.")}'),
       "o portador antecede a frase, senão não anuncia nada",
     );
     assert.match(pagina, /onClick=\{\(\) => setRecuperada\(false\)\}/, "a nota fecha-se");

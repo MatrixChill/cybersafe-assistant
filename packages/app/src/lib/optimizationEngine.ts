@@ -37,6 +37,8 @@ export interface OptimizationFinding {
 }
 
 export interface OptimizationInputs {
+  /** Idioma do texto apresentado; omissão = PT-PT. Não altera a análise. */
+  language?: "pt-PT" | "en";
   hardware: HardwareSnapshot | null;
   processes: ProcessSnapshot[];
   startup: StartupApp[] | null;
@@ -96,6 +98,7 @@ function topBy(processes: ProcessSnapshot[], key: "memoryMb" | "cpu"): ProcessSn
 export function analyseComputer(input: OptimizationInputs): OptimizationReport {
   const findings: OptimizationFinding[] = [];
   const notMeasured: string[] = [];
+  const L = (pt: string, en: string): string => (input.language === "en" ? en : pt);
   const { hardware: hw, now } = input;
 
   // Memory pressure
@@ -107,18 +110,18 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
       findings.push({
         id: "memory-pressure",
         severity: "attention",
-        title: "Pouca memória disponível",
-        evidence: `${gb(ram.availableGb)} livres de ${gb(ram.totalGb)} (${Math.round(fraction * 100)} %).`,
+        title: L("Pouca memória disponível", "Low available memory"),
+        evidence: L(`${gb(ram.availableGb)} livres de ${gb(ram.totalGb)} (${Math.round(fraction * 100)} %).`, `${gb(ram.availableGb)} free of ${gb(ram.totalGb)} (${Math.round(fraction * 100)} %).`),
         recommendation: top.length
-          ? `Fecha programas que não estejas a usar. Os que mais memória usam agora: ${top.join(", ")}.`
-          : "Fecha programas que não estejas a usar.",
+          ? L(`Fecha programas que não estejas a usar. Os que mais memória usam agora: ${top.join(", ")}.`, `Close programs you are not using. Using the most memory right now: ${top.join(", ")}.`)
+          : L("Fecha programas que não estejas a usar.", "Close programs you are not using."),
         action: "close-apps",
         risk: "none",
         needsConfirmation: false,
       });
     }
   } else {
-    notMeasured.push("memória");
+    notMeasured.push(L("memória", "memory"));
   }
 
   // CPU load
@@ -129,16 +132,16 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
       findings.push({
         id: "cpu-load",
         severity: "attention",
-        title: "Processador muito ocupado",
-        evidence: `Utilização atual de ${Math.round(cpu.usage)} %.`,
-        recommendation: top.length ? `Mais ativos agora: ${top.join(", ")}. Se não reconheces algum, analisa-o no Monitor.` : "Verifica que programas estão ativos no Monitor.",
+        title: L("Processador muito ocupado", "Processor very busy"),
+        evidence: L(`Utilização atual de ${Math.round(cpu.usage)} %.`, `Current usage ${Math.round(cpu.usage)} %.`),
+        recommendation: top.length ? L(`Mais ativos agora: ${top.join(", ")}. Se não reconheces algum, analisa-o no Monitor.`, `Most active right now: ${top.join(", ")}. If you do not recognise one, check it in Monitor.`) : L("Verifica que programas estão ativos no Monitor.", "Check which programs are active in Monitor."),
         action: "close-apps",
         risk: "none",
         needsConfirmation: false,
       });
     }
   } else {
-    notMeasured.push("processador");
+    notMeasured.push(L("processador", "processor"));
   }
 
   // Disk space
@@ -151,9 +154,9 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
         findings.push({
           id: `disk-space:${v.mount}`,
           severity: "attention",
-          title: `Pouco espaço em ${v.mount}`,
-          evidence: `${gb(v.freeGb)} livres de ${gb(v.totalGb)} (${Math.round(freeFraction * 100)} %).`,
-          recommendation: "Liberta espaço: começa pelos ficheiros temporários antigos e esvazia a Reciclagem.",
+          title: L(`Pouco espaço em ${v.mount}`, `Low space on ${v.mount}`),
+          evidence: L(`${gb(v.freeGb)} livres de ${gb(v.totalGb)} (${Math.round(freeFraction * 100)} %).`, `${gb(v.freeGb)} free of ${gb(v.totalGb)} (${Math.round(freeFraction * 100)} %).`),
+          recommendation: L("Liberta espaço: começa pelos ficheiros temporários antigos e esvazia a Reciclagem.", "Free up space: start with old temporary files and empty the Recycle Bin."),
           action: "temp-cleanup",
           risk: "low",
           needsConfirmation: true,
@@ -161,7 +164,7 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
       }
     }
   } else {
-    notMeasured.push("espaço em disco");
+    notMeasured.push(L("espaço em disco", "disk space"));
   }
 
   // Physical disk health (read-only signal)
@@ -170,9 +173,9 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
       findings.push({
         id: `disk-health:${d.deviceId}`,
         severity: "attention",
-        title: `O Windows reporta um problema no disco ${d.model}`,
-        evidence: `Estado de saúde: ${d.healthStatus}.`,
-        recommendation: "Faz uma cópia de segurança dos teus ficheiros importantes. Nenhuma limpeza resolve um disco em falha.",
+        title: L(`O Windows reporta um problema no disco ${d.model}`, `Windows reports a problem with disk ${d.model}`),
+        evidence: L(`Estado de saúde: ${d.healthStatus}.`, `Health status: ${d.healthStatus}.`),
+        recommendation: L("Faz uma cópia de segurança dos teus ficheiros importantes. Nenhuma limpeza resolve um disco em falha.", "Back up your important files. No cleanup fixes a failing disk."),
         action: "none",
         risk: "none",
         needsConfirmation: false,
@@ -186,16 +189,16 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
       findings.push({
         id: "temp-files",
         severity: "info",
-        title: "Ficheiros temporários antigos",
-        evidence: `${input.tempPlan.eligibleFiles} ficheiros com mais de ${input.tempPlan.minAgeDays} dias, ${mb(input.tempPlan.eligibleBytes)}${input.tempPlan.truncated ? " (análise parcial; há mais)" : ""}.`,
-        recommendation: "Mover para a Reciclagem. Podes repô-los a partir dela.",
+        title: L("Ficheiros temporários antigos", "Old temporary files"),
+        evidence: L(`${input.tempPlan.eligibleFiles} ficheiros com mais de ${input.tempPlan.minAgeDays} dias, ${mb(input.tempPlan.eligibleBytes)}${input.tempPlan.truncated ? " (análise parcial; há mais)" : ""}.`, `${input.tempPlan.eligibleFiles} files older than ${input.tempPlan.minAgeDays} days, ${mb(input.tempPlan.eligibleBytes)}${input.tempPlan.truncated ? " (partial analysis; there are more)" : ""}.`),
+        recommendation: L("Mover para a Reciclagem. Podes repô-los a partir dela.", "Move them to the Recycle Bin. You can restore them from there."),
         action: "temp-cleanup",
         risk: "low",
         needsConfirmation: true,
       });
     }
   } else {
-    notMeasured.push("ficheiros temporários");
+    notMeasured.push(L("ficheiros temporários", "temporary files"));
   }
 
   // Startup programs
@@ -205,16 +208,16 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
       findings.push({
         id: "startup-many",
         severity: "info",
-        title: "Muitos programas a iniciar com o Windows",
-        evidence: `${enabledToggleable.length} programas da tua conta iniciam automaticamente.`,
-        recommendation: "Revê a lista e desativa os que não precisas logo ao iniciar sessão. Podes reativá-los.",
+        title: L("Muitos programas a iniciar com o Windows", "Many programs start with Windows"),
+        evidence: L(`${enabledToggleable.length} programas da tua conta iniciam automaticamente.`, `${enabledToggleable.length} programs in your account start automatically.`),
+        recommendation: L("Revê a lista e desativa os que não precisas logo ao iniciar sessão. Podes reativá-los.", "Review the list and turn off the ones you do not need at sign-in. You can turn them back on."),
         action: "startup-review",
         risk: "low",
         needsConfirmation: true,
       });
     }
   } else {
-    notMeasured.push("programas de arranque");
+    notMeasured.push(L("programas de arranque", "startup programs"));
   }
 
   // Power plan
@@ -222,11 +225,11 @@ export function analyseComputer(input: OptimizationInputs): OptimizationReport {
     findings.push({
       id: "power-plan",
       severity: "info",
-      title: "Plano de energia",
+      title: L("Plano de energia", "Power plan"),
       evidence: input.power.recommendation.reason === "on-battery-high-performance"
-        ? "A usar bateria com um plano de alto desempenho."
-        : "Processador quente com um plano de alto desempenho.",
-      recommendation: "Mudar para o plano Equilibrado. Podes repor o anterior.",
+        ? L("A usar bateria com um plano de alto desempenho.", "On battery with a high-performance plan.")
+        : L("Processador quente com um plano de alto desempenho.", "Processor running hot with a high-performance plan."),
+      recommendation: L("Mudar para o plano Equilibrado. Podes repor o anterior.", "Switch to the Balanced plan. You can restore the previous one."),
       action: "power-plan",
       risk: "low",
       needsConfirmation: true,

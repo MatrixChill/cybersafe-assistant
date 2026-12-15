@@ -50,9 +50,10 @@ describe("histórico — a palavra certa para a contagem de um scan cancelado", 
   });
 
   test("os dois sítios usam a função — o PDF e a linha do painel", () => {
-    assert.match(painel, /contagem\(rotuloDeCobertura\(e\.status\)\.label,\s*e\.filesAnalyzed\)/,
+    const pdf = painel.slice(painel.indexOf("export function htmlDoRelatorio"), painel.indexOf("function nomeDoRegisto"));
+    assert.match(pdf, /const cobertura = rotuloDeCobertura\(e\.status, language\);[\s\S]*contagem\(cobertura\.label,\s*e\.filesAnalyzed, language\)/,
       "o PDF do registo tem de rotular pela função");
-    assert.match(painel, /\{rotuloDeCobertura\(e\.status\)\.label\.toLowerCase\(\)\}\s*\{numero\(e\.filesAnalyzed\)/,
+    assert.match(painel, /\{rotuloDeCobertura\(e\.status, language\)\.label\.toLowerCase\(\)\}\s*\{numero\(e\.filesAnalyzed\)/,
       "a linha do painel tem de rotular pela função");
   });
 
@@ -62,7 +63,7 @@ describe("histórico — a palavra certa para a contagem de um scan cancelado", 
   });
 
   test("a palavra vem da função, não de literals espalhados pelo JSX", () => {
-    assert.match(painel, /rotuloDeCobertura\(e\.status\)\.nota/,
+    assert.match(painel, /rotuloDeCobertura\(e\.status, language\)\.nota/,
       "a nota é lida da mesma função, não escrita à mão no sítio de render");
     assert.doesNotMatch(painel, /contagem\("Analisados"/,
       "o PDF não pode continuar com a etiqueta crua");

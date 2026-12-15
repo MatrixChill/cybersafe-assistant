@@ -1,8 +1,10 @@
 /** Production detail remains accessible without replacing the lab's composition. */
 import { useState } from "react";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import {
   buildFindingGuidance,
   FINDING_SEVERITY_LABEL,
+  FINDING_SEVERITY_LABEL_EN,
 } from "@cybersafe/shared-types";
 import type { DashboardProps } from "./LabDashboard";
 import type { HardwareSnapshot } from "@cybersafe/shared-types";
@@ -20,13 +22,20 @@ const level = {
   critical: "Crítico",
   unknown: "Sem leitura",
 };
-const rate = (v: number | null) =>
+const levelEn: typeof level = {
+  good: "Stable",
+  attention: "Attention",
+  critical: "Critical",
+  unknown: "No reading",
+};
+const rate = (v: number | null, language: "pt-PT" | "en" = "pt-PT") =>
   v === null
-    ? "Sem leitura"
+    ? (language === "en" ? "No reading" : "Sem leitura")
     : v < 1024
       ? `${v} B/s`
-      : `${(v / 1024).toLocaleString("pt-PT", { maximumFractionDigits: 1 })} KB/s`;
-function vram(gpu: HardwareSnapshot["gpu"] | undefined) {
+      : `${(v / 1024).toLocaleString(language === "en" ? "en-GB" : "pt-PT", { maximumFractionDigits: 1 })} KB/s`;
+function vram(gpu: HardwareSnapshot["gpu"] | undefined, language: "pt-PT" | "en" = "pt-PT") {
+  const en = language === "en";
   const total =
     typeof gpu?.vramTotalMb === "number" &&
     Number.isFinite(gpu.vramTotalMb) &&
@@ -41,29 +50,30 @@ function vram(gpu: HardwareSnapshot["gpu"] | undefined) {
       ? gpu.vramUsedMb
       : null;
   const gb = (n: number) =>
-    (n / 1024).toLocaleString("pt-PT", {
+    (n / 1024).toLocaleString(en ? "en-GB" : "pt-PT", {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     });
   return total === null
     ? used === null
-      ? "VRAM sem leitura"
-      : `VRAM ${gb(used)} GB usados · capacidade sem leitura`
+      ? (en ? "VRAM no reading" : "VRAM sem leitura")
+      : en ? `VRAM ${gb(used)} GB used · capacity no reading` : `VRAM ${gb(used)} GB usados · capacidade sem leitura`
     : used === null
-      ? `VRAM capacidade ${gb(total)} GB · uso sem leitura`
-      : `VRAM ${gb(used)} de ${gb(total)} GB`;
+      ? (en ? `VRAM capacity ${gb(total)} GB · usage no reading` : `VRAM capacidade ${gb(total)} GB · uso sem leitura`)
+      : en ? `VRAM ${gb(used)} of ${gb(total)} GB` : `VRAM ${gb(used)} de ${gb(total)} GB`;
 }
 export function LabDiagnostics(p: DashboardProps) {
   const [mount, setMount] = useState<string | null>(null);
+  const { language, text } = useAppLanguage();
   const score = typeof p.dashboard.riskScore === "number" && Number.isFinite(p.dashboard.riskScore)
     ? p.dashboard.riskScore : null;
   const info =
     score !== null && p.dashboard.engineHealth
       ? explainProtectionScore(score, p.dashboard.engineHealth)
       : null;
-  const cpu = cpuUsageDisplay(p.hardware?.cpu),
-    ram = ramUsageDisplay(p.hardware?.ram),
-    net = networkReadingDisplay(p.hardware?.network);
+  const cpu = cpuUsageDisplay(p.hardware?.cpu, language),
+    ram = ramUsageDisplay(p.hardware?.ram, language),
+    net = networkReadingDisplay(p.hardware?.network, language);
   const disk = p.hardware?.disk,
     volumes = disk?.volumes.filter((v) => v.kind === "working") ?? [];
   const volume =
@@ -73,26 +83,34 @@ export function LabDiagnostics(p: DashboardProps) {
   const rt = realtimeProtectionCopy(p.realtime);
   return (
     <details className="dashboard-diagnostics">
-      <summary>Diagnóstico e leituras detalhadas</summary>
+      <summary>{text("Diagnóstico e leituras detalhadas", "Diagnostics and detailed readings")}</summary>
       {p.serviceConnected !== true && (
         <p role="status">
-          Sem ligação ao serviço. Valores da última leitura conhecida; não são
-          um estado atual.
+          {text(
+            "Sem ligação ao serviço. Valores da última leitura conhecida; não são um estado atual.",
+            "No connection to the service. Values from the last known reading; they are not a current state.",
+          )}
         </p>
       )}
       <section>
-        <h3>Pontuação de proteção</h3>
+        <h3>{text("Pontuação de proteção", "Protection score")}</h3>
         <p>
-          {score === null ? "Sem leitura" : `${score}/100`}. Indicador de risco
-          observado. Não confirma cobertura completa.
+          {score === null ? text("Sem leitura", "No reading") : `${score}/100`}
+          {text(
+            ". Indicador de risco observado. Não confirma cobertura completa.",
+            ". Observed risk indicator. It does not confirm full coverage.",
+          )}
         </p>
         <p>
           {info
-            ? `${info.activeEngines} de ${info.totalEngines} motores ativos · máximo possível ${info.maxPossible}`
-            : "Motores sem leitura: o teto não se calcula"}
+            ? text(
+                `${info.activeEngines} de ${info.totalEngines} motores ativos · máximo possível ${info.maxPossible}`,
+                `${info.activeEngines} of ${info.totalEngines} engines active · highest possible ${info.maxPossible}`,
+              )
+            : text("Motores sem leitura: o teto não se calcula", "Engines not read: the ceiling cannot be calculated")}
         </p>
         {info && info.threatPenalty > 0 && (
-          <p>−{info.threatPenalty} por ameaças</p>
+          <p>−{info.threatPenalty}{text(" por ameaças", " for threats")}</p>
         )}
         {p.dashboard.engineHealth &&
           (p.dashboard.engineHealth.realtimeLoss?.queueRejections ??
@@ -101,22 +119,26 @@ export function LabDiagnostics(p: DashboardProps) {
             <p>
               {p.dashboard.engineHealth.realtimeLoss?.queueRejections ??
                 p.dashboard.engineHealth.realtimeDroppedEvents}{" "}
-              tentativas de análise rejeitadas. Cobertura incompleta ou não
-              confirmada.
+              {text(
+                "tentativas de análise rejeitadas. Cobertura incompleta ou não confirmada.",
+                "scan attempts rejected. Coverage incomplete or not confirmed.",
+              )}
             </p>
           )}
         <p>
-          Proteção em tempo real: {rt?.text ?? "Monitorização não verificada"}
+          {text("Proteção em tempo real: ", "Real-time protection: ")}
+          {rt?.text ?? text("Monitorização não verificada", "Monitoring not verified")}
         </p>
       </section>
       <section>
-        <h3>Estado do PC</h3>
-        <p>{p.pcState ? level[p.pcState.overall] : "Sem leitura"}</p>
+        <h3>{text("Estado do PC", "PC status")}</h3>
+        <p>{p.pcState ? (language === "en" ? levelEn : level)[p.pcState.overall] : text("Sem leitura", "No reading")}</p>
         {p.pcState && (
           <p>
-            {p.pcState.counts.urgent} agora · {p.pcState.counts.attention}{" "}
-            problema(s) · Melhorias: {p.pcState.counts.recommended} ·{" "}
-            {p.pcState.counts.informative} nota(s)
+            {text(
+              `${p.pcState.counts.urgent} agora · ${p.pcState.counts.attention} problema(s) · Melhorias: ${p.pcState.counts.recommended} · ${p.pcState.counts.informative} nota(s)`,
+              `${p.pcState.counts.urgent} now · ${p.pcState.counts.attention} problem(s) · Improvements: ${p.pcState.counts.recommended} · ${p.pcState.counts.informative} note(s)`,
+            )}
           </p>
         )}
         {p.pcState?.findings.map((f) => {
@@ -124,12 +146,12 @@ export function LabDiagnostics(p: DashboardProps) {
           return (
             <details key={f.id}>
               <summary>
-                {f.title} · {FINDING_SEVERITY_LABEL[f.severity]}
+                {f.title} · {(language === "en" ? FINDING_SEVERITY_LABEL_EN : FINDING_SEVERITY_LABEL)[f.severity]}
               </summary>
               <p>{g.significado}</p>
               {g.dado.length > 0 && (
                 <div>
-                  <h4>Dado</h4>
+                  <h4>{text("Dado", "Data")}</h4>
                   {g.dado.map((line) => (
                     <p key={line}>{line}</p>
                   ))}
@@ -141,26 +163,26 @@ export function LabDiagnostics(p: DashboardProps) {
         })}
       </section>
       <section>
-        <h3>Leituras do computador</h3>
+        <h3>{text("Leituras do computador", "Computer readings")}</h3>
         <dl>
           <dt>CPU</dt>
           <dd>{cpu.text}</dd>
           <dt>RAM</dt>
           <dd>{ram.text}</dd>
           <dt>GPU</dt>
-          <dd>{vram(p.hardware?.gpu)}</dd>
-          <dt>Rede</dt>
+          <dd>{vram(p.hardware?.gpu, language)}</dd>
+          <dt>{text("Rede", "Network")}</dt>
           <dd>
-            ↓ {rate(net.rxSec)} · ↑ {rate(net.txSec)} {net.label}
+            ↓ {rate(net.rxSec, language)} · ↑ {rate(net.txSec, language)} {net.label}
           </dd>
         </dl>
       </section>
       <section>
-        <h3>Disco</h3>
-        {disk && <p>{diskReadLabel(disk)}</p>}
+        <h3>{text("Disco", "Disk")}</h3>
+        {disk && <p>{diskReadLabel(disk, language)}</p>}
         {volumes.length > 1 && (
           <label>
-            Volume de trabalho
+            {text("Volume de trabalho", "Working volume")}
             <select
               value={volume?.mount}
               onChange={(e) => setMount(e.target.value)}
@@ -175,13 +197,18 @@ export function LabDiagnostics(p: DashboardProps) {
         )}
         <p>
           {volume
-            ? `${volume.mount} · ${formatGb(volume.freeGb)} livres · ${formatPercent(volume.usagePercent)} usado`
-            : "Sem leitura do volume do sistema"}
+            ? text(
+                `${volume.mount} · ${formatGb(volume.freeGb)} livres · ${formatPercent(volume.usagePercent)} usado`,
+                `${volume.mount} · ${formatGb(volume.freeGb)} free · ${formatPercent(volume.usagePercent)} used`,
+              )
+            : text("Sem leitura do volume do sistema", "No reading of the system volume")}
         </p>
         {disk?.volumes.some((v) => v.kind === "system-reserved") && (
           <p>
-            Partições reservadas do sistema não são volumes de trabalho e não se
-            escolhem.
+            {text(
+              "Partições reservadas do sistema não são volumes de trabalho e não se escolhem.",
+              "System-reserved partitions are not working volumes and cannot be selected.",
+            )}
           </p>
         )}
       </section>

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   Globe,
@@ -56,6 +57,7 @@ export default function BusinessSecurityCenter({
   processes,
   processesObservedAt,
 }: BusinessSecurityCenterProps) {
+  const { text } = useAppLanguage();
   const [connections, setConnections] = useState<ConnectionSnapshot[]>(initialConnections);
   const [state, setState] = useState<ConnectionState>(() => {
     // Motor ausente: estado derivado na inicialização (sem setState em efeito).
@@ -64,7 +66,7 @@ export default function BusinessSecurityCenter({
     return initialConnections.length > 0 ? "ready" : "loading";
   });
   const [error, setError] = useState(() =>
-    typeof window !== "undefined" && !window.electronAPI ? "Motor de proteção indisponível." : "",
+    typeof window !== "undefined" && !window.electronAPI ? text("Motor de proteção indisponível.", "Protection engine unavailable.") : "",
   );
   const [search, setSearch] = useState("");
   const [protocolFilter, setProtocolFilter] = useState<ProtocolFilter>("all");
@@ -102,7 +104,7 @@ export default function BusinessSecurityCenter({
       // Cancelamento esperado no shutdown: sem estado de erro falso.
       if (isAppShuttingDown()) return;
       setState("error");
-      setError("Não foi possível obter as ligações de rede.");
+      setError(text("Não foi possível obter as ligações de rede.", "Could not read network connections."));
     }
   }, []);
 
@@ -223,12 +225,12 @@ export default function BusinessSecurityCenter({
           Business <span className="text-primary">Security Center</span>
         </h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Monitorização local de ligações e atividade de rede deste equipamento.
+          {text("Monitorização local de ligações e atividade de rede deste equipamento. ", "Local monitoring of this device's connections and network activity. ")}
         </p>
         <div className="flex items-center gap-2 mt-2">
           <div className="w-2 h-2 rounded-full bg-cyber-green cyber-pulse" />
           <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
-            Estado: Monitorização local
+            {text("Estado: Monitorização local ", "Status: local monitoring ")}
           </span>
         </div>
       </div>
@@ -259,17 +261,17 @@ export default function BusinessSecurityCenter({
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           <SummaryCard
             icon={<Globe className="w-5 h-5 text-primary" />}
-            label="Ligações ativas"
+            label={text("Ligações ativas", "Active connections")}
             value={stats.total}
           />
           <SummaryCard
             icon={<Monitor className="w-5 h-5 text-primary" />}
-            label="Processos com atividade"
+            label={text("Processos com atividade", "Active processes")}
             value={stats.processCount}
           />
           <SummaryCard
             icon={<Network className="w-5 h-5 text-primary" />}
-            label="Destinos únicos"
+            label={text("Destinos únicos", "Unique destinations")}
             value={stats.uniqueDestinations}
           />
           <SummaryCard
@@ -282,10 +284,10 @@ export default function BusinessSecurityCenter({
               <div className="flex items-center justify-between mb-3">
                 <Activity className="w-5 h-5 text-muted-foreground/60" />
               </div>
-              <div className="text-lg font-bold font-mono text-muted-foreground mb-1">Indisponível</div>
+              <div className="text-lg font-bold font-mono text-muted-foreground mb-1">{text("Indisponível", "Unavailable")}</div>
               <div className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">UDP</div>
               <p className="text-[10px] font-mono text-muted-foreground/60 mt-2">
-                Recolha UDP não incluída nesta versão.
+                {text("Recolha UDP não incluída nesta versão. ", "UDP collection is unavailable in this version. ")}
               </p>
             </div>
           )}
@@ -298,10 +300,10 @@ export default function BusinessSecurityCenter({
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 border-b border-border/50 bg-sidebar/30">
           <h3 className="font-mono font-semibold text-foreground flex items-center gap-2 text-sm">
             <Globe className="w-4 h-4 text-primary" />
-            Ligações de Rede
+            {text("Ligações de Rede ", "Network connections ")}
             {marcaDeLeitura && (
               <span className="text-[10px] font-normal text-muted-foreground ml-2">
-                Nomes de processo lidos às {marcaDeLeitura.toLocaleTimeString()}
+                {text("Nomes de processo lidos às ", "Process names read at ")}{marcaDeLeitura.toLocaleTimeString()}
               </span>
             )}
           </h3>
@@ -310,7 +312,7 @@ export default function BusinessSecurityCenter({
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Pesquisar processo, PID ou IP..."
+                placeholder={text("Pesquisar processo, PID ou IP...", "Search process, PID or IP address…")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="pl-9 pr-4 py-2 bg-secondary/50 border border-border rounded-lg text-xs font-mono focus:outline-none focus:border-primary/50 text-foreground w-64 transition-all"
@@ -328,20 +330,20 @@ export default function BusinessSecurityCenter({
                       : "text-muted-foreground hover:bg-secondary/50",
                   )}
                 >
-                  {f === "all" ? "Todos" : f.toUpperCase()}
+                  {f === "all" ? text("Todos", "All") : f.toUpperCase()}
                 </button>
               ))}
             </div>
             <span
               className="text-[10px] font-mono text-muted-foreground/70 hidden sm:inline"
-              title="A recolha UDP ainda não está disponível nesta versão do CyberSafe."
+              title={text("A recolha UDP ainda não está disponível nesta versão do CyberSafe.", "UDP collection is unavailable in this version of CyberSafe.")}
             >
-              UDP indisponível
+              {text("UDP indisponível ", "UDP unavailable ")}
             </span>
             <button
               onClick={() => void fetchConnections()}
               className="p-2 rounded-lg bg-secondary/50 text-muted-foreground hover:text-foreground hover:bg-secondary transition-all"
-              title="Atualizar agora"
+              title={text("Atualizar agora", "Refresh now")}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -353,40 +355,40 @@ export default function BusinessSecurityCenter({
           {state === "error" ? (
             <div className="p-12 flex flex-col items-center justify-center text-muted-foreground space-y-4">
               <AlertCircle className="w-12 h-12 opacity-20" />
-              <p className="font-mono text-sm">Não foi possível obter as ligações de rede.</p>
+              <p className="font-mono text-sm">{text("Não foi possível obter as ligações de rede.", "Could not read network connections.")}</p>
               <button
                 onClick={() => void fetchConnections()}
                 className="px-4 py-2 bg-primary/10 text-primary rounded-lg text-xs font-mono hover:bg-primary/20 transition-all"
               >
-                Tentar novamente
+                {text("Tentar novamente ", "Try again ")}
               </button>
             </div>
           ) : state === "unavailable" ? (
             <div className="p-12 flex flex-col items-center justify-center text-muted-foreground space-y-4">
               <Lock className="w-12 h-12 opacity-20" />
-              <p className="font-mono text-sm">A monitorização de rede não está disponível.</p>
+              <p className="font-mono text-sm">{text("A monitorização de rede não está disponível.", "Network monitoring is unavailable.")}</p>
               <p className="text-xs text-muted-foreground text-center max-w-md">
-                Execute a aplicação a partir do ambiente de trabalho do Electron para aceder à monitorização de rede.
+                {text("Execute a aplicação a partir do ambiente de trabalho do Electron para aceder à monitorização de rede. ", "Run the Electron desktop app to use network monitoring. ")}
               </p>
             </div>
           ) : state === "empty" ? (
             <div className="p-12 flex flex-col items-center justify-center text-muted-foreground space-y-4">
               <Globe className="w-12 h-12 opacity-20" />
-              <p className="font-mono text-sm">Nenhuma ligação de rede ativa foi encontrada neste momento.</p>
+              <p className="font-mono text-sm">{text("Nenhuma ligação de rede ativa foi encontrada neste momento.", "No active network connections were found.")}</p>
               <p className="text-xs text-muted-foreground text-center max-w-md">
-                As ligações de rede aparecerão aqui quando houver atividade de rede no equipamento.
+                {text("As ligações de rede aparecerão aqui quando houver atividade de rede no equipamento. ", "Connections will appear here when the device has network activity. ")}
               </p>
             </div>
           ) : (
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Processo</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Processo", "Process")}</th>
                   <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">PID</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Protocolo</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Destino</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Porta Remota</th>
-                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">Estado</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Protocolo", "Protocol")}</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Destino", "Destination")}</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Porta Remota", "Remote port")}</th>
+                  <th className="text-left py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider">{text("Estado", "Status")}</th>
                   <th className="text-right py-3 px-4 text-xs font-mono text-muted-foreground uppercase tracking-wider w-20"></th>
                 </tr>
               </thead>
@@ -394,7 +396,7 @@ export default function BusinessSecurityCenter({
                 {filtered.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="p-12 text-center text-muted-foreground font-mono text-sm">
-                      Nenhuma ligação corresponde aos filtros.
+                      {text("Nenhuma ligação corresponde aos filtros. ", "No connections match the filters. ")}
                     </td>
                   </tr>
                 ) : (
@@ -464,7 +466,7 @@ export default function BusinessSecurityCenter({
                         <button
                           onClick={() => setSelectedConnection(item)}
                           className="p-1.5 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                          title="Ver detalhes"
+                          title={text("Ver detalhes", "View details")}
                         >
                           <Eye className="w-3.5 h-3.5" />
                         </button>
@@ -481,11 +483,11 @@ export default function BusinessSecurityCenter({
         {state === "ready" && filtered.length > 0 && (
           <div className="p-3 border-t border-border/50 bg-sidebar/30 flex items-center justify-between">
             <span className="text-[10px] font-mono text-muted-foreground">
-              {filtered.length} de {connections.length} ligações
+              {filtered.length} de {connections.length}{text(" ligações ", " connections ")}
             </span>
             <div className="flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground">
               <Eye className="w-3 h-3" />
-              {selectedConnection ? "Detalhes abertos" : "Selecione uma ligação para ver detalhes"}
+              {selectedConnection ? text("Detalhes abertos", "Details open") : text("Selecione uma ligação para ver detalhes", "Select a connection to view details")}
             </div>
           </div>
         )}
@@ -495,8 +497,7 @@ export default function BusinessSecurityCenter({
       <div className="flex items-start gap-3 p-4 rounded-xl bg-secondary/30 border border-border">
         <Shield className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
         <p className="text-[11px] text-muted-foreground font-mono leading-relaxed">
-          O CyberSafe apresenta metadados de ligação. O conteúdo das comunicações não é capturado.
-          Nenhuma password, mensagem, cookie ou payload integral é recolhido.
+          {text("O CyberSafe apresenta metadados de ligação. O conteúdo das comunicações não é capturado. Nenhuma password, mensagem, cookie ou payload integral é recolhido. ", "CyberSafe shows connection metadata. It does not collect communication contents, passwords, messages, cookies or full payloads. ")}
         </p>
       </div>
 
@@ -504,14 +505,14 @@ export default function BusinessSecurityCenter({
       <div className="cyber-border rounded-xl p-6">
         <h3 className="font-mono font-semibold text-foreground text-sm mb-4 flex items-center gap-2">
           <Lock className="w-4 h-4 text-muted-foreground" />
-          Business — Próximas capacidades
+          {text("Business — Próximas capacidades ", "Business — planned capabilities ")}
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
-            { label: "Inventário da Rede", desc: "Descoberta de dispositivos" },
-            { label: "Deteção de Anomalias", desc: "Baselines de tráfego" },
-            { label: "Monitorização de Saída", desc: "Alertas de exfiltração" },
-            { label: "Múltiplos Endpoints", desc: "Console central" },
+            { label: text("Inventário da Rede", "Network inventory"), desc: text("Descoberta de dispositivos", "Device discovery") },
+            { label: text("Deteção de Anomalias", "Anomaly detection"), desc: text("Baselines de tráfego", "Traffic baselines") },
+            { label: text("Monitorização de Saída", "Outbound monitoring"), desc: text("Alertas de exfiltração", "Exfiltration alerts") },
+            { label: text("Múltiplos Endpoints", "Multiple endpoints"), desc: text("Console central", "Central console") },
           ].map((item) => (
             <div
               key={item.label}
@@ -519,7 +520,7 @@ export default function BusinessSecurityCenter({
             >
               <p className="text-xs font-mono text-muted-foreground font-semibold">{item.label}</p>
               <p className="text-[10px] font-mono text-muted-foreground/60 mt-1">{item.desc}</p>
-              <span className="text-[9px] font-mono text-muted-foreground/40 mt-2 block">Em desenvolvimento futuro</span>
+              <span className="text-[9px] font-mono text-muted-foreground/40 mt-2 block">{text("Em desenvolvimento futuro", "Planned")}</span>
             </div>
           ))}
         </div>
@@ -532,36 +533,36 @@ export default function BusinessSecurityCenter({
             <div className="p-4 border-b border-border/50 flex justify-between items-center bg-secondary/50">
               <div className="flex items-center gap-3">
                 <Globe className="w-5 h-5 text-primary" />
-                <h2 className="font-mono font-bold text-sm">Detalhe da Ligação</h2>
+                <h2 className="font-mono font-bold text-sm">{text("Detalhe da Ligação", "Connection details")}</h2>
               </div>
               <button
                 onClick={() => setSelectedConnection(null)}
                 className="text-muted-foreground hover:text-foreground text-xs font-mono"
               >
-                Fechar
+                {text("Fechar", "Close")}
               </button>
             </div>
             <div className="p-6 space-y-4">
-              <DetailRow label="Processo" value={selectedConnection.processName} />
+              <DetailRow label={text("Processo", "Process")} value={selectedConnection.processName} />
               <DetailRow label="PID" value={selectedConnection.processPid != null ? String(selectedConnection.processPid) : "Desconhecido"} />
               {selectedConnection.processPath && (
-                <DetailRow label="Caminho" value={selectedConnection.processPath} />
+                <DetailRow label={text("Caminho", "Path")} value={selectedConnection.processPath} />
               )}
-              <DetailRow label="Protocolo" value={selectedConnection.connection.protocol ?? "—"} />
-              <DetailRow label="Endereço Remoto" value={selectedConnection.connection.remoteAddress || "—"} />
-              <DetailRow label="Porta Remota" value={selectedConnection.connection.remotePort != null ? String(selectedConnection.connection.remotePort) : "—"} />
-              <DetailRow label="Estado" value={selectedConnection.connection.state ?? "—"} />
+              <DetailRow label={text("Protocolo", "Protocol")} value={selectedConnection.connection.protocol ?? "—"} />
+              <DetailRow label={text("Endereço Remoto", "Remote address")} value={selectedConnection.connection.remoteAddress || "—"} />
+              <DetailRow label={text("Porta Remota", "Remote port")} value={selectedConnection.connection.remotePort != null ? String(selectedConnection.connection.remotePort) : "—"} />
+              <DetailRow label={text("Estado", "Status")} value={selectedConnection.connection.state ?? "—"} />
               {selectedConnection.connection.domain && (
-                <DetailRow label="Domínio" value={selectedConnection.connection.domain} />
+                <DetailRow label={text("Domínio", "Domain")} value={selectedConnection.connection.domain} />
               )}
-              <DetailRow label="Observado" value={new Date(selectedConnection.connection.observedAt).toLocaleString()} />
+              <DetailRow label={text("Observado", "Observed")} value={new Date(selectedConnection.connection.observedAt).toLocaleString()} />
             </div>
             <div className="p-4 border-t border-border/50 bg-secondary/30 flex justify-end">
               <button
                 onClick={() => setSelectedConnection(null)}
                 className="px-4 py-2 font-mono text-sm rounded bg-secondary/50 hover:bg-secondary transition-colors"
               >
-                Fechar
+                {text("Fechar", "Close")}
               </button>
             </div>
           </div>

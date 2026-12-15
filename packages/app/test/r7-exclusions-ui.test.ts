@@ -5,7 +5,18 @@ import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {readFileSync} from 'node:fs';
 import ExclusionsSection from '../src/components/ExclusionsSection';
+import { AppLanguageContext } from '../src/contexts/AppLanguageContext';
 (globalThis as Record<string,unknown>).React=React;
+
+test("English warns about coverage and does not infer a list without the service", () => {
+  const html = renderToStaticMarkup(createElement(AppLanguageContext.Provider, {
+    value: { language: "en", setLanguage: () => {} },
+  }, createElement(ExclusionsSection)));
+  assert.match(html, /Scan exclusions/);
+  assert.match(html, /Excluded items are not scanned/);
+  assert.match(html, /Exclusions are unavailable in this window/);
+  assert.doesNotMatch(html, /No user rules|Confirm and save/);
+});
 
 test('sem bridge não afirma lista vazia nem permite guardar',()=>{
   const html=renderToStaticMarkup(createElement(ExclusionsSection));

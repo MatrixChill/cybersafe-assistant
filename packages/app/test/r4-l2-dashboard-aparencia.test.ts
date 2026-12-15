@@ -157,9 +157,9 @@ describe("R4-L2 3 — vidro em qualquer tema, não só no Líquido", () => {
 
 describe("R4-L2 4 — o preview acompanha quem ajusta", () => {
   test("os três grupos estão na coluna dos controlos, a amostra na outra", () => {
-    const tema = settings.indexOf(">Tema base<");
-    const material = settings.indexOf(">Material da interface<");
-    const destaque = settings.indexOf(">Cor de destaque<");
+    const tema = settings.indexOf('text("Tema base", "Base theme")');
+    const material = settings.indexOf('text("Material da interface", "Surface material")');
+    const destaque = settings.indexOf('text("Cor de destaque", "Accent colour")');
     const aside = settings.indexOf("<aside");
     assert.ok(tema >= 0 && material > tema && destaque > material, "ordem dos três grupos");
     assert.ok(aside > destaque, "a amostra vem depois dos três, em coluna própria");

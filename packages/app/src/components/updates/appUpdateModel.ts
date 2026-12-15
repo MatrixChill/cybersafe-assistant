@@ -11,7 +11,7 @@
  *  - build/commit em falta dizem-se "desconhecida/desconhecido";
  *  - mensagens de erro saem do CÓDIGO real do contrato, não de texto livre.
  */
-import type { AppUpdateErrorCode, AppUpdateSnapshot, AppUpdateStatus } from "@cybersafe/shared-types";
+import { languageText, type AppLanguage, type AppUpdateErrorCode, type AppUpdateSnapshot, type AppUpdateStatus } from "@cybersafe/shared-types";
 
 /**
  * A janela automática é uma consequência da preferência, não da descoberta de
@@ -65,21 +65,53 @@ const ERROR_MESSAGES: Record<AppUpdateErrorCode, string> = {
   installation: "A instalação falhou.",
   internal: "Erro interno do atualizador.",
 };
+const ERROR_MESSAGES_EN: Record<AppUpdateErrorCode, string> = {
+  offline: "No internet connection.",
+  timeout: "The operation timed out.",
+  "rate-limited": "Too many requests. Wait before checking again.",
+  "invalid-manifest": "The server did not return a valid manifest.",
+  "untrusted-metadata": "The update metadata is not trusted.",
+  integrity: "The integrity check failed.",
+  publisher: "The update publisher is not trusted.",
+  downgrade: "The available version is older than the installed version.",
+  interrupted: "The download was interrupted.",
+  cancelled: "Operation cancelled.",
+  busy: "An operation is already in progress.",
+  unsupported: "This operation is not supported on this installation.",
+  unconfigured: "Updates are not configured in this build.",
+  installation: "Installation failed.",
+  internal: "Internal updater error.",
+};
+
+const STATUS_LABELS_EN: Record<AppUpdateStatus, string> = {
+  unconfigured: "Unconfigured",
+  unsupported: "Unsupported",
+  idle: "Ready",
+  checking: "Checking…",
+  "up-to-date": "Up to date",
+  available: "Update available",
+  downloading: "Downloading…",
+  verifying: "Checking integrity…",
+  downloaded: "Downloaded",
+  deferred: "Deferred",
+  installing: "Installing…",
+  error: "Error",
+};
 
 /** O código vem do IPC em runtime — a busca é defensiva, nunca lança. */
-export function errorCodeMessage(code: AppUpdateErrorCode): string {
-  const known = ERROR_MESSAGES as Record<string, string>;
-  return known[code] ?? "Erro do atualizador.";
+export function errorCodeMessage(code: AppUpdateErrorCode, language: AppLanguage = "pt-PT"): string {
+  const known = language === "en" ? ERROR_MESSAGES_EN : ERROR_MESSAGES;
+  return Object.hasOwn(known, code) ? known[code] : languageText(language, "Erro do atualizador.", "Updater error.");
 }
 
 /** Rótulo do estado para o chip; um estado desconhecido mostra-se tal como veio. */
-export function statusLabel(status: string): string {
-  const known = STATUS_LABELS as Record<string, string>;
-  return known[status] ?? status;
+export function statusLabel(status: string, language: AppLanguage = "pt-PT"): string {
+  const known = (language === "en" ? STATUS_LABELS_EN : STATUS_LABELS) as Record<string, string>;
+  return Object.hasOwn(known, status) ? known[status] : status;
 }
 
 /** Formatação determinística (sem Intl): vírgula decimal, 1 casa daqui para cima. */
-export function formatBytes(bytes: number): string {
+export function formatBytes(bytes: number, language: AppLanguage = "pt-PT"): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "—";
   const units = ["B", "KB", "MB", "GB"] as const;
   let value = bytes;
@@ -88,7 +120,7 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit += 1;
   }
-  const text = unit === 0 ? String(Math.round(value)) : value.toFixed(1).replace(".", ",");
+  const text = unit === 0 ? String(Math.round(value)) : value.toFixed(1).replace(".", language === "en" ? "." : ",");
   return `${text} ${units[unit]}`;
 }
 
@@ -98,49 +130,53 @@ export interface ProgressInfo {
   percent: number | null;
 }
 
-export function progressInfo(progress: { downloadedBytes: number; totalBytes?: number }): ProgressInfo {
-  const downloaded = formatBytes(progress.downloadedBytes);
+export function progressInfo(progress: { downloadedBytes: number; totalBytes?: number }, language: AppLanguage = "pt-PT"): ProgressInfo {
+  const downloaded = formatBytes(progress.downloadedBytes, language);
   if (typeof progress.totalBytes === "number" && progress.totalBytes > 0) {
     const raw = (progress.downloadedBytes / progress.totalBytes) * 100;
     const percent = Math.max(0, Math.min(100, Math.floor(raw)));
-    return { text: `${downloaded} de ${formatBytes(progress.totalBytes)} (${percent}%)`, percent };
+    const total = formatBytes(progress.totalBytes, language);
+    return { text: languageText(language, `${downloaded} de ${total} (${percent}%)`, `${downloaded} of ${total} (${percent}%)`), percent };
   }
-  return { text: `${downloaded} transferidos — total ainda por determinar`, percent: null };
+  return { text: languageText(language, `${downloaded} transferidos — total ainda por determinar`, `${downloaded} downloaded — total size unknown`), percent: null };
 }
 
 /** Frase principal do estado (região aria-live). */
-export function statusSummary(snapshot: AppUpdateSnapshot): string {
+export function statusSummary(snapshot: AppUpdateSnapshot, language: AppLanguage = "pt-PT"): string {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   switch (snapshot.status) {
     case "unconfigured":
-      return "O atualizador não está configurado neste ambiente — nada é transferido nem instalado.";
+      return text("O atualizador não está configurado neste ambiente — nada é transferido nem instalado.", "The updater is not configured in this environment. No downloads or installations take place.");
     case "unsupported":
-      return "Esta instalação não suporta atualização automática.";
+      return text("Esta instalação não suporta atualização automática.", "This installation does not support automatic updates.");
     case "idle":
-      return "Podes verificar se existe uma versão mais recente.";
+      return text("Podes verificar se existe uma versão mais recente.", "You can check for a newer version.");
     case "checking":
-      return "A verificar se existe uma versão mais recente…";
+      return text("A verificar se existe uma versão mais recente…", "Checking for a newer version…");
     case "up-to-date":
-      return "A instalação está atualizada.";
+      return text("A instalação está atualizada.", "The installation is up to date.");
     case "available":
       return snapshot.latest
-        ? `Está disponível a versão v${snapshot.latest.version}.`
-        : "Está disponível uma atualização.";
+        ? text(`Está disponível a versão v${snapshot.latest.version}.`, `Version v${snapshot.latest.version} is available.`)
+        : text("Está disponível uma atualização.", "An update is available.");
     case "downloading":
-      return "A transferir a atualização…";
+      return text("A transferir a atualização…", "Downloading the update…");
     case "verifying":
-      return "A verificar a integridade da transferência…";
+      return text("A verificar a integridade da transferência…", "Checking the integrity of the download…");
     case "downloaded":
       return snapshot.canInstall
-        ? "Transferência concluída e verificada — podes instalar."
+        ? text("Transferência concluída e verificada — podes instalar.", "The download is complete and verified. You can install it now.")
         : snapshot.manualDownloadOnly
-          ? "Transferência verificada; instalação automática bloqueada nesta compilação."
-          : "Transferência concluída; as verificações de segurança ainda não permitem instalar.";
+          ? text("Transferência verificada; instalação automática bloqueada nesta compilação.", "The download was verified. Automatic installation is blocked in this build.")
+          : text("Transferência concluída; as verificações de segurança ainda não permitem instalar.", "The download is complete. Security checks do not yet permit installation.");
     case "deferred":
-      return "Atualização adiada. Podes voltar a verificar quando quiseres.";
+      return text("Atualização adiada. Podes voltar a verificar quando quiseres.", "Update deferred. You can check again at any time.");
     case "installing":
-      return "Instalação em curso. Não feches a aplicação.";
+      return text("Instalação em curso. Não feches a aplicação.", "Installation is in progress. Keep the application open.");
     case "error":
-      return snapshot.error ? `Erro: ${errorCodeMessage(snapshot.error.code)}` : "Ocorreu um erro inesperado.";
+      return snapshot.error
+        ? `${text("Erro", "Error")}: ${errorCodeMessage(snapshot.error.code, language)}`
+        : text("Ocorreu um erro inesperado.", "An unexpected error occurred.");
   }
 }
 
@@ -160,22 +196,22 @@ export function formatInstalled(installed: { version: string; build?: string; co
 }
 
 /** Data real da publicação; uma data inválida mostra-se tal como veio. */
-export function formatCheckDate(iso?: string): string {
-  if (!iso) return "ainda não registada";
+export function formatCheckDate(iso?: string, language: AppLanguage = "pt-PT"): string {
+  if (!iso) return languageText(language, "ainda não registada", "not recorded yet");
   const timestamp = Date.parse(iso);
   if (!Number.isFinite(timestamp)) return iso;
   try {
-    return new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp));
+    return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp));
   } catch {
     return iso;
   }
 }
 
-export function formatPublishedDate(iso: string): string {
+export function formatPublishedDate(iso: string, language: AppLanguage = "pt-PT"): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   try {
-    return new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(date);
+    return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(date);
   } catch {
     return iso;
   }
@@ -209,8 +245,8 @@ export function deriveControls(
   };
 }
 
-export function checkButtonLabel(snapshot: AppUpdateSnapshot): string {
+export function checkButtonLabel(snapshot: AppUpdateSnapshot, language: AppLanguage = "pt-PT"): string {
   return snapshot.status === "up-to-date" || snapshot.status === "error" || snapshot.status === "deferred"
-    ? "Verificar novamente"
-    : "Verificar atualizações";
+    ? languageText(language, "Verificar novamente", "Check again")
+    : languageText(language, "Verificar atualizações", "Check for updates");
 }

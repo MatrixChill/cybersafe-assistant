@@ -1,6 +1,7 @@
 import { Cpu, Database, Layers, Shield } from "lucide-react";
 import type { EngineHealth } from "@cybersafe/shared-types";
 import { engineStatusText } from "../../lib/protectionHealth";
+import { useAppLanguage } from "../../contexts/AppLanguageContext";
 
 /* ═══ CS-V2 · fase 2 (TP-PAP-DESIGN-V2-PHASE2-20261027) ══════════════════
    Um cartão por motor, os quatro SEMPRE presentes.
@@ -104,6 +105,7 @@ export function EngineGrid({
    */
   conexao?: boolean | null;
 }) {
+  const { text } = useAppLanguage();
   const confirmada = conexao === true;
   const subsistema = (chave: ChaveMotorPainel) => {
     if (!confirmada) return undefined;
@@ -114,7 +116,7 @@ export function EngineGrid({
 
   return (
     <section
-      aria-label="Motores de análise"
+      aria-label={text("Motores de análise", "Scan engines")}
       data-testid="engine-grid"
       data-conexao={confirmada ? "confirmada" : conexao === false ? "desligada" : "nao-confirmada"}
       className="grid grid-cols-2 items-stretch gap-2 lg:grid-cols-4"
@@ -125,8 +127,8 @@ export function EngineGrid({
           data-nivel="aviso"
         >
           {conexao === false
-            ? "Serviço desligado: os cartões abaixo não são uma leitura atual dos motores."
-            : "Ligação ao serviço não confirmada: os cartões abaixo não são uma leitura atual dos motores."}
+            ? text("Serviço desligado: os cartões abaixo não são uma leitura atual dos motores.", "Service disconnected: the cards below are not a current reading of the engines.")
+            : text("Ligação ao serviço não confirmada: os cartões abaixo não são uma leitura atual dos motores.", "Service connection not confirmed: the cards below are not a current reading of the engines.")}
         </p>
       )}
       {confirmada && (
@@ -134,9 +136,7 @@ export function EngineGrid({
           className="col-span-full cs-engine-caption font-mono text-[11px] leading-snug text-muted-foreground"
           data-nivel="proveniencia"
         >
-          Ligação confirmada: os cartões mostram o que o serviço reportou no último
-          relatório recebido. A hora dessa leitura não vem no contrato, por isso a
-          sua idade não é afirmada.
+          {text("Ligação confirmada: os cartões mostram o que o serviço reportou no último relatório recebido. A hora dessa leitura não vem no contrato, por isso a sua idade não é afirmada.", "Connection confirmed: the cards show what the service reported in the last report received. The contract does not include the time of that reading, so its age is not stated.")}
         </p>
       )}
       {MOTORES_PAINEL.map(({ chave, nome, icon: Icon }) => {

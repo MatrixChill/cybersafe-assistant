@@ -49,7 +49,7 @@ describe("gating do botão (estrutural)", () => {
   });
 
   test("o número no botão é o que o serviço reportou, não uma contagem nossa", () => {
-    assert.match(fontePagina, /Ver as \{scanProgress\.threatsFound\} deteções em Ameaças/);
+    assert.match(fontePagina, /text\("Ver as ", "View "\)\}\{scanProgress\.threatsFound\}\{text\(" deteções em Ameaças\s*", " detections in Threats\s*"\)/);
   });
 
   test("o botão vive dentro do cartão terminal, não no estado idle", () => {

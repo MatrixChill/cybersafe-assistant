@@ -5,6 +5,8 @@
   "description": "CyberSafe Assistant monorepo",
   "scripts": {
     "branding": "node scripts/sync-branding.mjs",
+    "i18n:audit": "node scripts/i18n-audit.mjs --json",
+    "i18n:check": "node scripts/i18n-audit.mjs --check",
     "predev": "node scripts/sync-branding.mjs",
     "core:build": "npm run build -w @cybersafe/core",
     "dev:app": "npm run dev -w @cybersafe/app",

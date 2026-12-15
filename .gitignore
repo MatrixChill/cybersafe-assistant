@@ -55,3 +55,7 @@ __pycache__/
 # Artefactos locais de release/backup e nota de continuidade (não são fonte)
 /output/
 /docs/CODEX-CONTINUIDADE-V020.md
+
+# Optional local machine-translation drafts (docs/i18n/README.md)
+.venv-argos/
+i18n-drafts.json

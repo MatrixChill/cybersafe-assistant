@@ -1,4 +1,4 @@
-import type { ScanState } from "@cybersafe/shared-types";
+import { languageText, type AppLanguage, type ScanState } from "@cybersafe/shared-types";
 
 /**
  * Copy do menu da tray — módulo puro (sem Electron) para ser testável.
@@ -54,9 +54,15 @@ export const PROTECTION_STATUS_LABELS: Record<string, string> = {
 /** Estado desconhecido: mostramos indisponível em vez de vazar o enum. */
 export const PROTECTION_STATUS_UNKNOWN = "Indisponível";
 
-export function protectionStatusLabel(status?: string | null): string {
-  if (typeof status !== "string") return PROTECTION_STATUS_UNKNOWN;
-  return PROTECTION_STATUS_LABELS[status.trim().toLowerCase()] ?? PROTECTION_STATUS_UNKNOWN;
+const protectionStatusEn = new Map([
+  ["safe", "Protected"], ["attention", "Attention"], ["warning", "Attention"],
+  ["degraded", "Needs attention"], ["critical", "Critical"], ["paused", "Paused"], ["unavailable", "Unavailable"],
+]);
+
+export function protectionStatusLabel(status?: string | null, language: AppLanguage = "pt-PT"): string {
+  const key = typeof status === "string" ? status.trim().toLowerCase() : "";
+  if (language === "en") return protectionStatusEn.get(key) ?? "Unavailable";
+  return Object.hasOwn(PROTECTION_STATUS_LABELS, key) ? PROTECTION_STATUS_LABELS[key] : PROTECTION_STATUS_UNKNOWN;
 }
 
 /**
@@ -70,6 +76,11 @@ export const TRAY_LEVEL_LABELS: Record<TrayProtectionLevel, string> = {
   protected: "Protegido",
   attention: "Precisa de atenção",
   unprotected: "Não protegido",
+};
+const trayLevelEn: Record<TrayProtectionLevel, string> = {
+  protected: "Protected",
+  attention: "Needs attention",
+  unprotected: "Not protected",
 };
 
 /**
@@ -90,9 +101,16 @@ export const TRAY_PENDING_LABELS: Record<TrayPendingAction, string> = {
 };
 
 /** Linha do pedido em curso, ou null quando não há nada pendente. */
-export function trayPendingLine(pending?: TrayPendingAction | null): string | null {
+const trayPendingEn: Record<TrayPendingAction, string> = {
+  starting: "Turning on protection…",
+  stopping: "Turning off protection…",
+  pausing: "Pausing protection…",
+};
+
+export function trayPendingLine(pending?: TrayPendingAction | null, language: AppLanguage = "pt-PT"): string | null {
   if (!pending) return null;
-  return TRAY_PENDING_LABELS[pending] ?? null;
+  const labels = language === "en" ? trayPendingEn : TRAY_PENDING_LABELS;
+  return Object.hasOwn(labels, pending) ? labels[pending] : null;
 }
 
 /**
@@ -198,47 +216,51 @@ export function resolveTrayIconAsset(
 }
 
 /** "CyberSafe Assistant — Protegido". O prefixo é o produto; o estado é real. */
-export function trayTooltip(level: TrayProtectionLevel, pausedUntil?: string | null): string {
+export function trayTooltip(level: TrayProtectionLevel, pausedUntil?: string | null, language: AppLanguage = "pt-PT"): string {
   if (pausedUntil) {
-    return `CyberSafe Assistant — Proteção em pausa até ${formatPauseRemaining(pausedUntil)}`;
+    const time = formatPauseRemaining(pausedUntil, language);
+    return languageText(language, `CyberSafe Assistant — Proteção em pausa até ${time}`, `CyberSafe Assistant — Protection paused (${time})`);
   }
-  return `CyberSafe Assistant — ${TRAY_LEVEL_LABELS[level]}`;
+  return `CyberSafe Assistant — ${language === "en" ? trayLevelEn[level] : TRAY_LEVEL_LABELS[level]}`;
 }
 
-function formatPauseRemaining(until: string): string {
+function formatPauseRemaining(until: string, language: AppLanguage): string {
   const ms = new Date(until).getTime() - Date.now();
-  if (!Number.isFinite(ms)) return "reativação manual";
-  if (ms <= 0) return "reativação iminente";
+  if (!Number.isFinite(ms)) return languageText(language, "reativação manual", "resume manually");
+  if (ms <= 0) return languageText(language, "reativação iminente", "resuming soon");
   const min = Math.ceil(ms / 60_000);
-  if (min < 60) return `daqui a ${min} min`;
   const h = Math.floor(min / 60);
-  return `daqui a ${h} h${min % 60 ? ` ${min % 60} min` : ""}`;
+  const remaining = min < 60 ? `${min} min` : `${h} h${min % 60 ? ` ${min % 60} min` : ""}`;
+  return languageText(language, `daqui a ${remaining}`, `in ${remaining}`);
 }
 
-export function serviceStatusLine(serviceRunning: boolean): string {
-  return serviceRunning ? "● Serviço ativo" : "○ Serviço parado";
+export function serviceStatusLine(serviceRunning: boolean, language: AppLanguage = "pt-PT"): string {
+  return serviceRunning
+    ? languageText(language, "● Serviço ativo", "● Service running")
+    : languageText(language, "○ Serviço parado", "○ Service stopped");
 }
 
 /** Linha de proteção: "Proteção: Precisa de atenção · 55/100". */
-export function protectionLine(info: TrayProtectionInfo): string {
-  const label = protectionStatusLabel(info.status);
+export function protectionLine(info: TrayProtectionInfo, language: AppLanguage = "pt-PT"): string {
+  const label = protectionStatusLabel(info.status, language);
   const score =
     typeof info.score === "number" && Number.isFinite(info.score)
       ? Math.round(info.score)
       : null;
-  return score === null ? `Proteção: ${label}` : `Proteção: ${label} · ${score}/100`;
+  const line = languageText(language, `Proteção: ${label}`, `Protection: ${label}`);
+  return score === null ? line : `${line} · ${score}/100`;
 }
 
 /** Linhas de contadores. null = sem dado real, a linha é omitida. */
-export function threatsLine(threats: number | null): string | null {
+export function threatsLine(threats: number | null, language: AppLanguage = "pt-PT"): string | null {
   return typeof threats === "number" && Number.isFinite(threats)
-    ? `Ameaças recentes: ${threats}`
+    ? languageText(language, `Ameaças recentes: ${threats}`, `Recent threats: ${threats}`)
     : null;
 }
 
-export function quarantineLine(quarantine: number | null): string | null {
+export function quarantineLine(quarantine: number | null, language: AppLanguage = "pt-PT"): string | null {
   return typeof quarantine === "number" && Number.isFinite(quarantine)
-    ? `Em quarentena: ${quarantine}`
+    ? languageText(language, `Em quarentena: ${quarantine}`, `In quarantine: ${quarantine}`)
     : null;
 }
 
@@ -272,12 +294,20 @@ export const SCAN_PHASE_LABELS: Record<string, string> = {
  * e "0%"/"100%" não são progresso — 0 é o arranque e 100 só
  * existe no estado terminal.
  */
-export function scanLine(scan?: TrayScanInfo | null): string | null {
+const scanPhaseEn: Record<string, string> = {
+  preparing: "preparing",
+  gathering: "gathering files",
+  scanning: "scanning files",
+  finalizing: "finalising",
+};
+
+export function scanLine(scan?: TrayScanInfo | null, language: AppLanguage = "pt-PT"): string | null {
   if (!scan || typeof scan.status !== "string") return null;
   if (scan.status === "running") {
-    const phase =
-      typeof scan.phase === "string" ? SCAN_PHASE_LABELS[scan.phase] ?? null : null;
-    const label = phase === null ? "Análise em curso" : `Análise em curso — ${phase}`;
+    const phases = language === "en" ? scanPhaseEn : SCAN_PHASE_LABELS;
+    const phase = typeof scan.phase === "string" && Object.hasOwn(phases, scan.phase) ? phases[scan.phase] : null;
+    const inProgress = languageText(language, "Análise em curso", "Scan in progress");
+    const label = phase === null ? inProgress : `${inProgress} — ${phase}`;
     const progress =
       typeof scan.progress === "number" && Number.isFinite(scan.progress)
         ? Math.round(scan.progress)
@@ -293,14 +323,15 @@ export function scanLine(scan?: TrayScanInfo | null): string | null {
         ? Math.max(0, Math.round(scan.threatsFound))
         : 0;
     if (threats > 0) {
+      if (language === "en") return `Last scan: completed — ${threats} ${threats === 1 ? "threat detected" : "threats detected"}`;
       return `Última análise: concluída — ${
         threats === 1 ? "1 ameaça detetada" : `${threats} ameaças detetadas`
       }`;
     }
-    return "Última análise: concluída";
+    return languageText(language, "Última análise: concluída", "Last scan: completed");
   }
   if (scan.status === "failed") {
-    return "Última análise: falhou";
+    return languageText(language, "Última análise: falhou", "Last scan: failed");
   }
   return null;
 }
@@ -360,32 +391,34 @@ export interface TrayMenuHandlers {
 export function buildTrayMenuTemplate(
   info: TrayProtectionInfo,
   handlers: TrayMenuHandlers,
+  language: AppLanguage = "pt-PT",
 ): TrayMenuItem[] {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   const level = trayProtectionLevel(info);
   // Acção pedida e ainda NÃO confirmada: dá feedback imediato ao clique sem
   // mudar o nível (que só a confirmação do motor pode mudar).
   const pending = info.pendingAction ?? null;
-  const pendingLine = trayPendingLine(pending);
+  const pendingLine = trayPendingLine(pending, language);
   const actionAllowed = pending === null;
   const items: TrayMenuItem[] = [
     { label: "CyberSafe Assistant", enabled: false },
-    { label: TRAY_LEVEL_LABELS[level], enabled: false },
-    { label: protectionLine(info), enabled: false },
+    { label: language === "en" ? trayLevelEn[level] : TRAY_LEVEL_LABELS[level], enabled: false },
+    { label: protectionLine(info, language), enabled: false },
   ];
 
   // A pausa NÃO tem linha própria aqui em cima: o tempo restante vive na única
   // linha de estado em tempo real, mais abaixo. Uma segunda linha a dizer
   // "em pausa" é o que contradizia "Desativada" no mesmo menu (Teste 3).
 
-  const threats = threatsLine(info.threats);
+  const threats = threatsLine(info.threats, language);
   if (threats) items.push({ label: threats, enabled: false });
 
-  const quarantine = quarantineLine(info.quarantine);
+  const quarantine = quarantineLine(info.quarantine, language);
   if (quarantine) items.push({ label: quarantine, enabled: false });
 
   // Uma linha de estado da análise (R7-L3): só existe quando o motor
   // publicou um facto. Ausente = nenhuma análise confirmada.
-  const scan = scanLine(info.scan);
+  const scan = scanLine(info.scan, language);
   if (scan) items.push({ label: scan, enabled: false });
 
   pushSeparator(items);
@@ -395,12 +428,12 @@ export function buildTrayMenuTemplate(
   // itens a chamar o mesmo `startProtection` no mesmo menu. A única ação de
   // ativação/retoma vive no bloco de estado em tempo real, mais abaixo.
 
-  items.push({ label: "Abrir CyberSafe", click: handlers.open });
+  items.push({ label: text("Abrir CyberSafe", "Open CyberSafe"), click: handlers.open });
   if (handlers.quickScan) {
-    items.push({ label: "Executar verificação rápida", click: handlers.quickScan });
+    items.push({ label: text("Executar verificação rápida", "Run a quick scan"), click: handlers.quickScan });
   }
   if (handlers.showProtection) {
-    items.push({ label: "Ver estado da proteção", click: handlers.showProtection });
+    items.push({ label: text("Ver estado da proteção", "View protection status"), click: handlers.showProtection });
   }
 
   // ── Proteção em tempo real: LIGADA não é o mesmo que tudo verde ──
@@ -448,15 +481,16 @@ export function buildTrayMenuTemplate(
     // Em pausa (com prazo real) > Ativa > Desativada > Indisponível.
     let realtimeLabel: string;
     if (pausedUntil) {
-      realtimeLabel = `Proteção em tempo real — Em pausa (reativa ${formatPauseRemaining(pausedUntil)})`;
+      const time = formatPauseRemaining(pausedUntil, language);
+      realtimeLabel = text(`Proteção em tempo real — Em pausa (reativa ${time})`, `Real-time protection — Paused (resume: ${time})`);
     } else if (enabled) {
-      realtimeLabel = "Proteção em tempo real — Ativa";
+      realtimeLabel = text("Proteção em tempo real — Ativa", "Real-time protection — On");
     } else if (protectionKnown) {
-      realtimeLabel = "Proteção em tempo real — Desativada";
+      realtimeLabel = text("Proteção em tempo real — Desativada", "Real-time protection — Off");
     } else {
       // Sem leitura do motor não se afirma nenhum dos dois estados: "Desativada"
       // com a proteção a correr seria uma mentira, e "Ativa" não tem prova.
-      realtimeLabel = "Proteção em tempo real — Indisponível";
+      realtimeLabel = text("Proteção em tempo real — Indisponível", "Real-time protection — Status unavailable");
     }
     items.push({ label: realtimeLabel, enabled: false });
 
@@ -470,35 +504,35 @@ export function buildTrayMenuTemplate(
     // duplicar enquanto já está pausado, nunca duas ativações.
     if (pausedUntil) {
       if (startHandler) {
-        items.push({ label: "Retomar proteção agora", enabled: actionAllowed, click: startHandler });
+        items.push({ label: text("Retomar proteção agora", "Resume protection now"), enabled: actionAllowed, click: startHandler });
       }
     } else if (enabled) {
       if (pauseHandler) {
-        items.push({ label: "Pausar 15 minutos", enabled: actionAllowed, click: () => pauseHandler(15) });
-        items.push({ label: "Pausar 1 hora", enabled: actionAllowed, click: () => pauseHandler(60) });
+        items.push({ label: text("Pausar 15 minutos", "Pause for 15 minutes"), enabled: actionAllowed, click: () => pauseHandler(15) });
+        items.push({ label: text("Pausar 1 hora", "Pause for 1 hour"), enabled: actionAllowed, click: () => pauseHandler(60) });
       }
       if (stopHandler) {
-        items.push({ label: "Desligar até ativação manual", enabled: actionAllowed, click: stopHandler });
+        items.push({ label: text("Desligar até ativação manual", "Turn off until manually enabled"), enabled: actionAllowed, click: stopHandler });
       }
     } else if (startHandler) {
       // Só aqui "Ativar proteção" faz sentido: com o motor a confirmar a proteção
       // ligada, este item seria um no-op que parece não fazer nada.
-      items.push({ label: "Ativar proteção", enabled: actionAllowed, click: startHandler });
+      items.push({ label: text("Ativar proteção", "Turn on protection"), enabled: actionAllowed, click: startHandler });
     }
   }
 
   if (handlers.openQuarantine || handlers.openSettings) {
     pushSeparator(items);
     if (handlers.openQuarantine) {
-      items.push({ label: "Quarentena", click: handlers.openQuarantine });
+      items.push({ label: text("Quarentena", "Quarantine"), click: handlers.openQuarantine });
     }
     if (handlers.openSettings) {
-      items.push({ label: "Definições", click: handlers.openSettings });
+      items.push({ label: text("Definições", "Settings"), click: handlers.openSettings });
     }
   }
 
   pushSeparator(items);
-  items.push({ label: "Sair do CyberSafe...", click: handlers.exit });
+  items.push({ label: text("Sair do CyberSafe...", "Quit CyberSafe…"), click: handlers.exit });
 
   return items;
 }

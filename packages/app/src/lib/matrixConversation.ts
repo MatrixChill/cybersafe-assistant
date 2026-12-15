@@ -4,6 +4,8 @@ import {
   origemDoEstado,
   type MatrixRequestState,
 } from "./matrixRequestMachine";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
+import { englishMatrixGreeting } from "./matrixKnowledge.en";
 
 export interface ConversationMessage {
   role: "user" | "assistant";
@@ -42,10 +44,10 @@ export function matrixChatModeLabel(mode: MatrixChatMode): string {
 }
 
 /** Texto PT-PT do que cada escolha faz — sem prometer o que o gate não deixa. */
-export function matrixChatModeDescription(mode: MatrixChatMode): string {
+export function matrixChatModeDescription(mode: MatrixChatMode, language: AppLanguage = "pt-PT"): string {
   return mode === "online"
-    ? "Perguntas gerais podem ir ao fornecedor de IA. As medições de processos continuam a exigir autorização."
-    : "Respostas construídas no PC, sem enviar nada ao fornecedor de IA.";
+    ? languageText(language, "Perguntas gerais podem ir ao fornecedor de IA. As medições de processos continuam a exigir autorização.", "General questions may go to the AI provider. Process measurements still require permission.")
+    : languageText(language, "Respostas construídas no PC, sem enviar nada ao fornecedor de IA.", "Responses are built on this computer without sending anything to the AI provider.");
 }
 
 /**
@@ -53,7 +55,13 @@ export function matrixChatModeDescription(mode: MatrixChatMode): string {
  * ESCOLHA «Local» de uma indisponibilidade real: dizer «a ligação ao fornecedor
  * não está disponível» a quem escolheu não enviar era uma desculpa falsa.
  */
-export function respostaSemConhecimentoLocal(mode: MatrixChatMode, dica?: string | null): string {
+export function respostaSemConhecimentoLocal(mode: MatrixChatMode, dica?: string | null, language: AppLanguage = "pt-PT"): string {
+  if (language === "en") {
+    const hint = dica || "For example, ask about phishing or strong passwords.";
+    return mode === "local"
+      ? `You selected **Local** mode, so this question stays on your computer. I do not have a local answer for that question. You can try **Online** mode or ask about security. ${hint}`
+      : `The AI provider is currently unavailable and I do not have a local answer. Try again or ask about security. ${hint}`;
+  }
   const sugestao = dica || "por exemplo, o que é phishing ou como criar palavras-passe fortes.";
   if (mode === "local") {
     return `Estou em **modo Local** por escolha tua: não envio esta pergunta ao fornecedor de IA. Não tenho uma resposta pronta para isso — podes mudar para **Online** para tentar a IA, ou fica na segurança — ${sugestao}`;
@@ -69,7 +77,20 @@ export function respostaSemConhecimentoLocal(mode: MatrixChatMode, dica?: string
 export type { MatrixRequestState };
 
 /** Rotulo PT-PT do estado. Nunca nomeia fornecedor nem caminhos. */
-export function matrixRoutingStateLabel(estado?: MatrixRequestState | null): string | null {
+const requestStateEn: Record<MatrixRequestState, string> = {
+  "necessita-autorizacao": "Waiting for your permission",
+  "a-enviar": "Sending request",
+  "a-stream": "Responding",
+  generativa: "AI response",
+  indisponivel: "AI unavailable",
+  local: "Local response",
+  "erro-recuperavel": "Temporary error. You can try again",
+  "pedido-recusado": "Request refused — nothing sent to the provider",
+  "recusado-pelo-fornecedor": "The provider received and rejected the request",
+};
+
+export function matrixRoutingStateLabel(estado?: MatrixRequestState | null, language: AppLanguage = "pt-PT"): string | null {
+  if (language === "en") return estado && Object.hasOwn(requestStateEn, estado) ? requestStateEn[estado] : null;
   return matrixStateLabel(estado ?? null);
 }
 
@@ -118,9 +139,9 @@ export function devePedirAutorizacaoAntes(i: {
 }
 
 /** Rótulo PT-PT, discreto. Nunca nomeia fornecedor nem caminhos. */
-export function matrixOriginLabel(origin?: MatrixAnswerOrigin): string | null {
-  if (origin === "ai") return "IA online";
-  if (origin === "local") return "Diagnóstico local";
+export function matrixOriginLabel(origin?: MatrixAnswerOrigin, language: AppLanguage = "pt-PT"): string | null {
+  if (origin === "ai") return languageText(language, "IA online", "Online AI");
+  if (origin === "local") return languageText(language, "Diagnóstico local", "Local diagnosis");
   return null;
 }
 
@@ -259,8 +280,8 @@ import { MATRIX_APRESENTACAO } from "./matrixKnowledge";
 export const MATRIX_GREETING = MATRIX_APRESENTACAO;
 
 /** Conversa nova começa com UMA mensagem da assistente, não com zero. */
-export function initialMatrixMessages(): ConversationMessage[] {
-  return [{ role: "assistant", content: MATRIX_GREETING }];
+export function initialMatrixMessages(language: AppLanguage = "pt-PT"): ConversationMessage[] {
+  return [{ role: "assistant", content: languageText(language, MATRIX_GREETING, englishMatrixGreeting) }];
 }
 
 /**
@@ -268,9 +289,9 @@ export function initialMatrixMessages(): ConversationMessage[] {
  * mensagens reais, devolve-as intactas: uma resposta atrasada do serviço ou um
  * segundo arranque não pode substituir (nem apagar) o que a pessoa já disse.
  */
-export function garantirSaudacao(messages: readonly ConversationMessage[]): ConversationMessage[] {
+export function garantirSaudacao(messages: readonly ConversationMessage[], language: AppLanguage = "pt-PT"): ConversationMessage[] {
   if (messages.length > 0) return messages as ConversationMessage[];
-  return initialMatrixMessages();
+  return initialMatrixMessages(language);
 }
 
 /**
@@ -281,8 +302,9 @@ export function garantirSaudacao(messages: readonly ConversationMessage[]): Conv
 export function acrescentarMensagem(
   messages: readonly ConversationMessage[],
   message: ConversationMessage,
+  language: AppLanguage = "pt-PT",
 ): ConversationMessage[] {
-  return [...garantirSaudacao(messages), message];
+  return [...garantirSaudacao(messages, language), message];
 }
 
 /**

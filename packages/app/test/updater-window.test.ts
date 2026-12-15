@@ -2,19 +2,49 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { mapUpdaterSnapshot } from "../src/components/updates/updaterWindowModel";
+import { mapUpdaterSnapshot, updaterCopy, updaterCopyEn, type UpdaterPhase } from "../src/components/updates/updaterWindowModel";
 import { UpdaterWindow } from "../src/components/updates/UpdaterWindow";
+import { UpdateScopePanel } from "../src/components/updates/UpdateScopePanel";
+import { AppLanguageContext } from "../src/contexts/AppLanguageContext";
 import type { AppUpdateSnapshot } from "@cybersafe/shared-types";
 import {buildAmbitoAtualizacoes} from '../src/components/updates/updateScope';
 
-test('assisted update never claims a Windows authenticated publisher',()=>{
-  const snapshot={...base,channel:'preview' as const,status:'downloaded' as const,canInstall:true};
-  const scope=buildAmbitoAtualizacoes({bridgeAvailable:true,snapshot});
-  assert.doesNotMatch(scope.verificacao,/Preview|Stable/);
-  assert.match(scope.verificacao,/não tem assinatura Authenticode/);
-  assert.doesNotMatch(mapUpdaterSnapshot(snapshot).detail ?? '', /Authenticode|assinado/i);
+test("update scope is localized and reports only the checks supported by the snapshot", () => {
+  for (const language of ["pt-PT", "en"] as const) {
+    for (const channel of ["preview", "stable"] as const) {
+      const snapshot = { ...base, channel, status: "downloaded" as const, canInstall: true };
+      const scope = buildAmbitoAtualizacoes({ bridgeAvailable: true, snapshot }, language);
+      assert.match(scope.verificacao, language === "en" ? /does not show the individual Authenticode status/ : /não indica o estado individual da assinatura Authenticode/);
+      assert.doesNotMatch(mapUpdaterSnapshot(snapshot).detail ?? "", /Authenticode|assinado/i);
+      const html = renderToStaticMarkup(createElement(AppLanguageContext.Provider, {
+        value: { language, setLanguage: () => {} },
+      }, createElement(UpdateScopePanel, { bridgeAvailable: true, snapshot })));
+      assert.match(html, language === "en" ? /Update scope/ : /Âmbito das atualizações/);
+      assert.match(html, language === "en" ? /downloaded, ready to install/ : /transferida, por instalar/);
+      assert.match(html, language === "en" ? /ClamAV definitions/ : /Definições ClamAV/);
+      assert.match(html, language === "en" ? /Data preservation/ : /Preservação/);
+      assert.match(html, /data-testid="update-scope-yara-hashdb"/);
+    }
+  }
 });
 const base: AppUpdateSnapshot = { status: "unconfigured", channel: "stable", installed: { version: "0.2.0-rc.1" }, canInstall: false, automaticCheckEnabled: false };
+test("the Orbital update window renders status, security and accessible labels in both languages", () => {
+  for (const language of ["pt-PT", "en"] as const) {
+    const catalogue = language === "en" ? updaterCopyEn : updaterCopy;
+    for (const phase of Object.keys(catalogue) as UpdaterPhase[]) {
+      const html = renderToStaticMarkup(createElement(AppLanguageContext.Provider, {
+        value: { language, setLanguage: () => {} },
+      }, createElement(UpdaterWindow, {
+        view: { phase, currentVersion: "0.2.5", percent: null, cancelable: phase === "downloading" },
+      })));
+      assert.ok(html.includes(`lang="${language}"`), phase);
+      assert.ok(html.includes(catalogue[phase].title), phase);
+      assert.ok(html.includes(catalogue[phase].security), phase);
+      assert.ok(html.includes(language === "en" ? "Close update window" : "Fechar janela de atualização"), phase);
+      assert.doesNotMatch(html, /aria-valuenow=/);
+    }
+  }
+});
 test("unconfigured snapshot never offers downloading or installation", () => {
   const v = mapUpdaterSnapshot(base); assert.equal(v.phase, "unavailable"); assert.equal(v.primaryAction, undefined);
 });

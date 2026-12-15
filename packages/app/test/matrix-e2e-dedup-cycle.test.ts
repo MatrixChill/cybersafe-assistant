@@ -66,6 +66,8 @@ import { alvoDePedido, descartarResposta, bloqueioDeConsentimentoAplica, revalid
 import { isLocalSecurityQuestion } from ${JSON.stringify(urlModulo("src/lib/localSecurityReply.ts"))};
 
 const R: any = { pedidos: [] as any[], abortos: 0, anexadas: [] as any[], envios: 0, gates: [] as any[], promessa: null as Promise<void> | null };
+const language = 'pt-PT';
+const translate = (pt) => pt;
 const useCallback = (fn: any) => fn;
 const window = { electronAPI: null };
 const API_BASE = "http://127.0.0.1:4100";

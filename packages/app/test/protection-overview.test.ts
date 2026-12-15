@@ -45,6 +45,18 @@ function dashboard(overrides: Partial<Record<string, unknown>> = {}): DashboardS
 
 const realtime = { enabled: true, disponivel: true };
 
+test("English titles do not change the measured protection decision", () => {
+  const pt = protectionOverview(dashboard(), realtime, true);
+  const en = protectionOverview(dashboard(), realtime, true, "en");
+  assert.equal(en.kind, pt.kind);
+  assert.equal(en.tone, pt.tone);
+  assert.equal(en.networkFilter, "optional-off");
+  assert.match(en.description, /All four scan engines are active/);
+  assert.match(en.description, /additional network protection is not enabled/);
+  const unconfirmed = protectionOverview(dashboard(), realtime, false, "en");
+  assert.equal(unconfirmed.kind, "unconfirmed");
+  assert.match(unconfirmed.description, /Protection status could not be confirmed/);
+});
 test("quatro motores ativos + WFP opcional desligado = motores operacionais, sem alarme", () => {
   const o = protectionOverview(dashboard(), realtime, true);
   assert.equal(o.kind, "operational-network-off");

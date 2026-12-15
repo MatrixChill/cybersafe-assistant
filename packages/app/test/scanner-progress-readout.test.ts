@@ -325,7 +325,7 @@ describe("P0 UX (15/10) — uma barra só, sem segunda barra escura vazia", () =
   test("os motivos das falhas aparecem no cartão de resultado, não num registo invisível", () => {
     assert.match(
       PAGE,
-      /motivosDeFalha = \(scanProgress\.filesFailed \?\? 0\) > 0\s*\n\s*\? failureReasonsLabel\(\(scanProgress as ScanStateExtended\)\.failedByReason\)/,
+      /motivosDeFalha = \(scanProgress\.filesFailed \?\? 0\) > 0\s*\n\s*\? failureReasonsLabel\(\(scanProgress as ScanStateExtended\)\.failedByReason, language\)/,
     );
     assert.match(PAGE, /Motivos das falhas:/);
     assert.match(PAGE, /\{motivosDeFalha && \(/);
@@ -346,7 +346,7 @@ describe("P0 UX (15/10) — o histórico diz quando o registo ainda não chegou"
 
   test("quando falta, é dito — e a lista vazia não afirma «não há análises»", () => {
     assert.match(PANEL, /const notaRegistoPendente =/);
-    assert.match(PANEL, /\{registoDoTerminalEmFalta \? \(\s*<p>\{notaRegistoPendente\}<\/p>[\s\S]{0,120}<h2>Ainda não há análises registadas<\/h2>/, "H2: a forma mudou (h2 + p do `.empty` do lab), a verdade é a mesma — pendente diz-se pendente e só se afirma ausência com leitura confirmada");
+    assert.match(PANEL, /\{registoDoTerminalEmFalta \? \(\s*<p>\{notaRegistoPendente\}<\/p>[\s\S]{0,120}<h2>\{text\("Ainda não há análises registadas", "No recorded scans yet"\)\}<\/h2>/, "H2: a forma mudou (h2 + p do `.empty` do lab), a verdade é a mesma — pendente diz-se pendente e só se afirma ausência com leitura confirmada");
     assert.match(PANEL, /\{registoDoTerminalEmFalta && total > 0 && \(/);
     assert.match(PANEL, /<p className="row-note">\{notaRegistoPendente\}<\/p>/);
   });

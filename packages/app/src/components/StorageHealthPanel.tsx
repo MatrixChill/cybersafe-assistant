@@ -1,4 +1,5 @@
 import { TechnicalDiagnostic, redactDiagnostic } from "./TechnicalDiagnostic";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import type { DiskSnapshot } from "@cybersafe/shared-types";
 import { estadoContadoresPorDisco, storageHealthView } from "@/lib/storageHealthDisplay";
 
@@ -30,26 +31,30 @@ export function StorageHealthPanel({
    */
   mode?: "full" | "summary" | "details";
 }) {
-  const view = storageHealthView(disk, nowMs);
+  const { language, text } = useAppLanguage();
+  const view = storageHealthView(disk, nowMs, language);
   const diagnostic = [...new Set([disk?.physicalDetail, disk?.physicalErrorDetail].filter((text): text is string => Boolean(text)))].join("\n\n");
   const hint = !disk?.physical
-    ? "Ainda não há leitura da saúde física dos discos."
+    ? text("Ainda não há leitura da saúde física dos discos.", "There is no reading of the disks' physical health yet.")
     : view.overallStatus === "denied"
-      ? "O Windows não permitiu consultar os contadores de fiabilidade."
+      ? text("O Windows não permitiu consultar os contadores de fiabilidade.", "Windows did not allow the reliability counters to be read.")
       : view.overallStatus === "unsupported"
-        ? "Os sensores de fiabilidade não são suportados neste sistema."
+        ? text("Os sensores de fiabilidade não são suportados neste sistema.", "Reliability sensors are not supported on this system.")
         : view.overallStatus === "partial"
-          ? `Suporte parcial: ${view.disks.filter(d => d.countersStatus === "available").length} de ${view.disks.length} discos com contadores disponíveis.`
+          ? text(
+            `Suporte parcial: ${view.disks.filter(d => d.countersStatus === "available").length} de ${view.disks.length} discos com contadores disponíveis.`,
+            `Partial support: ${view.disks.filter(d => d.countersStatus === "available").length} of ${view.disks.length} disks with counters available.`,
+          )
           : view.overallStatus === "invalid"
-            ? "A consulta não devolveu valores utilizáveis."
+            ? text("A consulta não devolveu valores utilizáveis.", "The query returned no usable values.")
             : view.overallStatus === "unavailable"
-              ? "Não foi possível consultar a saúde física dos discos."
+              ? text("Não foi possível consultar a saúde física dos discos.", "Could not read the disks' physical health.")
               : null;
   const mostrarResumo = mode !== "details";
   const mostrarDetalhes = mode !== "summary";
   const agregado = mode === "summary";
   const contagem =
-    view.disks.length === 1 ? "1 disco físico" : `${view.disks.length} discos físicos`;
+    view.disks.length === 1 ? text("1 disco físico", "1 physical disk") : text(`${view.disks.length} discos físicos`, `${view.disks.length} physical disks`);
 
   // O resumo agregado não repete modelo/tipo/Windows/counters de cada disco.
   // A heterogeneidade é dita uma vez; a identificação por disco fica nos detalhes.
@@ -73,7 +78,7 @@ export function StorageHealthPanel({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-          Saúde física
+          {text("Saúde física", "Physical health")}
         </span>
         <span data-testid="storage-health-overall" className="font-mono text-[11px] text-foreground">
           {view.overallText}
@@ -98,16 +103,19 @@ export function StorageHealthPanel({
       )}
       {view.errorText && (
         <p data-testid="storage-health-error" role="status" className="mt-1 text-xs text-cyber-yellow">
-          A última tentativa de leitura falhou. Os valores anteriores, quando existentes, não são uma leitura nova.
+          {text(
+            "A última tentativa de leitura falhou. Os valores apresentados, se existirem, são de uma leitura anterior.",
+            "The latest read attempt failed. Any values shown are from an earlier reading.",
+          )}
         </p>
       )}
       {mostrarDetalhes && diagnostic && (
-        <TechnicalDiagnostic summary="Diagnóstico da consulta de saúde física." details={diagnostic} />
+        <TechnicalDiagnostic summary={text("Diagnóstico da consulta de saúde física.", "Physical health query diagnostics.")} details={diagnostic} />
       )}
 
       {mostrarResumo && view.disks.length === 0 && (
         <p data-testid="storage-health-empty" className="mt-1 font-mono text-[11px] text-muted-foreground">
-          Nenhum disco físico reportado.
+          {text("Nenhum disco físico reportado.", "No physical disk reported.")}
         </p>
       )}
 
@@ -125,7 +133,7 @@ export function StorageHealthPanel({
 
       {agregado && estadosDistintos && (
         <p data-testid="storage-health-heterogeneous" role="status" className="mt-0.5 font-mono text-[11px] leading-snug text-cyber-yellow">
-          Estados diferentes por disco; a identificação de cada um está em «Detalhes por disco».
+          {text("Estados diferentes por disco; a identificação de cada um está em «Detalhes por disco».", "Status differs by disk; each one is identified under \"Details by disk\".")}
         </p>
       )}
 
@@ -133,7 +141,7 @@ export function StorageHealthPanel({
         view.disks.map((d) => {
           // O aviso global de `denied` já foi dado uma vez. Só se repete por disco
           // quando aquele disco difere do estado global.
-          const contadoresDoDisco = estadoContadoresPorDisco(view.overallStatus, d.countersStatus);
+          const contadoresDoDisco = estadoContadoresPorDisco(view.overallStatus, d.countersStatus, language);
           return (
             <div key={`${d.deviceId}-resumo`} data-testid="storage-disk" className="mt-2">
               <p className="font-mono text-[11px] text-foreground">{redactDiagnostic(d.title)}</p>
@@ -158,7 +166,7 @@ export function StorageHealthPanel({
           const notaDoDisco = repetirGlobalDenied ? null : d.missingReadingNote;
           const contadoresDoDisco = repetirGlobalDenied
             ? null
-            : estadoContadoresPorDisco(view.overallStatus, d.countersStatus);
+            : estadoContadoresPorDisco(view.overallStatus, d.countersStatus, language);
           const temDetalhes =
             d.readings.length > 0 || motivoDoDisco !== null || notaDoDisco !== null;
           const conteudo = (
@@ -170,7 +178,7 @@ export function StorageHealthPanel({
               )}
               {motivoDoDisco && (
                 <div data-testid="storage-disk-reason" className="mt-0.5 font-mono text-[11px] leading-snug text-muted-foreground/70">
-                  <TechnicalDiagnostic summary="Diagnóstico dos sensores deste disco." details={motivoDoDisco} />
+                  <TechnicalDiagnostic summary={text("Diagnóstico dos sensores deste disco.", "Sensor diagnostics for this disk.")} details={motivoDoDisco} />
                 </div>
               )}
               {notaDoDisco && (
@@ -207,7 +215,7 @@ export function StorageHealthPanel({
           return (
             <details key={`${d.deviceId}-detalhes`} data-testid="storage-disk-details" className="mt-1">
               <summary className="cursor-pointer font-mono text-[10px] text-muted-foreground">
-                Detalhes
+                {text("Detalhes", "Details")}
               </summary>
               {conteudo}
             </details>

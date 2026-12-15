@@ -47,7 +47,7 @@ test("a marca aparece uma vez: titlebar grande, sidebar só com o monograma", ()
     /CYBER<span[^>]*>SAFE/,
     "o wordmark visual repetido na sidebar não pode voltar",
   );
-  assert.match(SIDEBAR, /sr-only">CyberSafe Assistant — Edição PAP/, "o nome acessível perdeu-se");
+  assert.match(SIDEBAR, /sr-only">\{text\("CyberSafe Assistant — Edição PAP", "CyberSafe Assistant — PAP edition"\)\}/, "o nome acessível perdeu-se");
   assert.match(SIDEBAR, /Edição PAP/, "a edição visível perdeu-se");
   assert.doesNotMatch(SIDEBAR, /Assistente de segurança<\/span>\s*<\/div>/, "o subtítulo truncado voltou");
 
@@ -55,7 +55,7 @@ test("a marca aparece uma vez: titlebar grande, sidebar só com o monograma", ()
   // `v2/LabSidebar`. O contrato de marca é o mesmo — monograma + nome dito uma
   // só vez, em voz acessível — e verifica-se onde vive.
   const VIVA = compact(read("../src/v2/LabSidebar.tsx"));
-  assert.match(VIVA, /aria-label=\{?"CyberSafe/, "a barra viva tem de nomear a marca para leitor de ecrã");
+  assert.match(VIVA, /aria-label=\{shell\.overview\}/, "a marca tem de usar o nome acessível do idioma ativo");
   assert.doesNotMatch(VIVA, /CyberSafe<[^>]*>\s*CyberSafe/, "o wordmark visual repetido voltou à barra");
   assert.doesNotMatch(VIVA, /<h1/, "a barra não é título de página");
 });

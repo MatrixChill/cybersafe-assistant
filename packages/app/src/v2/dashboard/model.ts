@@ -25,6 +25,19 @@ export const ENGINES = [
     kind: "Análise nativa",
   },
 ] as const;
+export const ENGINE_KIND_EN: Record<string, string> = {
+  yara: "Detection rules",
+  hashDb: "File signatures",
+  clamav: "Antivirus scanning",
+  nativeEngine: "Native scanning",
+};
+export const STATE_LABEL_EN: Record<VisualState, string> = {
+  ACTIVE: "Active",
+  DEGRADED: "Degraded",
+  UNAVAILABLE: "No reading",
+  LOADING: "Checking",
+  ERROR: "Error",
+};
 export const STATE_LABEL: Record<VisualState, string> = {
   ACTIVE: "Ativo",
   DEGRADED: "Degradado",
@@ -54,7 +67,9 @@ export function isHistoryEntry(value: unknown): boolean {
 export function engineCards(
   health: EngineHealth | undefined,
   connected: boolean | null | undefined,
+  language: "pt-PT" | "en" = "pt-PT",
 ) {
+  const en = language === "en";
   return ENGINES.map((e) => {
     const report = connected === true ? health?.[e.key] : undefined;
     const raw = report?.status;
@@ -68,22 +83,23 @@ export function engineCards(
             : "UNAVAILABLE";
     return {
       ...e,
+      kind: en ? ENGINE_KIND_EN[e.key] ?? e.kind : e.kind,
       state,
       // «Não instalado» / «Erro ao executar» vêm da normalização partilhada;
       // o detalhe técnico fica no diagnóstico completo.
       label:
         report && engineUserReason(e.key, report) && raw !== "active"
-          ? engineContextCopy(e.key, report).estado
-          : raw === "unavailable" ? "Indisponível" : STATE_LABEL[state],
-      friendly: report ? engineContextCopy(e.key, report) : null,
+          ? engineContextCopy(e.key, report, language).estado
+          : raw === "unavailable" ? (en ? "Unavailable" : "Indisponível") : (en ? STATE_LABEL_EN : STATE_LABEL)[state],
+      friendly: report ? engineContextCopy(e.key, report, language) : null,
       coverage:
         report?.coverage === "limited"
-          ? "Cobertura limitada"
+          ? (en ? "Limited coverage" : "Cobertura limitada")
           : report?.coverage === "normal" && raw === "active"
-            ? "Cobertura reportada: normal"
-            : !report ? "Sem leitura de cobertura"
-              : report.coverage === undefined ? "Sem métrica de cobertura"
-              : "Cobertura não confirmada",
+            ? (en ? "Reported coverage: normal" : "Cobertura reportada: normal")
+            : !report ? (en ? "No coverage reading" : "Sem leitura de cobertura")
+              : report.coverage === undefined ? (en ? "No coverage metric" : "Sem métrica de cobertura")
+              : (en ? "Coverage not confirmed" : "Cobertura não confirmada"),
       report,
     };
   });
@@ -102,7 +118,7 @@ export function engineCards(
  */
 const ENGINE_REASON = /^(.+?): (active|degraded|unavailable|error) — /;
 const ENGINE_KEYS = ["yara", "hashDb", "clamav", "nativeEngine"] as const;
-export function friendlyEngineReason(reason: string, engine?: EngineHealth): string {
+export function friendlyEngineReason(reason: string, engine?: EngineHealth, language: "pt-PT" | "en" = "pt-PT"): string {
   const m = ENGINE_REASON.exec(reason);
   if (!m) return reason;
   const key = ENGINE_KEYS.find((k) => ENGINE_DISPLAY_NAME[k] === m[1]);
@@ -110,12 +126,12 @@ export function friendlyEngineReason(reason: string, engine?: EngineHealth): str
   const sub: EngineSubsystemHealth = engine?.[key] ?? { status: m[2] as EngineSubsystemHealth["status"], detail: reason.slice(m[0].length) };
   // Só se reescreve o que a normalização reconhece (não instalado, sem bases,
   // erro ao executar, a verificar); o resto mantém a razão do serviço.
-  return engineUserReason(key, sub) ? engineUserSummary(key, sub) : reason;
+  return engineUserReason(key, sub) ? engineUserSummary(key, sub, language) : reason;
 }
 
-export function dashboardLimitationSummary(engine?: EngineHealth): string | null {
+export function dashboardLimitationSummary(engine?: EngineHealth, language: "pt-PT" | "en" = "pt-PT"): string | null {
   const reasons = (engine?.degradedReasons ?? [])
-    .map((reason) => friendlyEngineReason(reason.trim(), engine))
+    .map((reason) => friendlyEngineReason(reason.trim(), engine, language))
     .filter((reason) => reason !== "");
   if (reasons.length === 0) return null;
   // Duas causas chegam para identificar o problema; o diagnóstico completo
@@ -127,11 +143,12 @@ export function dashboardVerdict(
   d: DashboardSummary,
   realtime: RealtimeProtectionInfo | undefined,
   connected: boolean | null | undefined,
+  language: "pt-PT" | "en" = "pt-PT",
 ): { title: string; description: string; tone: V2Tone; overview: ProtectionOverview } {
   // Uma unica decisao. O titulo e APRESENTACAO: nenhum consumidor pode
   // inferir o estado comparando esta string (era essa a origem da
   // contradicao entre o Dashboard e a janela de detalhes).
-  const overview = protectionOverview(d, realtime, connected);
+  const overview = protectionOverview(d, realtime, connected, language);
   return {
     title: overview.title,
     description: overview.description,

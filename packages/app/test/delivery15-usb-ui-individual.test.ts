@@ -518,7 +518,8 @@ describe("P0-USB 15/10 — o painel usa as duas fontes, sem CSS novo nem canais 
   test("o painel monta a linha de presença, a memória e o aviso de análise individual", () => {
     // A linha de presença é COMPOSTA no lib (fonte única) e o painel só a mostra.
     assert.match(lib, /presenca: linhaDePresenca\(resumoDePresenca\(snapshot\)\)/);
-    assert.match(painel, /\{vista\.presenca\}/);
+    // O painel compõe a linha na língua ativa com a mesma função do lib (uma só fonte).
+    assert.match(painel, /\{linhaDePresenca\(resumoDePresenca\(vista\.snapshot\), language\)\}/);
     assert.match(painel, /linhaDaMemoria\(/);
     assert.match(painel, /resumoDeHistorico\(/);
     assert.match(painel, /TEXTO_ANALISE_INDIVIDUAL_INDISPONIVEL/);

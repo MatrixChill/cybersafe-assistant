@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { HelpCircle, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ProcessSnapshot } from "@cybersafe/shared-types";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
+import { explicacaoTexto } from "@/lib/pccenter/explanationsEn";
 import { buildExplicacoesProcesso, type Certeza } from "@/lib/pccenter/processExplanations";
 
 interface SelectedProcessExplanationsProps {
@@ -28,6 +30,8 @@ function valorTexto(valor: string | number | null, unidade: string | null): stri
  * inventada e sem classificar o processo a partir do nome.
  */
 export default function SelectedProcessExplanations({ processo, agoraMs, protegido = false }: SelectedProcessExplanationsProps) {
+  const { language, text } = useAppLanguage();
+  const tx = (valor: string) => explicacaoTexto(valor, language);
   const e = useMemo(() => buildExplicacoesProcesso({ processo, agoraMs }), [processo, agoraMs]);
 
   return (
@@ -35,9 +39,9 @@ export default function SelectedProcessExplanations({ processo, agoraMs, protegi
       <header className="flex items-center gap-2">
         <HelpCircle className="w-5 h-5 text-primary" aria-hidden="true" />
         <div>
-          <h2 id="process-explicacoes-titulo" className="text-lg font-semibold">Explicações do processo</h2>
+          <h2 id="process-explicacoes-titulo" className="text-lg font-semibold">{text("Explicações do processo", "Process explanations")}</h2>
           <p className="text-xs text-muted-foreground">
-            {e.alvo ? `${e.alvo.nome} · PID ${e.alvo.pid}` : "Sem processo selecionado"}
+            {e.alvo ? `${e.alvo.nome} · PID ${e.alvo.pid}` : text("Sem processo selecionado", "No process selected")}
           </p>
         </div>
       </header>
@@ -45,25 +49,27 @@ export default function SelectedProcessExplanations({ processo, agoraMs, protegi
       {protegido && (
         <p className="flex items-start gap-2 rounded-lg border border-border bg-secondary/30 p-3 text-sm" data-testid="process-protegido">
           <ShieldAlert className="w-4 h-4 mt-0.5 text-primary shrink-0" aria-hidden="true" />
-          Alerta conservador da regra do produto: este processo é tratado como protegido. A identidade não é
-          confirmada por caminho/assinatura nesta vista e nada é encerrado automaticamente.
+          {text(
+            "Alerta conservador da regra do produto: este processo é tratado como protegido. A identidade não é confirmada por caminho/assinatura nesta vista e nada é encerrado automaticamente.",
+            "Conservative product-rule alert: this process is treated as protected. Its identity is not confirmed by path or signature in this view, and nothing is ended automatically.",
+          )}
         </p>
       )}
 
       {e.fatos.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Selecione um processo com nome e PID medidos para ver explicações.</p>
+        <p className="text-sm text-muted-foreground">{text("Selecione um processo com nome e PID medidos para ver explicações.", "Select a process with a measured name and PID to see explanations.")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase text-muted-foreground font-mono">
-              <tr><th className="py-1 pr-3">Facto</th><th className="py-1 pr-3">Valor</th><th className="py-1">Estado</th></tr>
+              <tr><th className="py-1 pr-3">{text("Facto", "Fact")}</th><th className="py-1 pr-3">{text("Valor", "Value")}</th><th className="py-1">{text("Estado", "Status")}</th></tr>
             </thead>
             <tbody className="font-mono tabular-nums">
               {e.fatos.map((f) => (
                 <tr key={f.id} className="border-t border-border/60">
-                  <td className="py-1 pr-3 text-foreground">{f.rotulo}</td>
-                  <td className="py-1 pr-3 truncate max-w-[28rem]" title={f.motivo ?? undefined}>{valorTexto(f.valor, f.unidade)}</td>
-                  <td className={cn("py-1 text-xs", CLASSE[f.certeza])}>{ETIQUETA[f.certeza]}</td>
+                  <td className="py-1 pr-3 text-foreground">{tx(f.rotulo)}</td>
+                  <td className="py-1 pr-3 truncate max-w-[28rem]" title={f.motivo ? tx(f.motivo) : undefined}>{typeof f.valor === "string" ? tx(valorTexto(f.valor, f.unidade)) : valorTexto(f.valor, f.unidade)}</td>
+                  <td className={cn("py-1 text-xs", CLASSE[f.certeza])}>{tx(ETIQUETA[f.certeza])}</td>
                 </tr>
               ))}
             </tbody>
@@ -72,32 +78,34 @@ export default function SelectedProcessExplanations({ processo, agoraMs, protegi
       )}
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Leitura</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{text("Leitura", "Reading")}</h3>
         <p className="text-xs text-muted-foreground">
-          Sem baseline nem duração acumulada, estes números não provam comportamento anormal; a guidance
-          existente do produto mantém-se a fonte das regras de prioridade.
+          {text(
+            "Sem baseline nem duração acumulada, estes números não provam comportamento anormal; a guidance existente do produto mantém-se a fonte das regras de prioridade.",
+            "Without a baseline or accumulated duration, these numbers do not prove abnormal behaviour; the product's existing guidance remains the source of the priority rules.",
+          )}
         </p>
       </div>
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Riscos e reversibilidade</h3>
+        <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">{text("Riscos e reversibilidade", "Risks and reversibility")}</h3>
         <ul className="space-y-1 text-xs text-muted-foreground">
           {e.riscos.map((r) => (
-            <li key={r.id}><span className="text-foreground">{r.descricao}</span> {r.reversibilidade}</li>
+            <li key={r.id}><span className="text-foreground">{tx(r.descricao)}</span> {tx(r.reversibilidade)}</li>
           ))}
         </ul>
       </div>
 
       <div className="rounded-lg border border-border bg-secondary/20 p-3 space-y-1" data-testid="process-matriz">
-        <p className="text-sm text-foreground">MATRIX — opção consentida</p>
-        <p className="text-xs text-muted-foreground">{e.matriz.nota} Estado: <span className="font-mono">{e.matriz.estado}</span>.</p>
+        <p className="text-sm text-foreground">{text("MATRIX — opção consentida", "MATRIX: opt-in option")}</p>
+        <p className="text-xs text-muted-foreground">{tx(e.matriz.nota)} {text("Estado", "Status")}: <span className="font-mono">{e.matriz.estado}</span>.</p>
         <button type="button" disabled aria-disabled="true" className="mt-1 rounded-md border border-border px-3 py-1.5 text-xs text-muted-foreground/70 cursor-not-allowed">
-          Ativar MATRIX (requer consentimento)
+          {text("Ativar MATRIX (requer consentimento)", "Enable MATRIX (requires consent)")}
         </button>
       </div>
 
       <ul className="space-y-1 text-xs text-muted-foreground/80">
-        {e.avisos.map((a) => <li key={a}>• {a}</li>)}
+        {e.avisos.map((a) => <li key={a}>• {tx(a)}</li>)}
       </ul>
     </section>
   );

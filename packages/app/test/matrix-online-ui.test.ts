@@ -82,7 +82,7 @@ describe("escolha visível Local vs Online", () => {
 
   test("o controlo no componente é visível, acessível e com os dois valores", () => {
     fonteTem(/data-matrix-chat-mode-switch/, "falta o grupo visível do modo");
-    fonteTem(/role="group"[^>]*aria-label="Modo da conversa"/, "o grupo precisa de nome acessível");
+    fonteTem(/role="group"[^>]*aria-label=\{translate\("Modo da conversa", "Conversation mode"\)\}/, "o grupo precisa de nome acessível");
     fonteTem(/data-matrix-chat-mode=\{m\}/);
     fonteTem(/\(\["local", "online"\] as const\)/, "os dois valores da escolha");
     fonteTem(/aria-pressed=\{modoConversa === /, "os botões têm de anunciar o modo escolhido");
@@ -157,7 +157,7 @@ describe("modo Local escolhido é encaminhamento, não decoração", () => {
       /não está disponível/,
       "a indisponibilidade real continua a ser dita",
     );
-    fonteTem(/offlineReply\(trimmed, currentPage, modoDoPedido\)/, "a resposta local tem de saber o modo escolhido");
+    fonteTem(/offlineReply\(trimmed, currentPage, modoDoPedido, language\)/, "a resposta local tem de saber o modo escolhido");
   });
 });
 
@@ -287,7 +287,7 @@ describe("trocar de modo não cria nem revoga autoridade", () => {
 
   test("uma conversa nova não muda a escolha do utilizador", () => {
     const i = AI.indexOf("const resetConversation = useCallback");
-    const j = AI.indexOf("\n  }, [substituirMensagens])", i);
+    const j = AI.indexOf("\n  }, [language, substituirMensagens])", i);
     assert.ok(i >= 0 && j > i);
     assert.doesNotMatch(AI.slice(i, j), /setModoConversa/);
   });

@@ -1,3 +1,5 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 import { prepareIndividualTermination, confirmIndividualTermination, podeOferecerTerminacaoImediata } from "../lib/individualProcessTermination";
 import SelectedProcessExplanations from "@/components/pccenter/SelectedProcessExplanations";
 import { Fragment, useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -280,6 +282,7 @@ export default function TaskManagerPage({
   processTruth = null,
   aEnumerar = false,
 }: TaskManagerPageProps) {
+  const { language, text } = useAppLanguage();
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState<"cpu" | "mem" | "name">("cpu");
   const [analyzingPid, setAnalyzingPid] = useState<number | null>(null);
@@ -406,7 +409,7 @@ export default function TaskManagerPage({
     if(preparingTermination.current || terminationTicket.current || killRequestGate.current.inFlight) return;
     const api=window.electronAPI;
     if(!api?.prepareProcessTermination || !row.startedAt) {
-      setKillNotice({message:"Terminação indisponível: falta ligação ou instante de criação confirmado.",ok:false});return;
+      setKillNotice({message:text("Terminação indisponível: falta ligação ou instante de criação confirmado.", "Termination unavailable. The service is disconnected or process creation time is unconfirmed."),ok:false});return;
     }
     preparingTermination.current=true;setIsPreparingTermination(true);setKillNotice(null);
     try {
@@ -418,7 +421,7 @@ export default function TaskManagerPage({
       setForcaOferecida(false);
       setKill({type:"select",target:{...freezeKillTarget(row),...prepared.target},source:killSourceFor(searchTerm)});
     } catch {
-      setKillNotice({message:"Falha de ligação ao serviço; nenhuma confirmação foi enviada.",ok:false});
+      setKillNotice({message:text("Falha de ligação ao serviço; nenhuma confirmação foi enviada.", "The connection to the service failed. No confirmation was sent."),ok:false});
     } finally {preparingTermination.current=false;setIsPreparingTermination(false);}
   }, [searchTerm]);
 
@@ -515,14 +518,14 @@ const handleAnalyze = async (pid: number) => {
     try {
       const api = window.electronAPI;
       if (!api) {
-        setAnalyzeNotice({ message: "Análise de processos indisponível: a API do ambiente de trabalho não está disponível.", ok: false });
+        setAnalyzeNotice({ message: text("Análise de processos indisponível: a API do ambiente de trabalho não está disponível.", "Process analysis is unavailable because the desktop API is not accessible."), ok: false });
         return;
       }
       const result = await api.analyzeProcess(pid);
       setAnalysisResult(result);
     } catch (e) {
       console.error(e);
-      setAnalyzeNotice({ message: "Falha ao analisar processo: verifique a ligação ao serviço.", ok: false });
+      setAnalyzeNotice({ message: text("Falha ao analisar processo: verifique a ligação ao serviço.", "Could not analyse the process. Check the service connection."), ok: false });
     } finally {
       setAnalyzingPid(null);
     }
@@ -571,7 +574,7 @@ const handleAnalyze = async (pid: number) => {
       // um instante de criação pinado. Sem identidade confirmada: nenhum efeito.
       if (!api?.prepareProcessTermination || !target || !forcaDisponivel.current) return;
       if (typeof target.startedAt !== "string") {
-        setKillNotice({ message: "Terminação indisponível: o alvo não tem instante de criação confirmado.", ok: false });
+        setKillNotice({ message: text("Terminação indisponível: o alvo não tem instante de criação confirmado.", "Termination unavailable. The target's creation time was not confirmed."), ok: false });
         return;
       }
     }
@@ -641,11 +644,11 @@ const handleAnalyze = async (pid: number) => {
             // Um SIGTERM entregue que não produziu saída é o único caso em que a
             // escalada é excecional: o processo existe e ignorou o pedido normal.
             escalar = o.status === "timeout" && forcaDisponivel.current;
-            if (o.message) setKillNotice({ message: o.status === "killed" ? "Processo terminado pelo CyberSafe; saída confirmada." : escalar ? "O SIGTERM não produziu saída dentro do prazo; o processo continua vivo." : o.message, ok: o.success });
+            if (o.message) setKillNotice({ message: o.status === "killed" ? text("Processo terminado pelo CyberSafe; saída confirmada.", "CyberSafe terminated the process. Exit was confirmed.") : escalar ? text("O SIGTERM não produziu saída dentro do prazo; o processo continua vivo.", "The process did not exit within the SIGTERM timeout and is still running.") : o.message, ok: o.success });
             // Refetch the authoritative list. Never hide by PID alone: a new
             // process may already have reused it after the confirmed object exited.
           } else {
-            const motivo = o.status === "killed" ? "SIGKILL confirmado: o processo saiu." : o.message;
+            const motivo = o.status === "killed" ? text("SIGKILL confirmado: o processo saiu.", "SIGKILL confirmed. The process exited.") : o.message;
             if (motivo) setKillNotice({ message: motivo, ok: o.success });
           }
         },
@@ -696,10 +699,10 @@ const handleAnalyze = async (pid: number) => {
       <div className="flex flex-wrap items-center justify-between gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
-            Gestor de <span className="text-primary">Tarefas</span>
+            {text("Gestor de ", "Task ")}<span className="text-primary">{text("Tarefas", "Manager")}</span>
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Gestão avançada de processos e análise
+            {text("Gestão avançada de processos e análise ", "Process management and analysis ")}
           </p>
           {/* Eligibility is confirmed by the service, not inferred from a row. */}
           <p
@@ -709,12 +712,12 @@ const handleAnalyze = async (pid: number) => {
             <CircleStop className="w-3.5 h-3.5" />
             {QUERY_MODE_BADGE}
           </p>
-          {isPreparingTermination && <p role="status" aria-live="polite" className="mt-2 text-xs text-muted-foreground">A validar a identidade e as permissões do processo… nenhuma terminação foi solicitada.</p>}
+          {isPreparingTermination && <p role="status" aria-live="polite" className="mt-2 text-xs text-muted-foreground">{text("A validar a identidade e as permissões do processo… nenhuma terminação foi solicitada.", "Checking process identity and permissions. Termination has not been requested.")}</p>}
           {/* Honestidade: isto é uma actualização automática com temporizador,
               não "tempo real" — o serviço é que descobre as mudanças, de 10 em
               10 s. Dizer "tempo real" seria uma promessa que o código não cumpre. */}
           <p className="text-muted-foreground/70 text-xs font-mono mt-1">
-            Actualização automática a cada {PROCESSES_POLL_MS / 1000} s
+            {text("Actualização automática a cada ", "Refreshes automatically every ")}{PROCESSES_POLL_MS / 1000} s
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -723,7 +726,7 @@ const handleAnalyze = async (pid: number) => {
             <input
               ref={searchRef}
               type="text"
-              placeholder="Pesquisar processo..."
+              placeholder={text("Pesquisar processo...", "Search processes…")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="pl-9 pr-4 py-2 bg-secondary/50 border border-border rounded-lg text-sm font-mono focus:outline-none focus:border-primary/50 text-foreground w-64 transition-all"
@@ -777,7 +780,7 @@ const handleAnalyze = async (pid: number) => {
           <button
             onClick={() => setKillNotice(null)}
             className="text-muted-foreground hover:text-foreground shrink-0"
-            title="Fechar aviso"
+            title={text("Fechar aviso", "Dismiss notice")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -794,7 +797,7 @@ const handleAnalyze = async (pid: number) => {
           <button
             onClick={() => setAnalyzeNotice(null)}
             className="text-muted-foreground hover:text-foreground shrink-0"
-            title="Fechar aviso"
+            title={text("Fechar aviso", "Dismiss notice")}
           >
             <X className="w-4 h-4" />
           </button>
@@ -803,11 +806,11 @@ const handleAnalyze = async (pid: number) => {
 
       <div className="cyber-border rounded-xl flex-1 overflow-hidden flex flex-col">
         <div className="grid grid-cols-12 gap-4 items-center p-4 border-b border-border/50 bg-sidebar/50 text-xs font-mono font-semibold text-muted-foreground uppercase tracking-wider shrink-0">
-          <div className="col-span-4">Nome do Processo</div>
+          <div className="col-span-4">{text("Nome do Processo", "Process name")}</div>
           <div className="col-span-2 text-center">PID</div>
           <div className="col-span-2 text-center flex items-center justify-center gap-1"><Cpu className="w-3 h-3" /> CPU</div>
-          <div className="col-span-2 text-center flex items-center justify-center gap-1"><HardDrive className="w-3 h-3" /> Memória</div>
-          <div className="col-span-2 text-right">Ações</div>
+          <div className="col-span-2 text-center flex items-center justify-center gap-1"><HardDrive className="w-3 h-3" />{text(" Memória", " Memory")}</div>
+          <div className="col-span-2 text-right">{text("Ações", "Actions")}</div>
         </div>
 
         <div className="flex-1 overflow-y-auto scrollbar-hide" ref={rowsRef}>
@@ -842,7 +845,7 @@ const handleAnalyze = async (pid: number) => {
                         onClick={() => setDetail(isDetailOpen ? null : { pid: process.pid, startedAt: process.startedAt })}
                         aria-expanded={isDetailOpen}
                         data-row-detail={process.pid}
-                        title="Ver detalhe do processo"
+                        title={text("Ver detalhe do processo", "View process details")}
                         className="shrink-0"
                       >
                         <span className={cn("w-2 h-2 rounded-full block",
@@ -857,7 +860,7 @@ const handleAnalyze = async (pid: number) => {
                           onClick={() => onExplainProcess(process.pid, process.startedAt)}
                           aria-label={`Explicar ${process.name} na MATRIX`}
                           className="self-start text-xs text-primary hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-                          Explicar na MATRIX
+                          {text("Explicar na MATRIX ", "Explain in MATRIX ")}
                         </button>}
                       </div>
                     </div>
@@ -879,7 +882,7 @@ const handleAnalyze = async (pid: number) => {
                         onClick={() => handleAnalyze(process.pid)}
                         disabled={analyzingPid === process.pid}
                         className="p-2 rounded bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
-                        title="Investigar Processo"
+                        title={text("Investigar Processo", "Investigate process")}
                       >
                         {analyzingPid === process.pid ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
                       </button>
@@ -890,9 +893,9 @@ const handleAnalyze = async (pid: number) => {
                         className={cn("p-2 rounded transition-colors disabled:opacity-30 disabled:cursor-not-allowed",
                           "bg-secondary/60 text-muted-foreground hover:bg-secondary")}
                         aria-label={isProtected
-                          ? "Processo protegido: o Windows precisa dele"
-                          : "Verificar elegibilidade e terminar este processo"}
-                        title={isProtected ? "Processo protegido: o Windows precisa dele" : "Verificar elegibilidade e terminar este processo"}
+                          ? text("Processo protegido: o Windows precisa dele", "Protected process required by Windows")
+                          : text("Verificar elegibilidade e terminar este processo", "Check eligibility and terminate this process")}
+                        title={isProtected ? text("Processo protegido: o Windows precisa dele", "Protected process required by Windows") : text("Verificar elegibilidade e terminar este processo", "Check eligibility and terminate this process")}
                       >
                         <CircleStop className="w-4 h-4" />
                       </button>
@@ -924,7 +927,7 @@ const handleAnalyze = async (pid: number) => {
             <div className="p-4 border-b border-border/50 flex justify-between items-center bg-secondary/50">
               <div className="flex items-center gap-3">
                 <Shield className="w-5 h-5 text-primary" />
-                <h2 className="font-mono font-bold">Relatório de Análise</h2>
+                <h2 className="font-mono font-bold">{text("Relatório de Análise", "Analysis report")}</h2>
               </div>
               <button onClick={() => setAnalysisResult(null)} className="text-muted-foreground hover:text-foreground">
                 <X className="w-5 h-5" />
@@ -935,7 +938,7 @@ const handleAnalyze = async (pid: number) => {
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xl font-mono font-bold text-primary">{analysisResult.process.name}</h3>
-                  <p className="text-xs font-mono text-muted-foreground mt-1">PID: {analysisResult.process.pid} | Caminho: {analysisResult.process.path}</p>
+                  <p className="text-xs font-mono text-muted-foreground mt-1">PID: {analysisResult.process.pid} | {text("Caminho", "Path")}: {analysisResult.process.path}</p>
                 </div>
                 <div className={cn("px-4 py-2 rounded-lg border font-mono uppercase text-sm flex items-center gap-2",
                   recommendationMeta.tone === "danger" ? "bg-cyber-red/10 border-cyber-red/30 text-cyber-red" :
@@ -953,14 +956,14 @@ const handleAnalyze = async (pid: number) => {
 
               {analysisResult.fileScan && (
                 <div className="space-y-2">
-                  <h4 className="text-sm font-mono text-muted-foreground uppercase tracking-wider">Heurística Local</h4>
+                  <h4 className="text-sm font-mono text-muted-foreground uppercase tracking-wider">{text("Heurística Local", "Local heuristics")}</h4>
                   <div className="p-4 rounded-lg bg-secondary/30 border border-border space-y-3">
                      <div className="flex justify-between items-center text-sm font-mono">
-                        <span className="text-muted-foreground">Severidade</span>
+                        <span className="text-muted-foreground">{text("Severidade", "Severity")}</span>
                         <span className={analysisResult.fileScan.overallSeverity === "low" ? "text-cyber-green" : "text-cyber-red"}>{analysisResult.fileScan.overallSeverity.toUpperCase()}</span>
                      </div>
                      <div className="flex justify-between items-center text-sm font-mono">
-                        <span className="text-muted-foreground">Pontuação de Risco</span>
+                        <span className="text-muted-foreground">{text("Pontuação de Risco", "Risk score")}</span>
                         <span>{analysisResult.fileScan.riskScore}/100</span>
                      </div>
                      {analysisResult.fileScan.rulesTriggered.length > 0 && (
@@ -977,20 +980,20 @@ const handleAnalyze = async (pid: number) => {
               {analysisResult.virusTotal && (
                 <div className="space-y-2">
                   <h4 className="text-sm font-mono text-muted-foreground uppercase tracking-wider border-t border-border pt-4 flex justify-between items-center">
-                    <span>Inteligência VirusTotal</span>
+                    <span>{text("Inteligência VirusTotal", "VirusTotal intelligence")}</span>
                     <span className="text-xs normal-case">{new Date(analysisResult.virusTotal.scanDate).toLocaleString()}</span>
                   </h4>
                   <div className="p-4 rounded-lg bg-[#0e1adb]/10 border border-[#0e1adb]/30 space-y-4">
                      <div className="flex justify-between items-center text-sm font-mono">
-                        <span className="text-muted-foreground">Detecções</span>
+                        <span className="text-muted-foreground">{text("Detecções", "Detections")}</span>
                         <span className={analysisResult.virusTotal.positives > 0 ? "text-cyber-red font-bold" : "text-cyber-green"}>
-                          {analysisResult.virusTotal.positives} / {analysisResult.virusTotal.total} motores
+                          {analysisResult.virusTotal.positives} / {analysisResult.virusTotal.total} {text("motores", "engines")}
                         </span>
                      </div>
                      
                      {analysisResult.virusTotal.positives > 0 && (
                        <div className="space-y-2">
-                         <p className="text-[10px] text-muted-foreground uppercase">Principais Motores:</p>
+                         <p className="text-[10px] text-muted-foreground uppercase">{text("Principais Motores:", "Leading engines:")}</p>
                          <div className="grid grid-cols-2 gap-2">
                            {analysisResult.virusTotal.engines.slice(0, 6).map((engine: import("@cybersafe/shared-types").VirusTotalEngine) => (
                              <div key={engine.name} className="p-2 rounded bg-black/40 border border-cyber-red/20 text-xs font-mono flex flex-col">
@@ -1004,7 +1007,7 @@ const handleAnalyze = async (pid: number) => {
                      <div className="flex justify-end pt-2">
                         <a href={analysisResult.virusTotal.permalink} target="_blank" rel="noreferrer" 
                            className="text-xs font-mono text-primary hover:underline flex items-center gap-1">
-                           Ver relatório completo ↗
+                           {text("Ver relatório completo ↗ ", "View full report ↗ ")}
                         </a>
                      </div>
                   </div>
@@ -1016,7 +1019,7 @@ const handleAnalyze = async (pid: number) => {
                 onClick={() => setAnalysisResult(null)}
                 className="px-4 py-2 font-mono text-sm rounded bg-secondary/50 hover:bg-secondary transition-colors"
               >
-                Fechar
+                {text("Fechar", "Close")}
               </button>
               {analysisResult.recommendation !== "safe" && !analysisResult.isCritical && (
                  <span
@@ -1034,6 +1037,7 @@ const handleAnalyze = async (pid: number) => {
       {/* Kill Confirmation Modal — o alvo vem do estado congelado, nunca da lista */}
       {killTarget && (
         <KillConfirmModal
+          language={language}
           target={killTarget}
           isKilling={isKilling}
           onCancel={() => {
@@ -1070,6 +1074,7 @@ interface ProcessDetailPanelProps {
  * dado que não existe.
  */
 export function ProcessDetailPanel({ process, allProcesses, connections }: ProcessDetailPanelProps) {
+  const { text } = useAppLanguage();
   const guidance = buildProcessGuidance(process);
   const facts = buildProcessDetailFacts(process, allProcesses);
   return (
@@ -1078,29 +1083,29 @@ export function ProcessDetailPanel({ process, allProcesses, connections }: Proce
       className="mt-2 mb-3 ml-5 p-4 rounded-lg border border-border bg-black/20 flex flex-col gap-3 text-xs"
     >
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Dados do processo</span>
-        <span className="font-mono text-muted-foreground">Nome: <span className="text-foreground">{process.name}</span></span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Dados do processo", "Process information")}</span>
+        <span className="font-mono text-muted-foreground">{text("Nome", "Name")}: <span className="text-foreground">{process.name}</span></span>
         <span className="font-mono text-muted-foreground">PID: <span className="text-foreground">{process.pid}</span></span>
-        <span className="font-mono text-muted-foreground">Caminho: <span className="text-foreground">{facts.pathText}</span></span>
-        <span className="font-mono text-muted-foreground">CPU: <span className="text-foreground">{formatCpu(process.cpu)}%</span> · Memória: <span className="text-foreground">{formatMemoryMb(process.memoryMb)} MB</span></span>
-        <span className="font-mono text-muted-foreground">Processo pai: <span className="text-foreground">{facts.parentText}</span></span>
-        <span className="font-mono text-muted-foreground">Filhos: <span className="text-foreground">{facts.childrenText}</span></span>
-        <span className="font-mono text-muted-foreground">Estado: <span className={facts.protectionText.startsWith("Protegido") ? "text-cyber-yellow" : "text-foreground"}>{facts.protectionText}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Caminho", "Path")}: <span className="text-foreground">{facts.pathText}</span></span>
+        <span className="font-mono text-muted-foreground">CPU: <span className="text-foreground">{formatCpu(process.cpu)}%</span>{text(" · Memória: ", " · Memory: ")}<span className="text-foreground">{formatMemoryMb(process.memoryMb)} MB</span></span>
+        <span className="font-mono text-muted-foreground">{text("Processo pai: ", "Parent process: ")}<span className="text-foreground">{facts.parentText}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Filhos", "Child processes")}: <span className="text-foreground">{facts.childrenText}</span></span>
+        <span className="font-mono text-muted-foreground">{text("Estado", "Status")}: <span className={facts.protectionText.startsWith("Protegido") ? "text-cyber-yellow" : "text-foreground"}>{facts.protectionText}</span></span>
         {connections.status === "loading" && (
-          <span className="font-mono text-muted-foreground">Ligações: <span className="text-foreground">a ler…</span></span>
+          <span className="font-mono text-muted-foreground">{text("Ligações: ", "Connections: ")}<span className="text-foreground">{text("a ler…", "reading…")}</span></span>
         )}
         {connections.status === "unavailable" && (
-          <span className="font-mono text-muted-foreground">Ligações: <span className="text-foreground">indisponíveis (sem leitura do serviço)</span></span>
+          <span className="font-mono text-muted-foreground">{text("Ligações: ", "Connections: ")}<span className="text-foreground">{text("indisponíveis (sem leitura do serviço)", "unavailable (no service reading)")}</span></span>
         )}
         {connections.status === "ready" && connections.connections.length === 0 && (
           <span className="font-mono text-muted-foreground">
-            Ligações: <span className="text-foreground">sem ligações TCP associadas{connections.readAt ? ` (leitura das ${connections.readAt})` : ""}</span>
+            {text("Ligações: ", "Connections: ")}<span className="text-foreground">{text("sem ligações TCP associadas", "no associated TCP connections")}{connections.readAt ? ` (leitura das ${connections.readAt})` : ""}</span>
           </span>
         )}
         {connections.status === "ready" && connections.connections.length > 0 && (
           <>
             <span className="font-mono text-muted-foreground">
-              Ligações: <span className="text-foreground">{connections.connections.length} associada{connections.connections.length === 1 ? "" : "s"}{connections.readAt ? ` (leitura das ${connections.readAt})` : ""}</span>
+              {text("Ligações: ", "Connections: ")}<span className="text-foreground">{text(`${connections.connections.length} ${connections.connections.length === 1 ? "associada" : "associadas"}`, `${connections.connections.length} linked`)}{connections.readAt ? text(` (leitura das ${connections.readAt})`, ` (read at ${connections.readAt})`) : ""}</span>
             </span>
             {connections.connections.slice(0, 8).map((c, i) => (
               <span key={`${c.remoteAddress}-${c.remotePort ?? "na"}-${c.direction}-${i}`} className="font-mono text-muted-foreground pl-2">{formatConnectionLine(c)}</span>
@@ -1112,44 +1117,44 @@ export function ProcessDetailPanel({ process, allProcesses, connections }: Proce
       <SelectedProcessExplanations processo={process} protegido={isProtectedProcess(process)} />
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">O que é</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("O que é", "About this process")}</span>
         <span className="text-foreground">{guidance.what}</span>
         <span className="text-muted-foreground">{guidance.role}</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Dado</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Dado", "Data")}</span>
         {guidance.evidence.map((linha) => (
           <span key={linha} className="font-mono text-muted-foreground">{linha}</span>
         ))}
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Significado</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Significado", "Meaning")}</span>
         <span className="text-muted-foreground">{guidance.meaning}</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Prioridade</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Prioridade", "Priority")}</span>
         <span className={cn(
           "font-mono font-bold uppercase",
           guidance.priority === "urgent" ? "text-cyber-red"
             : guidance.priority === "worth-noting" ? "text-cyber-yellow"
             : "text-cyber-green",
         )}>
-          {guidance.priority === "urgent" ? "Atenção — sinal a rever"
-            : guidance.priority === "worth-noting" ? "Vale a pena ver"
-            : "Nada a assinalar"}
+          {guidance.priority === "urgent" ? text("Atenção — sinal a rever", "Attention — signal to review")
+            : guidance.priority === "worth-noting" ? text("Vale a pena ver", "Worth checking")
+            : text("Nada a assinalar", "Nothing to report")}
         </span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Pode fechar</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Pode fechar", "You can close it")}</span>
         <span className="text-muted-foreground">{guidance.safeToCloseReason}</span>
       </div>
 
       <div className="flex flex-col gap-1">
-        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">Orientação</span>
+        <span className="font-mono uppercase tracking-wider text-[10px] text-muted-foreground">{text("Orientação", "Guidance")}</span>
         <span className="text-foreground">{guidance.guidance}</span>
       </div>
     </div>
@@ -1157,6 +1162,7 @@ export function ProcessDetailPanel({ process, allProcesses, connections }: Proce
 }
 
 interface KillConfirmModalProps {
+  language?: AppLanguage;
   /** Alvo congelado. O modal não sabe nem precisa de saber o que a lista contém. */
   target: KillTarget;
   isKilling: boolean;
@@ -1175,7 +1181,8 @@ interface KillConfirmModalProps {
  * abre o modal (e estado interno), e foi exatamente por isso que o defeito de
  * identificacao sobreviveu a todas as revisoes anteriores.
  */
-export function KillConfirmModal({ target, isKilling, onCancel, onConfirm, forca }: KillConfirmModalProps) {
+export function KillConfirmModal({ target, isKilling, onCancel, onConfirm, forca, language = "pt-PT" }: KillConfirmModalProps) {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   const oferecida = forca?.oferecida === true;
   // Nenhum acesso abaixo pode chamar métodos sobre valor possivelmente ausente:
   // o nome é lido como string, a memória passa por formatMemoryMb.
@@ -1198,12 +1205,12 @@ export function KillConfirmModal({ target, isKilling, onCancel, onConfirm, forca
           if(event.shiftKey && document.activeElement===first){event.preventDefault();last?.focus();}
           else if(!event.shiftKey && document.activeElement===last){event.preventDefault();first?.focus();}
         }
-      }} role="alertdialog" aria-modal="true" aria-label="Confirmar terminação individual" className="w-full max-w-sm cyber-border border-cyber-red/50 bg-card rounded-2xl shadow-lg p-6 text-center space-y-6">
+      }} role="alertdialog" aria-modal="true" aria-label={text("Confirmar terminação individual", "Confirm individual termination")} className="w-full max-w-sm cyber-border border-cyber-red/50 bg-card rounded-2xl shadow-lg p-6 text-center space-y-6">
         <div className="w-16 h-16 rounded-full bg-cyber-red/10 border border-cyber-red/30 mx-auto flex items-center justify-center">
           <AlertTriangle className="w-8 h-8 text-cyber-red animate-pulse" />
         </div>
         <div>
-          <h2 className="text-lg font-mono font-bold text-foreground">{oferecida ? "Terminar à força este processo?" : "Terminar este processo?"}</h2>
+          <h2 className="text-lg font-mono font-bold text-foreground">{oferecida ? text("Terminar à força este processo?", "Force this process to exit?") : text("Terminar este processo?", "Terminate this process?")}</h2>
           {/* O processo identificado é o dado mais importante deste ecrã: sem
               nome nem PID, confirmar era um voto cego — e a lista reordena. */}
           <div
@@ -1222,13 +1229,13 @@ export function KillConfirmModal({ target, isKilling, onCancel, onConfirm, forca
           </div>
           <p className="text-sm font-mono text-muted-foreground mt-2">
             {oferecida
-              ? "O pedido normal (SIGTERM) foi entregue e não produziu saída dentro do prazo: o processo continua vivo. O SIGKILL não dá ao processo nenhuma oportunidade de guardar dados ou libertar recursos — é por isso que é uma operação separada, e este clique é a confirmação dela."
-              : "Só este processo será terminado. Os processos filhos não serão terminados. Pode perder dados não guardados; guarde o trabalho antes de confirmar."}
+              ? text("O pedido normal (SIGTERM) foi entregue e não produziu saída dentro do prazo: o processo continua vivo. O SIGKILL não dá ao processo nenhuma oportunidade de guardar dados ou libertar recursos — é por isso que é uma operação separada, e este clique é a confirmação dela.", "The SIGTERM request was delivered, but the process is still running after the timeout. SIGKILL gives it no chance to save data or release resources. It requires separate confirmation.")
+              : text("Só este processo será terminado. Os processos filhos não serão terminados. Pode perder dados não guardados; guarde o trabalho antes de confirmar.", "Only this process will be terminated. Child processes will keep running. Save your work before confirming to avoid losing unsaved data.")}
           </p>
         </div>
         {isKilling && (
           <p className="text-xs font-mono text-muted-foreground" data-testid="kill-progress">
-            A terminar processo… a lista atualiza-se sozinha a seguir; o aviso diz o que aconteceu.
+            {text("A terminar processo… a lista atualiza-se sozinha a seguir; o aviso diz o que aconteceu. ", "Terminating the process… The list will refresh and the notification will show the result. ")}
           </p>
         )}
         <div className="flex gap-3 justify-center">
@@ -1238,7 +1245,7 @@ export function KillConfirmModal({ target, isKilling, onCancel, onConfirm, forca
             onClick={onCancel}
             className="flex-1 px-4 py-2 font-mono text-sm rounded bg-secondary/50 hover:bg-secondary transition-colors"
           >
-            Cancelar
+            {text("Cancelar ", "Cancel ")}
           </button>
           <button
             disabled={isKilling}
@@ -1246,7 +1253,7 @@ export function KillConfirmModal({ target, isKilling, onCancel, onConfirm, forca
             onClick={oferecida ? forca?.onForcar : onConfirm}
             className="flex-1 px-4 py-2 font-mono text-sm rounded bg-cyber-red text-white hover:bg-cyber-red/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {isKilling ? <RefreshCw className="w-4 h-4 animate-spin" /> : oferecida ? "Sim, Terminar à força (SIGKILL)" : "Sim, Terminar"}
+            {isKilling ? <RefreshCw className="w-4 h-4 animate-spin" /> : oferecida ? text("Sim, Terminar à força (SIGKILL)", "Yes, force termination (SIGKILL)") : text("Sim, Terminar", "Yes, terminate")}
           </button>
         </div>
       </div>

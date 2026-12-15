@@ -6,14 +6,13 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { ScanManager } from '../dist/scan-manager.js';
+import { loadUiModule } from './load-ui-module.mjs';
 
 // Caminho relativo ao FICHEIRO: os testes correm da raiz ou de packages/service.
 const TEST_DIR = path.dirname(fileURLToPath(import.meta.url));
-const uiSource = await fs.readFile(new URL('../../app/src/lib/scanSession.ts', import.meta.url), 'utf8');
-const uiJs = ts.transpileModule(uiSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-const ui = {};
-vm.runInNewContext(uiJs, { exports: ui });
-const { showNoThreatsReassurance, terminalResultLabels } = ui;
+const { showNoThreatsReassurance, terminalResultLabels } = await loadUiModule(
+  new URL('../../app/src/lib/scanSession.ts', import.meta.url),
+);
 
 async function waitForTerminal(manager, id) {
   const deadline = Date.now() + 5000;

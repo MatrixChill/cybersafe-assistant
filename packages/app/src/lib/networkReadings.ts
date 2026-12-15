@@ -46,7 +46,8 @@ function validIface(name: unknown): string | null {
   return trimmed;
 }
 
-export function networkReadingDisplay(network: NetworkInput): NetworkReadingDisplay {
+export function networkReadingDisplay(network: NetworkInput, language: "pt-PT" | "en" = "pt-PT"): NetworkReadingDisplay {
+  const L = (pt: string, en: string): string => (language === "en" ? en : pt);
   const rx = validRate(network?.rxSec);
   const tx = validRate(network?.txSec);
   const interfaceName = validIface(network?.interfaceName);
@@ -65,8 +66,8 @@ export function networkReadingDisplay(network: NetworkInput): NetworkReadingDisp
       rxSec: null,
       txSec: null,
       interfaceName,
-      label: "A medir…",
-      hint: "A primeira leitura de tráfego ainda não terminou.",
+      label: L("A medir…", "Measuring…"),
+      hint: L("A primeira leitura de tráfego ainda não terminou.", "The first traffic reading has not finished yet."),
       updatedAt,
     };
   }
@@ -77,10 +78,10 @@ export function networkReadingDisplay(network: NetworkInput): NetworkReadingDisp
       rxSec: null,
       txSec: null,
       interfaceName,
-      label: "Sem leitura",
+      label: L("Sem leitura", "No reading"),
       hint: updatedAt
-        ? "A leitura de tráfego expirou; o último valor já não é atual."
-        : "Ainda sem leitura de tráfego de rede.",
+        ? L("A leitura de tráfego expirou; o último valor já não é atual.", "The traffic reading expired; the last value is no longer current.")
+        : L("Ainda sem leitura de tráfego de rede.", "No network traffic reading yet."),
       updatedAt,
     };
   }
@@ -91,8 +92,8 @@ export function networkReadingDisplay(network: NetworkInput): NetworkReadingDisp
       rxSec: rx,
       txSec: tx,
       interfaceName,
-      label: "Última leitura",
-      hint: "A leitura mais recente falhou; estes são os últimos valores válidos.",
+      label: L("Última leitura", "Last reading"),
+      hint: L("A leitura mais recente falhou; estes são os últimos valores válidos.", "The latest reading failed; these are the last valid values."),
       updatedAt,
     };
   }

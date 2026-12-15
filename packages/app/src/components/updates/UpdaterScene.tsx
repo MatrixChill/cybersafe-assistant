@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useState } from "react";
 import { useAppearance } from "../../contexts/AppearanceContext";
 import { publicAssetUrl } from "../../lib/publicAssetUrl";
 import { updaterScenePolicy } from "./updaterScenePolicy";
+import { useAppLanguage } from "../../contexts/AppLanguageContext";
 import type { UpdaterPhase } from "./updaterWindowModel";
 
 const CoreScene = lazy(() => import("../../v2/dashboard/effects/CoreScene"));
@@ -11,6 +12,7 @@ export function UpdaterScene({ phase, forceStatic = false }: {
   phase: UpdaterPhase;
   forceStatic?: boolean;
 }) {
+  const { text } = useAppLanguage();
   const { gpu, animate, systemReduced } = useAppearance();
   const [failed, setFailed] = useState(false);
   const fail = useCallback(() => setFailed(true), []);
@@ -27,7 +29,7 @@ export function UpdaterScene({ phase, forceStatic = false }: {
   return (
     <div className="updater-original-scene" data-orbital-variant="depth"
       data-renderer={policy.render3d ? "webgl" : "static"} role="img"
-      aria-label="Núcleo CyberSafe — apresentação visual, sem indicação de proteção">
+      aria-label={text("Núcleo CyberSafe — apresentação visual, sem indicação de proteção", "CyberSafe core — visual only, not a protection indicator")}>
       {policy.render3d ? (
         <Suspense fallback={fallback}>
           <CoreScene variant="depth" animate={policy.animate}

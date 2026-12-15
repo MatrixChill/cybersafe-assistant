@@ -220,7 +220,7 @@ test("N/Q: o cartão é compacto, só abre com pendente/decisão, e há uma só 
   );
   assert.equal((cartao.match(/data-matrix-consent-card/g) ?? []).length, 1);
   assert.equal((cartao.match(/<details/g) ?? []).length, 1, "um só bloco de detalhes");
-  assert.match(cartao, /<summary[^>]*>Ver detalhes<\/summary>/);
+  assert.match(cartao, /<summary[^>]*>\{translate\("Ver detalhes", "View details"\)\}<\/summary>/);
   assert.doesNotMatch(cartao, /<details[^>]*\bopen\b/, "os detalhes começam recolhidos");
   assert.match(cartao, /max-w-\[95%\]/, "o cartão não pode ocupar a largura toda");
   assert.match(
@@ -236,7 +236,7 @@ test("N/Q: o cartão é compacto, só abre com pendente/decisão, e há uma só 
 
 test("H/T/U: a origem é por resposta; a configuração não ocupa o eixo do pedido", () => {
   const barra = SRC.slice(SRC.indexOf("data-matrix-status-bar"), SRC.indexOf("data-matrix-privacy-bar"));
-  assert.match(barra, /matrixRoutingStateLabel\(estadoVisivel\) \?\? "Sem pedido em curso"/);
+  assert.match(barra, /matrixRoutingStateLabel\(estadoVisivel, language\) \?\? translate\("Sem pedido em curso", "No request in progress"\)/);
   assert.doesNotMatch(barra, /matrixConfigLabel/, "configuração no eixo do pedido confundia «verificado» com «respondeu»");
   assert.equal((SRC.match(/matrixConfigLabelHonesto\(mode\)/g) ?? []).length, 1, "a configuração vive só no cabeçalho");
 });

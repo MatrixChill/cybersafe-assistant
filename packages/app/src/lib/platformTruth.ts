@@ -1,3 +1,5 @@
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
+
 /**
  * Verdades de plataforma para o texto de ecrã.
  *
@@ -35,11 +37,11 @@ export interface CopyCamadaDeRede {
  * contenção existe, e em qualquer plataforma não publicada, onde não se sabe.
  * Devolver a cópia de Windows daqui seria ter a mesma frase em dois sítios.
  */
-export function camadaDeRedeLinux(plataforma: string | null | undefined): CopyCamadaDeRede | null {
+export function camadaDeRedeLinux(plataforma: string | null | undefined, language: AppLanguage = "pt-PT"): CopyCamadaDeRede | null {
   if (plataformaPublicada(plataforma) !== "linux") return null;
   return {
-    titulo: "Ligações de rede observadas",
-    nota: "observação; esta versão não bloqueia ligações",
+    titulo: languageText(language, "Ligações de rede observadas", "Observed network connections"),
+    nota: languageText(language, "observação; esta versão não bloqueia ligações", "This edition observes connections without blocking them"),
   };
 }
 
@@ -53,11 +55,13 @@ export interface CopyProtecao {
  * proteção. Em Linux não há vigilância contínua nem contenção, por isso a
  * frase escrita para o Windows não pode ser dita tal e qual.
  */
-export function protecaoLinux(plataforma: string | null | undefined): CopyProtecao | null {
+export function protecaoLinux(plataforma: string | null | undefined, language: AppLanguage = "pt-PT"): CopyProtecao | null {
   if (plataformaPublicada(plataforma) !== "linux") return null;
   return {
-    title: "Proteção em segundo plano",
-    description:
+    title: languageText(language, "Proteção em segundo plano", "Background protection"),
+    description: languageText(language,
       "O CyberSafe lê o estado do teu computador — processos, espaço em disco e os motores de análise disponíveis — e mostra o que encontrou. Não bloqueia ficheiros nem ligações por iniciativa própria.",
+      "CyberSafe reads process, disk space and engine status and reports what it finds. It does not block files or connections on its own.",
+    ),
   };
 }

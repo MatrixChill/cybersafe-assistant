@@ -787,6 +787,8 @@ import { classifyMatrixTopic } from ${JSON.stringify(urlModulo("src/lib/matrixLo
 import { classificarIntencao, INTENCOES_DO_PRODUTO } from ${JSON.stringify(urlModulo("src/lib/matrixKnowledge.ts"))};
 import { isLocalSecurityQuestion, shouldDiscardLateAnswer } from ${JSON.stringify(urlModulo("src/lib/localSecurityReply.ts"))};
 const R = ((globalThis.__eSpies ??= { chamadas: [] as any[], anexadas: [] as any[] }));
+const language = 'pt-PT';
+const translate = (pt) => pt;
 const useCallback = (fn: any) => fn;
 const window = { electronAPI: null };
 const cancelLocalSecurityRequest = (_c: any) => {};
@@ -1130,6 +1132,8 @@ import { isLocalSecurityQuestion, shouldDiscardLateAnswer } from ${JSON.stringif
 import { alvoDePedido, descartarResposta, traceDePedido, bloqueioDeConsentimentoAplica, revalidarAntesDoEnvio } from ${JSON.stringify(urlModulo("src/lib/matrixRequestMachine.ts"))};
 import { decidirConsentimentoDeEnvio, mesmosCamposDeConsentimento, camposDeConsentimentoNoChat, codigoDeConsentimentoRecusado, mensagemDeConsentimento, subscreverRevogacaoDeConsentimento, notificarRevogacaoDeConsentimento, alvoUnicoCanonico, autorizacaoUnicaValida, camposDeAutorizacaoUnicaNoChat, pedirAutorizacaoUnica as pedirAutorizacaoUnicaReal } from ${JSON.stringify(urlModulo("src/lib/matrixExternalConsent.ts"))};
 const R = ((globalThis.__fSpies ??= { fetches: [], anexadas: [], abertos: [] }));
+const language = 'pt-PT';
+const translate = (pt) => pt;
 const useCallback = (fn) => fn;
 const window = { electronAPI: null };
 const cancelLocalSecurityRequest = (_c) => {};
@@ -1227,10 +1231,11 @@ const pedirAutorizacaoUnica = async (base, descriptor, target, headers) => {
   return pedirAutorizacaoUnicaReal(base, descriptor, target, headers, async (_url, init) => {
     const body = JSON.parse(init.body);
     if (!body.target || body.target.pid !== target.pid || body.target.startedAt !== target.startedAt) throw new Error("wrong one-shot target");
+    const issuedAt = Date.now();
     return new Response(JSON.stringify({descriptor, authorization: {
       token: "3f0c1a44-9f0e-4a3b-8f1d-2b6c5d7e8f90", providerKey: descriptor.providerKey,
       purpose: descriptor.purpose, fields: descriptor.fields, target,
-      createdAt: new Date().toISOString(), expiresAt: new Date(Date.now()+120000).toISOString(), ttlSeconds:120
+      createdAt: new Date(issuedAt).toISOString(), expiresAt: new Date(issuedAt + 120000).toISOString(), ttlSeconds:120
     }}), {status:200});
   });
 };

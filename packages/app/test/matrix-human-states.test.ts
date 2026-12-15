@@ -219,12 +219,12 @@ const REGIAO_ENVIO = recortar(
 );
 const REGIAO_ANEXAR = recortar(
   (l) => l.trim().startsWith("const anexarMensagem = useCallback("),
-  (l) => l === "  }, [])",
+  (l) => l === "  }, [language])",
   "anexarMensagem",
 );
 const REGIAO_RESET = recortar(
   (l) => l.trim().startsWith("const resetConversation = useCallback("),
-  (l) => l.trim() === "}, [substituirMensagens])",
+  (l) => l.trim() === "}, [language, substituirMensagens])",
   "resetConversation",
 );
 const REGIAO_PARAR = recortar(
@@ -318,6 +318,8 @@ const R = ((globalThis.__sSpies ??= { chamadas: [], traces: [], anexadas: [], st
 const setTimeout = (fn, ms) => { const id = ++R.seq; R.timers.push({ id, ms, fn }); R.armados.push(ms); return id; };
 const clearTimeout = (id) => { R.timers = R.timers.filter((t) => t.id !== id); };
 const console = { debug: (...a) => R.traces.push(a.join(" ")), log: () => {}, warn: () => {}, error: () => {} };
+const language = 'pt-PT';
+const translate = (pt) => pt;
 const useCallback = (fn) => fn;
 const window = { electronAPI: null };
 const authHeaders = () => ({ Authorization: "Bearer fixture-de-teste" });

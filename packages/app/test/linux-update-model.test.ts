@@ -5,6 +5,17 @@ import { linuxUpdateView } from "../src/lib/linuxUpdateModel";
 const available = { schema: 1, state: "available", installed: "0.2.4-2", channel: "experimental", checkedAt: "2026-11-14T17:00:00Z",
   available: { version: "0.2.5-1", size: 112044826, notes: "Correções", signature: "ed25519-verified", sha256: "a".repeat(64) } };
 
+test("English messages preserve signature refusal and the distinction between handoff and installation", () => {
+  const refusal = linuxUpdateView({ ok: false, result: { schema: 1, state: "invalid", reason: "signature" } }, "en");
+  assert.equal(refusal.canInstall, false);
+  assert.equal(refusal.canDownload, false);
+  assert.match(refusal.detail ?? "", /signature is invalid/);
+  const handoff = linuxUpdateView({
+    ok: true, result: { ...available, install: { state: "terminal-requested", ok: false } },
+  }, "en");
+  assert.match(handoff.detail ?? "", /Installation has not been confirmed/);
+});
+
 test("sem verificação não se afirma «atualizado»", () => {
   const v = linuxUpdateView(null);
   assert.equal(v.title, "Ainda não verificado");

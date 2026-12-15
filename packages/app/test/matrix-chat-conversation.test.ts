@@ -67,18 +67,18 @@ test("a área de mensagens é a única com scroll; cabeçalho e input ficam fixo
 });
 
 test("«Nova conversa» está no cabeçalho e reinicia só a conversa", () => {
-  assert.match(SRC, /aria-label=\"Nova conversa\"/, "botão em falta no cabeçalho");
+  assert.match(SRC, /aria-label=\{translate\("Nova conversa", "New conversation"\)\}/, "botão em falta no cabeçalho");
   assert.match(SRC, /onClick=\{resetConversation\}/, "o botão não chama o reset");
 
   const i = SRC.indexOf("const resetConversation = useCallback");
   assert.ok(i >= 0, "resetConversation não existe");
-  const corpo = SRC.slice(i, SRC.indexOf("}, [substituirMensagens])", i));
+  const corpo = SRC.slice(i, SRC.indexOf("}, [language, substituirMensagens])", i));
 
   assert.match(corpo, /questionGenerationRef\.current \+= 1/, "respostas atrasadas não são descartadas");
   assert.match(corpo, /cancelLocalSecurityRequest\(abortRef\.current\)/, "o pedido em curso não é cancelado");
   assert.match(corpo, /setStreamed\(\"\"\)/, "o texto do streaming fica pendurado");
   assert.match(corpo, /setInput\(\"\"\)/, "o rascunho da conversa anterior fica no campo");
-  assert.match(corpo, /substituirMensagens\(initialMatrixMessages\(\)\)/, "a conversa não volta à saudação");
+  assert.match(corpo, /substituirMensagens\(initialMatrixMessages\(language\)\)/, "a conversa não volta à saudação");
   assert.doesNotMatch(corpo, /persistLauncherMode|setLauncherModeState|localStorage/, "o reset não pode mexer no modo/posição");
 });
 

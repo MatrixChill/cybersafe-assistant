@@ -16,7 +16,7 @@ using namespace Gdiplus;
 #include "nsis-plugin.h"
 
 static const wchar_t* kClass = L"CyberSafeSetupUI";
-static const wchar_t* kTitle = L"CyberSafe Assistant \u2014 Instala\u00e7\u00e3o";
+static const wchar_t* SetupTitle() { return SetupText(L"CyberSafe Assistant \u2014 Instala\u00e7\u00e3o", L"CyberSafe Assistant \u2014 Setup"); }
 static const Color kBgTop(255, 6, 26, 34), kBgBot(255, 3, 11, 16);
 static const Color kCyan(255, 22, 214, 193), kCyanBright(255, 43, 232, 210);
 static const Color kText(255, 237, 248, 248), kMuted(255, 126, 164, 168);
@@ -342,32 +342,32 @@ static void Layout(HWND hwnd){
     g_buttons.push_back(b);
   };
   if(g_page == 0){
-    add(0, L"Instalar", 0, true, g_backend);
-    add(1, L"Reparar", 1, false, false);
-    add(2, L"Desinstalar", 2, false, false);
-    add(3, L"Privacidade e licen\u00e7as", 3, false, true);
+    add(0, SetupText(L"Instalar", L"Install"), 0, true, g_backend);
+    add(1, SetupText(L"Reparar", L"Repair"), 1, false, false);
+    add(2, SetupText(L"Desinstalar", L"Uninstall"), 2, false, false);
+    add(3, SetupText(L"Privacidade e licen\u00e7as", L"Privacy and licences"), 3, false, true);
   } else if(g_page == 1 || g_page == 2){
     float w = S(200);
-    Btn b; b.id = 0; b.label = L"Voltar"; b.icon = -1; b.primary = false; b.enabled = true;
+    Btn b; b.id = 0; b.label = SetupText(L"Voltar", L"Back"); b.icon = -1; b.primary = false; b.enabled = true;
     b.r = { (LONG)S(600), (LONG)by, (LONG)(S(600)+w), (LONG)(by+bh) };
     g_buttons.push_back(b);
-    Btn c; c.id = 1; c.label = (g_page==1)? L"Continuar" : L"Instalar";
+    Btn c; c.id = 1; c.label = (g_page==1)? SetupText(L"Continuar", L"Continue") : SetupText(L"Instalar", L"Install");
     c.icon = (g_page==2)? 0 : -1; c.primary = true; c.enabled = true;
     c.r = { (LONG)(W - S(56) - w), (LONG)by, (LONG)(W - S(56)), (LONG)(by+bh) };
     g_buttons.push_back(c);
   } else if(g_page == 3){
-    Btn c; c.id = 0; c.label = L"Cancelar"; c.icon = -1; c.primary = false; c.enabled = !g_mutating;
+    Btn c; c.id = 0; c.label = SetupText(L"Cancelar", L"Cancel"); c.icon = -1; c.primary = false; c.enabled = !g_mutating;
     c.r = { (LONG)(W - S(56) - S(200)), (LONG)by, (LONG)(W - S(56)), (LONG)(by+bh) };
     g_buttons.push_back(c);
   } else {
-    Btn c; c.id = 0; c.label = L"Concluir"; c.icon = -1; c.primary = true; c.enabled = true;
+    Btn c; c.id = 0; c.label = SetupText(L"Concluir", L"Finish"); c.icon = -1; c.primary = true; c.enabled = true;
     if(g_page == 4 && g_openAvailable) {
       Btn open=c;
-      open.id=1; open.label=L"Abrir CyberSafe";
+      open.id=1; open.label=SetupText(L"Abrir CyberSafe", L"Open CyberSafe");
       open.r={(LONG)(W-S(468)),(LONG)by,(LONG)(W-S(268)),(LONG)(by+bh)};
       g_buttons.push_back(open);
     }
-    if(g_page == 6) c.label = L"Voltar";
+    if(g_page == 6) c.label = SetupText(L"Voltar", L"Back");
     c.r = { (LONG)(W - S(56) - S(200)), (LONG)by, (LONG)(W - S(56)), (LONG)(by+bh) };
     g_buttons.push_back(c);
   }
@@ -414,7 +414,7 @@ static void Paint(HWND hwnd, HDC hdc){
     StrokeRound(g, card, S(20), Color(70,22,214,193), S(1.2f));
 
     if(g_appIcon) DrawIconEx(mem, (int)S(20), (int)S(15), g_appIcon, (int)S(22), (int)S(22), 0, nullptr, DI_NORMAL);
-    DrawTextAt(g, kTitle, RectF(S(54), S(18), W - S(260), S(28)), S(15), kText);
+    DrawTextAt(g, SetupTitle(), RectF(S(54), S(18), W - S(260), S(28)), S(15), kText);
     { Pen p(Color(60,18,59,68), S(1)); g.DrawLine(&p, S(28), S(58), W-S(28), S(58)); }
     for(int i = 0; i < 3; i++){
       RectF br((float)g_winBtn[i].left, (float)g_winBtn[i].top,
@@ -451,24 +451,24 @@ static void Paint(HWND hwnd, HDC hdc){
     if(g_page == 0){
       RectF pill(cx, S(120), S(212), S(30));
       StrokeRound(g, pill, S(15), Color(150,22,214,193), S(1));
-      DrawTextAt(g, L"01  /  BOAS-VINDAS", RectF(cx+S(14), S(127), S(190), S(20)), S(11), kCyan, FontStyleBold);
-      DrawTextAt(g, L"Instalar o CyberSafe Assistant", RectF(cx, S(168), W-cx-S(44), S(60)), S(28), kText, FontStyleBold);
-      DrawTextAt(g, L"Este assistente instala o CyberSafe Assistant neste computador.\nConsulte a privacidade antes de instalar. Os dados existentes s\u00e3o preservados.",
+      DrawTextAt(g, SetupText(L"01  /  BOAS-VINDAS", L"01  /  WELCOME"), RectF(cx+S(14), S(127), S(190), S(20)), S(11), kCyan, FontStyleBold);
+      DrawTextAt(g, SetupText(L"Instalar o CyberSafe Assistant", L"Install CyberSafe Assistant"), RectF(cx, S(168), W-cx-S(44), S(60)), S(28), kText, FontStyleBold);
+      DrawTextAt(g, SetupText(L"Este assistente instala o CyberSafe Assistant neste computador.\nConsulte a privacidade antes de instalar. Os dados existentes s\u00e3o preservados.", L"This wizard installs CyberSafe Assistant on this computer.\nReview the privacy notice before installing. Existing data is preserved."),
                  RectF(cx, S(258), W-cx-S(64), S(56)), S(15), Color(235,214,231,234), FontStyleRegular, StringAlignmentNear, true);
       RectF info(cx, S(330), W - cx - S(56), S(62));
       SolidBrush ib(Color(120,6,24,31));
       FillRound(g, info, S(10), ib);
       StrokeRound(g, info, S(10), Color(90,18,59,68), S(1));
       Icon(g, 4, RectF(cx+S(18), S(346), S(18), S(18)), kCyan);
-      DrawTextAt(g, (L"Vers\u00e3o " + g_version).c_str(), RectF(cx+S(46), S(348), S(220), S(22)), S(15), kText, FontStyleBold);
+      DrawTextAt(g, (SetupText(L"Vers\u00e3o ", L"Version ") + g_version).c_str(), RectF(cx+S(46), S(348), S(220), S(22)), S(15), kText, FontStyleBold);
       { Pen p(Color(90,18,59,68), S(1)); g.DrawLine(&p, cx+S(296), S(342), cx+S(296), S(380)); }
       Icon(g, 5, RectF(cx+S(316), S(346), S(18), S(18)), kMuted);
-      DrawTextAt(g, g_installed.empty()?L"N\u00e3o detetado":g_installed.c_str(), RectF(cx+S(342), S(348), S(212), S(22)), S(13), kMuted);
+      DrawTextAt(g, g_installed.empty()?SetupText(L"N\u00e3o detetado", L"Not detected"):(SetupText(L"Instalado: ", L"Installed: ") + g_installed).c_str(), RectF(cx+S(342), S(348), S(212), S(22)), S(13), kMuted);
     } else if(g_page == 1){
-      DrawTextAt(g, L"02  /  MODO", RectF(cx, S(120), S(200), S(20)), S(11), kCyan, FontStyleBold);
-      DrawTextAt(g, L"Para quem deve ser instalado?", RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
-      const wchar_t* opts[2] = { L"Apenas para mim", L"Para todos os utilizadores" };
-      const wchar_t* sub[2] = { L"Sem privil\u00e9gios de administrador.", L"Indispon\u00edvel neste percurso. Sem eleva\u00e7\u00e3o autom\u00e1tica." };
+      DrawTextAt(g, SetupText(L"02  /  MODO", L"02  /  SCOPE"), RectF(cx, S(120), S(200), S(20)), S(11), kCyan, FontStyleBold);
+      DrawTextAt(g, SetupText(L"Para quem deve ser instalado?", L"Who should it be installed for?"), RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
+      const wchar_t* opts[2] = { SetupText(L"Apenas para mim", L"Just for me"), SetupText(L"Para todos os utilizadores", L"For all users") };
+      const wchar_t* sub[2] = { SetupText(L"Sem privil\u00e9gios de administrador.", L"Administrator rights are not required."), SetupText(L"Indispon\u00edvel neste percurso. Sem eleva\u00e7\u00e3o autom\u00e1tica.", L"Unavailable in this setup. No automatic elevation.") };
       for(int i = 0; i < 2; i++){
         RectF o(cx, S(222) + i*S(78), W - cx - S(56), S(64));
         bool sel = (i == 0);
@@ -482,15 +482,15 @@ static void Paint(HWND hwnd, HDC hdc){
         DrawTextAt(g, sub[i], RectF(o.X+S(48), o.Y+S(36), o.Width-S(70), S(18)), S(12), kMuted);
       }
     } else if(g_page == 2){
-      DrawTextAt(g, L"03  /  VERIFICA\u00c7\u00c3O", RectF(cx, S(120), S(220), S(20)), S(11), kCyan, FontStyleBold);
-      DrawTextAt(g, L"Onde deve ser instalado?", RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
-      DrawTextAt(g, L"Pasta de instala\u00e7\u00e3o", RectF(cx, S(212), S(300), S(20)), S(12), kMuted);
+      DrawTextAt(g, SetupText(L"03  /  VERIFICA\u00c7\u00c3O", L"03  /  REVIEW"), RectF(cx, S(120), S(220), S(20)), S(11), kCyan, FontStyleBold);
+      DrawTextAt(g, SetupText(L"Onde deve ser instalado?", L"Where should it be installed?"), RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
+      DrawTextAt(g, SetupText(L"Pasta de instala\u00e7\u00e3o", L"Installation folder"), RectF(cx, S(212), S(300), S(20)), S(12), kMuted);
       RectF field(cx, S(236), W - cx - S(56), S(46));
       SolidBrush fb(Color(120,6,24,31));
       FillRound(g, field, S(9), fb);
       StrokeRound(g, field, S(9), Color(100,18,59,68), S(1));
       // Real editable destination is a dark native EDIT inside this original card.
-      const wchar_t* cb[3] = { L"Atalho no ambiente de trabalho", L"Atalho no menu Iniciar", L"Atualizar defini\u00e7\u00f5es automaticamente (U)" };
+      const wchar_t* cb[3] = { SetupText(L"Atalho no ambiente de trabalho", L"Desktop shortcut"), SetupText(L"Atalho no menu Iniciar", L"Start menu shortcut"), SetupText(L"Atualizar defini\u00e7\u00f5es automaticamente (U)", L"Update definitions automatically (U)") };
       for(int i = 0; i < 3; i++){
         float y = S(294) + i*S(32);
         RectF box(cx, y, S(18), S(18));
@@ -506,18 +506,18 @@ static void Paint(HWND hwnd, HDC hdc){
       SolidBrush sb(Color(90,6,24,31));
       FillRound(g, space, S(10), sb);
       StrokeRound(g, space, S(10), Color(80,18,59,68), S(1));
-      DrawTextAt(g, L"Tamanho do payload", RectF(cx+S(16), S(400), S(200), S(18)), S(12), kMuted);
+      DrawTextAt(g, SetupText(L"Tamanho do payload", L"Installer payload size"), RectF(cx+S(16), S(400), S(200), S(18)), S(12), kMuted);
       DrawTextAt(g, (g_required + L" KB (payload)").c_str(), RectF(cx+S(16), S(420), S(200), S(24)), S(15), kText, FontStyleBold);
-      DrawTextAt(g, L"Espa\u00e7o dispon\u00edvel", RectF(cx+S(240), S(400), S(200), S(18)), S(12), kMuted);
+      DrawTextAt(g, SetupText(L"Espa\u00e7o dispon\u00edvel", L"Available space"), RectF(cx+S(240), S(400), S(200), S(18)), S(12), kMuted);
       ULARGE_INTEGER freeBytes{};
       std::wstring probe=g_destination;
       while(!probe.empty() && !FileExistsW(probe)) { const auto cut=probe.find_last_of(L'\\'); if(cut==std::wstring::npos) break; probe.resize(cut); }
       if(probe.size()==2) probe+=L"\\";
-      const std::wstring freeText=GetDiskFreeSpaceExW(probe.c_str(),&freeBytes,nullptr,nullptr)?std::to_wstring(freeBytes.QuadPart/(1024*1024))+L" MB":L"N\u00e3o verificado";
+      const std::wstring freeText=GetDiskFreeSpaceExW(probe.c_str(),&freeBytes,nullptr,nullptr)?std::to_wstring(freeBytes.QuadPart/(1024*1024))+L" MB":SetupText(L"N\u00e3o verificado", L"Unverified");
       DrawTextAt(g, freeText.c_str(), RectF(cx+S(240), S(420), S(200), S(24)), S(15), kText, FontStyleBold);
     } else if(g_page == 3){
-      DrawTextAt(g, L"04  /  INSTALA\u00c7\u00c3O", RectF(cx, S(120), S(230), S(20)), S(11), kCyan, FontStyleBold);
-      DrawTextAt(g, L"A instalar o CyberSafe Assistant", RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
+      DrawTextAt(g, SetupText(L"04  /  INSTALA\u00c7\u00c3O", L"04  /  INSTALLATION"), RectF(cx, S(120), S(230), S(20)), S(11), kCyan, FontStyleBold);
+      DrawTextAt(g, SetupText(L"A instalar o CyberSafe Assistant", L"Installing CyberSafe Assistant"), RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
       DrawTextAt(g, g_status.c_str(), RectF(cx, S(206), W-cx-S(64), S(58)), S(14), kMuted, FontStyleRegular, StringAlignmentNear, true);
       RectF track(cx, S(270), W - cx - S(56), S(8));
       SolidBrush tb(Color(255,12,40,48));
@@ -529,17 +529,17 @@ static void Paint(HWND hwnd, HDC hdc){
         LinearGradientBrush gb(PointF(track.X,0), PointF(track.X+track.Width,0), kCyan, kCyanBright);
         FillRound(g, fill, S(4), gb);
       }
-      DrawTextAt(g, L"Progresso indeterminado — fase real do NSIS", RectF(cx, S(288), W-cx-S(64), S(26)), S(12), kMuted);
-      DrawTextAt(g, g_mutating?L"Cancelamento indispon\u00edvel nesta fase cr\u00edtica. N\u00e3o force o encerramento.":L"Pode cancelar antes de o NSIS alterar o destino.", RectF(cx, S(326), W-cx-S(64), S(62)), S(13), kMuted, FontStyleRegular, StringAlignmentNear, true);
+      DrawTextAt(g, SetupText(L"Progresso indeterminado — fase real do NSIS", L"NSIS is working. Percentage unavailable."), RectF(cx, S(288), W-cx-S(64), S(26)), S(12), kMuted);
+      DrawTextAt(g, g_mutating?SetupText(L"Cancelamento indispon\u00edvel nesta fase cr\u00edtica. N\u00e3o force o encerramento.", L"Cancellation is unavailable at this critical stage. Do not force the installer to close."):SetupText(L"Pode cancelar antes de o NSIS alterar o destino.", L"You can cancel before NSIS changes the destination."), RectF(cx, S(326), W-cx-S(64), S(62)), S(13), kMuted, FontStyleRegular, StringAlignmentNear, true);
     } else if(g_page==6) {
-      DrawTextAt(g,L"PRIVACIDADE E LICEN\u00c7AS",RectF(cx,S(120),W-cx-S(64),S(28)),S(16),kCyan,FontStyleBold);
-      DrawTextAt(g,L"Pol\u00edtica de privacidade e avisos inclu\u00eddos no instalador.",RectF(cx,S(158),W-cx-S(64),S(42)),S(13),kMuted,FontStyleRegular,StringAlignmentNear,true);
+      DrawTextAt(g,SetupText(L"PRIVACIDADE E LICEN\u00c7AS", L"PRIVACY AND LICENCES"),RectF(cx,S(120),W-cx-S(64),S(28)),S(16),kCyan,FontStyleBold);
+      DrawTextAt(g,SetupText(L"Pol\u00edtica de privacidade e avisos inclu\u00eddos no instalador.", L"Privacy notice and licences bundled with the installer."),RectF(cx,S(158),W-cx-S(64),S(42)),S(13),kMuted,FontStyleRegular,StringAlignmentNear,true);
     } else {
-      DrawTextAt(g, g_success?L"05  /  CONCLU\u00cdDO":L"05  /  N\u00c3O CONCLU\u00cdDO", RectF(cx, S(120), S(220), S(20)), S(11), g_success?Color(255,72,214,160):Color(255,255,160,130), FontStyleBold);
-      DrawTextAt(g, g_success?L"Instala\u00e7\u00e3o conclu\u00edda":L"Instala\u00e7\u00e3o n\u00e3o conclu\u00edda", RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
+      DrawTextAt(g, g_success?SetupText(L"05  /  CONCLU\u00cdDO", L"05  /  COMPLETE"):SetupText(L"05  /  N\u00c3O CONCLU\u00cdDO", L"05  /  INCOMPLETE"), RectF(cx, S(120), S(220), S(20)), S(11), g_success?Color(255,72,214,160):Color(255,255,160,130), FontStyleBold);
+      DrawTextAt(g, g_success?SetupText(L"Instala\u00e7\u00e3o conclu\u00edda", L"Installation complete"):SetupText(L"Instala\u00e7\u00e3o n\u00e3o conclu\u00edda", L"Installation incomplete"), RectF(cx, S(150), W-cx-S(64), S(44)), S(28), kText, FontStyleBold);
       DrawTextAt(g, g_status.c_str(), RectF(cx, S(206), W-cx-S(64), S(76)), S(14), kMuted, FontStyleRegular, StringAlignmentNear, true);
       /* No launch checkbox: this path does not yet implement user-context launch. */
-      if(g_success) DrawTextAt(g,L"Pode abrir a aplica\u00e7\u00e3o pelo menu Iniciar ou pela pasta escolhida.",RectF(cx,S(310),W-cx-S(64),S(54)),S(13),kMuted,FontStyleRegular,StringAlignmentNear,true);
+      if(g_success) DrawTextAt(g,SetupText(L"Pode abrir a aplica\u00e7\u00e3o pelo menu Iniciar ou pela pasta escolhida.", L"Open the app from the Start menu or the installation folder."),RectF(cx,S(310),W-cx-S(64),S(54)),S(13),kMuted,FontStyleRegular,StringAlignmentNear,true);
     }
 
     for(size_t i = 0; i < g_buttons.size(); i++){
@@ -602,7 +602,7 @@ static void Click(HWND hwnd, int id){
   } else if(g_page == 2){
     if(local==0) { Go(hwnd,1); return; }
     wchar_t path[512]; GetWindowTextW(g_pathEdit,path,512); g_destination=path;
-    if(!ValidDestination(g_destination)) { g_note=L"Destino inv\u00e1lido: escolha uma pasta local absoluta, sem liga\u00e7\u00f5es ou caminhos de sistema."; InvalidateRect(hwnd,nullptr,FALSE); return; }
+    if(!ValidDestination(g_destination)) { g_note=SetupText(L"Destino inv\u00e1lido: escolha uma pasta local absoluta, sem liga\u00e7\u00f5es ou caminhos de sistema.", L"Invalid destination. Choose an absolute local folder without links or system paths."); InvalidateRect(hwnd,nullptr,FALSE); return; }
     g_note=L""; g_action=1; Go(hwnd,3); SetEvent(g_decisionEvent);
   } else if(g_page == 3){
     if(local == 0 && !g_mutating) { g_action=0; DestroyWindow(hwnd); }
@@ -621,7 +621,7 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp){
       SendMessageW(g_pathEdit,EM_SETLIMITTEXT,220,0);
       g_licenseEdit=CreateWindowExW(0,L"EDIT",g_notices.c_str(),WS_CHILD|WS_VSCROLL|ES_MULTILINE|ES_READONLY,0,0,0,0,hwnd,(HMENU)101,g_module,nullptr);
       SendMessageW(g_licenseEdit,WM_SETFONT,(WPARAM)g_editFont,TRUE);
-      g_note=L"Reparar e Desinstalar: indispon\u00edveis neste percurso. Use o desinstalador instalado nas Defini\u00e7\u00f5es do Windows.";
+      g_note=SetupText(L"Reparar e Desinstalar: indispon\u00edveis neste percurso. Use o desinstalador instalado nas Defini\u00e7\u00f5es do Windows.", L"Repair and uninstall are unavailable here. Use the installed uninstaller in Windows Settings.");
       Layout(hwnd);
       if(g_anim){ AnimClockReset(); g_frameMs = 33; SetTimer(hwnd, 3, g_frameMs, nullptr); }
       return 0;
@@ -804,14 +804,14 @@ static LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp){
     case WM_ORBITAL_FALLBACK:
       if(g_mutating && !g_resultShown) {
         g_mutating=false; g_resultShown=true; g_success=false;
-        g_status=L"O motor terminou sem confirmar a instala\u00e7\u00e3o. Podem existir ficheiros parciais; o resultado n\u00e3o foi aprovado.";
+        g_status=SetupText(L"O motor terminou sem confirmar a instala\u00e7\u00e3o. Podem existir ficheiros parciais; o resultado n\u00e3o foi aprovado.", L"The installer exited without confirming installation. Partial files may exist. The result was not accepted.");
         Go(hwnd,4); return TRUE;
       }
       return FALSE;
     case WM_ORBITAL_STOP:
       DestroyWindow(hwnd); return 0;
     case WM_CLOSE:
-      if(g_mutating) { g_note=L"O NSIS est\u00e1 numa fase cr\u00edtica. Aguarde; n\u00e3o se for\u00e7a a termina\u00e7\u00e3o."; InvalidateRect(hwnd,nullptr,FALSE); return 0; }
+      if(g_mutating) { g_note=SetupText(L"O NSIS est\u00e1 numa fase cr\u00edtica. Aguarde; n\u00e3o se for\u00e7a a termina\u00e7\u00e3o.", L"NSIS is at a critical stage. Please wait and do not force it to close."); InvalidateRect(hwnd,nullptr,FALSE); return 0; }
       if(!g_resultShown) g_action=0;
       DestroyWindow(hwnd);
       return 0;
@@ -839,7 +839,7 @@ static std::wstring ReadBundledNotice(const std::wstring& path) {
   std::ifstream input(path, std::ios::binary);
   const std::string bytes((std::istreambuf_iterator<char>(input)), {});
   const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), (int)bytes.size(), nullptr, 0);
-  if (count <= 0) return L"N\u00e3o foi poss\u00edvel ler o documento inclu\u00eddo.";
+  if (count <= 0) return SetupText(L"N\u00e3o foi poss\u00edvel ler o documento inclu\u00eddo.", L"Could not read the bundled document.");
   std::wstring contents(count, L' ');
   MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, bytes.data(), (int)bytes.size(), contents.data(), count);
   return contents;
@@ -848,7 +848,7 @@ static std::wstring ReadBundledNotice(const std::wstring& path) {
 static DWORD WINAPI RunOrbital(void*) {
   const HINSTANCE hInst=g_module;
   SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-  g_notices = ReadBundledNotice(g_assets + L"/PRIVACIDADE.txt")
+  g_notices = ReadBundledNotice(g_assets + SetupText(L"/PRIVACIDADE.txt", L"/PRIVACIDADE.en.txt"))
     + L"\r\n\r\n" + ReadBundledNotice(g_assets + L"/THIRD-PARTY-NOTICES.txt");
   BOOL animPref = TRUE;
   SystemParametersInfoW(0x1042, 0, &animPref, 0);
@@ -882,7 +882,7 @@ static DWORD WINAPI RunOrbital(void*) {
   const int y = work.top + (work.bottom-work.top-h)/2;
   std::wstring icoPath = FindAsset(L"assets/branding/icon/cybersafe.ico");
   if(!icoPath.empty()) g_appIcon = (HICON)LoadImageW(nullptr, icoPath.c_str(), IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
-  HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClass, kTitle, WS_POPUP, x, y, w, h, nullptr, nullptr, hInst, nullptr);
+  HWND hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClass, SetupTitle(), WS_POPUP, x, y, w, h, nullptr, nullptr, hInst, nullptr);
   if(!hwnd) { g_action=2; SetEvent(g_decisionEvent); return 1; }
   g_window=hwnd;
   if(g_appIcon){

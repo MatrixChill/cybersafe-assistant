@@ -111,6 +111,85 @@ Var CSSpaceState
 
 !macro customHeader
   !insertmacro CS_LangStrings
+  ; Frases fora do ficheiro gerado (o gerador não está no repositório).
+  LangString CS_LicensesMissing 1033 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1031 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1036 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 3082 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 2052 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1028 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1041 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1042 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1040 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1043 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1030 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1053 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1044 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1035 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1049 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1046 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1045 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1058 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1029 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1051 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1038 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1025 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1055 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1054 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 1066 "Third-party licences are not available in this installer."
+  LangString CS_LicensesMissing 2070 "As licenças de terceiros não estão disponíveis neste instalador."
+  LangString CS_StepWelcome 1033 "01  /  WELCOME"
+  LangString CS_StepWelcome 1031 "01  /  WELCOME"
+  LangString CS_StepWelcome 1036 "01  /  WELCOME"
+  LangString CS_StepWelcome 3082 "01  /  WELCOME"
+  LangString CS_StepWelcome 2052 "01  /  WELCOME"
+  LangString CS_StepWelcome 1028 "01  /  WELCOME"
+  LangString CS_StepWelcome 1041 "01  /  WELCOME"
+  LangString CS_StepWelcome 1042 "01  /  WELCOME"
+  LangString CS_StepWelcome 1040 "01  /  WELCOME"
+  LangString CS_StepWelcome 1043 "01  /  WELCOME"
+  LangString CS_StepWelcome 1030 "01  /  WELCOME"
+  LangString CS_StepWelcome 1053 "01  /  WELCOME"
+  LangString CS_StepWelcome 1044 "01  /  WELCOME"
+  LangString CS_StepWelcome 1035 "01  /  WELCOME"
+  LangString CS_StepWelcome 1049 "01  /  WELCOME"
+  LangString CS_StepWelcome 1046 "01  /  WELCOME"
+  LangString CS_StepWelcome 1045 "01  /  WELCOME"
+  LangString CS_StepWelcome 1058 "01  /  WELCOME"
+  LangString CS_StepWelcome 1029 "01  /  WELCOME"
+  LangString CS_StepWelcome 1051 "01  /  WELCOME"
+  LangString CS_StepWelcome 1038 "01  /  WELCOME"
+  LangString CS_StepWelcome 1025 "01  /  WELCOME"
+  LangString CS_StepWelcome 1055 "01  /  WELCOME"
+  LangString CS_StepWelcome 1054 "01  /  WELCOME"
+  LangString CS_StepWelcome 1066 "01  /  WELCOME"
+  LangString CS_StepWelcome 2070 "01  /  BOAS-VINDAS"
+  LangString CS_StepVerify 1033 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1031 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1036 "02  /  VERIFICATION"
+  LangString CS_StepVerify 3082 "02  /  VERIFICATION"
+  LangString CS_StepVerify 2052 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1028 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1041 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1042 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1040 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1043 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1030 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1053 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1044 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1035 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1049 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1046 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1045 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1058 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1029 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1051 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1038 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1025 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1055 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1054 "02  /  VERIFICATION"
+  LangString CS_StepVerify 1066 "02  /  VERIFICATION"
+  LangString CS_StepVerify 2070 "02  /  VERIFICAÇÃO"
   !insertmacro CS_Deferred
 !macroend
 
@@ -498,7 +577,7 @@ FunctionEnd
     ${If} ${FileExists} "$PLUGINSDIR\THIRD-PARTY-NOTICES.txt"
       ExecShell "open" "$PLUGINSDIR\THIRD-PARTY-NOTICES.txt"
     ${Else}
-      MessageBox MB_ICONEXCLAMATION|MB_OK "As licencas de terceiros nao estao disponiveis neste instalador."
+      MessageBox MB_ICONEXCLAMATION|MB_OK "$(CS_LicensesMissing)"
     ${EndIf}
   FunctionEnd
 
@@ -529,7 +608,7 @@ FunctionEnd
     File "/oname=THIRD-PARTY-NOTICES.txt" "${BUILD_RESOURCES_DIR}\..\..\..\assets\licenses\THIRD-PARTY-NOTICES.txt"
     Call CS_CreateFonts
 
-    ${NSD_CreateLabel} 0 0 1u 1u "01  /  BOAS-VINDAS"
+    ${NSD_CreateLabel} 0 0 1u 1u "$(CS_StepWelcome)"
     Pop $R9
     !insertmacro CS_Place $R9 39 3 57 6
     SetCtlColors $R9 0xC1D616 0x07151A
@@ -781,7 +860,7 @@ FunctionEnd
     !insertmacro CS_BeginPage "page-config.bmp"
     Call CS_CreateFonts
 
-    ${NSD_CreateLabel} 0 0 1u 1u "02  /  VERIFICAÇÃO"
+    ${NSD_CreateLabel} 0 0 1u 1u "$(CS_StepVerify)"
     Pop $R9
     !insertmacro CS_Place $R9 39 3 57 3
     SetCtlColors $R9 0xC1D616 0x07151A

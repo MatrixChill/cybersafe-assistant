@@ -1,4 +1,5 @@
 import { changeOptimizationPreference, optimizationPreference } from "../src/optimization-preference.ts";
+import { isAppLanguage } from "@cybersafe/shared-types";
 import { registerAiCredentialsIpc } from "../src/ai-credentials-ipc.ts";
 import { registerProcessTerminationIpc } from "../src/process-termination-ipc.ts";
 import { registerAuthSessionIpc } from "../src/auth-session-ipc.ts";
@@ -43,6 +44,8 @@ function fixture(packaged = false) {
     client: { isConnected: true, request(topic, payload) { effects.push([topic, payload]); return Promise.resolve({success:true}); } },
     preferences: { notificationsEnabled: true },
     optimizationPreference, changeOptimizationPreference,
+    isAppLanguage,
+    updateTrayMenu() { effects.push(["updateTrayMenu"]); },
     savePreferences() { effects.push(["savePreferences"]); return true; },
   };
   vm.createContext(sandbox);
@@ -107,7 +110,8 @@ for (const packaged of [false, true]) {
     // app:update-set-preview changes the persisted channel preference and must use the same sender guard.
     // + linux-update:run (atualizações do pacote Arch, 14/11): argumentos fixos
     //   check|download|install, install só com consentimento; mesma guarda de emissor.
-    assert.equal(f.handlers.size, 87, "audit covers every currently registered channel; review any surface change");
+    // Language get/set use the same guard. Set only accepts an allowlisted locale.
+    assert.equal(f.handlers.size, 89, "audit covers every currently registered channel; review any surface change");
     assert.ok(f.handlers.has("app:account-policy"));
     assert.ok(f.handlers.has("linux-update:run"));
     assert.ok(f.handlers.has("app:update-set-preview"));
@@ -234,7 +238,7 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   // é auditado à parte abaixo: contar `appUpdate` como capacidade e não verificar as
   // suas chaves seria um ledger mais fraco do que antes.
   const expected = "aiCredentials,prepareProcessTermination,confirmProcessTermination,cancelProcessTermination,beginShutdown,getProtectionState,setProtection,pauseProtection,getServiceConnectionState,onServiceConnectionState,getSecurityEvents,getThreatEvents,getProcesses,getConnections,getQuarantineFiles,clearThreatEvents,scanFile,scanFullSystem,killProcessTree,analyzeProcess,getHardwareSnapshot,getWindowsHealth,getPCState,restoreQuarantine,deleteQuarantine,allowHash,allowPublisher,runRestrictedAnalysis,updateDefinitions,getDefinitionsStatus,startScan,getActiveScan,getLastScan,getScanHistory,cancelScan,threatAction,openFileDialog,getPathForFile,openFolderDialog,onSecurityEvent,onScanProgress,onScanSession,onExitConfirmRequest,respondExitConfirm,ackExitConfirm,onNavigateRequest,getAutoStart,setAutoStart,getNotificationsEnabled,setNotificationsEnabled,setTitleBarOverlay,openReportWindow,exportReportPdf,getUsbProtection,configureUsbProtection,usbScan,usbCancel,getProtectionIntent,setProtectionIntent,appUpdate,authSession,getExclusions,updateExclusions,getQuarantinePolicy,setQuarantinePolicy".split(",");
-  assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy", "optimization", "reputation"].sort());
+  assert.deepEqual(Object.keys(api).sort(), [...expected, "getAccountPolicy", "optimization", "reputation", "getAppLanguage", "setAppLanguage"].sort());
   for (const [nome, method] of Object.entries(api)) {
     if (nome === "appUpdate" || nome === "authSession" || nome === "aiCredentials" || nome === "optimization" || nome === "reputation") continue;
     assert.equal(typeof method, "function", `${nome} tem de continuar a ser uma função`);
@@ -250,6 +254,24 @@ test("preload surface is explicitly limited to the reviewed capabilities", () =>
   for (const method of Object.values(api.optimization)) assert.equal(typeof method, "function");
   assert.deepEqual(Object.keys(api.reputation).sort(), ["clear", "enable", "lookup", "open", "save", "status", "verify"]);
   for (const method of Object.values(api.reputation)) assert.equal(typeof method, "function");
+});
+
+test("the language preference accepts known locales only, rolls back a failed save and repaints without service requests", async () => {
+  const f = fixture();
+  const { api } = bridge(f);
+  assert.equal(await api.getAppLanguage(), null);
+  assert.equal(await api.setAppLanguage("fr"), null);
+  assert.equal(await api.setAppLanguage({ language: "en" }), null);
+  assert.deepEqual(f.effects, []);
+  assert.equal(await api.setAppLanguage("en"), "en");
+  assert.equal(await api.getAppLanguage(), "en");
+  assert.deepEqual(f.effects, [["savePreferences"], ["updateTrayMenu"]]);
+  assert.equal(await api.setAppLanguage("en"), "en");
+  assert.equal(f.effects.length, 2);
+  f.sandbox.savePreferences = () => false;
+  assert.equal(await api.setAppLanguage("pt-PT"), null);
+  assert.equal(await api.getAppLanguage(), "en");
+  assert.equal(f.effects.length, 2);
 });
 
 test("the trusted optimization bridge commits, rolls back a failed save, and persists undo", async () => {

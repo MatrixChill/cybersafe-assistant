@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { Shield, Search, Loader2 } from "lucide-react";
 import "./ScanRadar.css";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 
 interface ScanRadarProps {
   scanning: boolean;
@@ -8,6 +9,7 @@ interface ScanRadarProps {
 }
 
 export default function ScanRadar({ scanning, statusText }: ScanRadarProps) {
+  const { text } = useAppLanguage();
   return (
     <div className={`scan-radar-wrapper ${scanning ? "is-scanning" : ""}`}>
       <div className="radar-circle">
@@ -69,7 +71,7 @@ export default function ScanRadar({ scanning, statusText }: ScanRadarProps) {
           ) : (
             <div className="status-dot online" />
           )}
-          <span>{scanning ? "ANÁLISE ATIVA" : "À ESPERA"}</span>
+          <span>{scanning ? text("ANÁLISE ATIVA", "SCAN ACTIVE") : text("À ESPERA", "WAITING")}</span>
         </div>
         <p className="status-message">
           {statusText || (scanning ? "A analisar assinaturas de ficheiro..." : "Pronto para nova verificação")}

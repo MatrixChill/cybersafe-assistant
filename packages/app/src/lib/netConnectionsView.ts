@@ -47,6 +47,22 @@ export const TCP_ESTADO_PT: Record<string, string> = {
   Bound: "Porta reservada",
 };
 
+const TCP_STATUS_EN: Record<string, string> = {
+  Closed: "Closed",
+  Listen: "Listening",
+  SynSent: "Connecting",
+  SynReceived: "Connecting",
+  Established: "Established",
+  FinWait1: "Closing",
+  FinWait2: "Closing",
+  CloseWait: "Awaiting close",
+  Closing: "Closing",
+  LastAck: "Last acknowledgement",
+  TimeWait: "Waiting to close",
+  DeleteTcb: "Removing",
+  Bound: "Port reserved",
+};
+
 /** Código numérico REAL da fonte → nome canónico. Medido, não suposto. */
 const TCP_ESTADO_POR_CODIGO: Record<string, string> = {
   "1": "Closed",
@@ -111,11 +127,21 @@ export function estadoTcp(raw: unknown): EstadoTcp {
   return desconhecido(null);
 }
 
+export function tcpStatusLabel(state: EstadoTcp, language: "pt-PT" | "en"): string {
+  return language === "en" ? (state.canonico && TCP_STATUS_EN[state.canonico]) || "Unknown" : state.label;
+}
+
 /**
  * Texto de tooltip para o estado. Só existe quando há algo mais a dizer do que
  * o rótulo: código não reconhecido (evidência) ou nome canónico da fonte.
  */
-export function estadoTcpTitle(estado: EstadoTcp): string | undefined {
+export function estadoTcpTitle(estado: EstadoTcp, language: "pt-PT" | "en" = "pt-PT"): string | undefined {
+  if (language === "en") {
+    if (estado.canonico) return `Status reported by the source: ${estado.canonico}`;
+    return estado.codigoCru === null
+      ? "The source provided no status for this connection."
+      : `Unrecognised status code: ${estado.codigoCru}.`;
+  }
   if (!estado.canonico) {
     return estado.codigoCru === null
       ? "A fonte não devolveu estado para esta ligação."

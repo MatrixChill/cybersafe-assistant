@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import type { RealtimeProtectionInfo } from "@/lib/protectionHealth";
@@ -27,6 +28,19 @@ const PENDING_LABEL: Record<Exclude<ProtectionPending, null>, string> = {
   starting: "A ativar…",
   stopping: "A desligar…",
   pausing: "A pausar…",
+};
+
+const PENDING_LABEL_EN: Record<Exclude<ProtectionPending, null>, string> = {
+  starting: "Turning on…",
+  stopping: "Turning off…",
+  pausing: "Pausing…",
+};
+
+const STATE_LABEL_EN: Record<ControlState, string> = {
+  ativa: "On",
+  pausada: "Paused",
+  desativada: "Off",
+  indisponivel: "Unavailable",
 };
 
 const STATE_LABEL: Record<ControlState, string> = {
@@ -71,6 +85,9 @@ const BASE_BTN =
   "px-3 py-1.5 rounded-lg font-mono text-xs font-semibold whitespace-nowrap transition-all border";
 
 export default function ProtectionControl({ realtime, pending, connected, onSet, onPause, error = null, onDismiss }: ProtectionControlProps) {
+  const { language, text } = useAppLanguage();
+  const pendingLabel = language === "en" ? PENDING_LABEL_EN : PENDING_LABEL;
+  const stateLabel = language === "en" ? STATE_LABEL_EN : STATE_LABEL;
   // Confirmação a dois passos só para DESLIGAR (ação destrutiva). Nunca otimista:
   // o estado confirmado vem sempre do refresh pós-resposta do serviço.
   const [confirmingOff, setConfirmingOff] = useState(false);
@@ -93,21 +110,21 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-xs font-mono font-semibold uppercase tracking-wider text-foreground">
-            Controlo de proteção
+            {text("Controlo de proteção ", "Protection controls ")}
           </span>
           <span className="flex items-center gap-1.5">
             <span className={cn("w-2 h-2 rounded-full shrink-0", STATE_DOT[state])} />
             <span className={cn("text-xs font-mono font-bold", STATE_TEXT[state])}>
-              {pending ? PENDING_LABEL[pending] : STATE_LABEL[state]}
+              {pending ? pendingLabel[pending] : stateLabel[state]}
             </span>
           </span>
           {detail && (
-            <span className="text-xs font-mono text-muted-foreground truncate">até {detail}</span>
+            <span className="text-xs font-mono text-muted-foreground truncate">{text("até ", "until ")}{detail}</span>
           )}
         </div>
         {connected === false && (
           <span className="text-xs font-mono text-muted-foreground">
-            Serviço indisponível — sem ações
+            {text("Serviço indisponível — sem ações ", "Service unavailable — controls disabled ")}
           </span>
         )}
       </div>
@@ -124,7 +141,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed",
             )}
           >
-            {pending === "starting" ? PENDING_LABEL.starting : "Ativar proteção"}
+            {pending === "starting" ? pendingLabel.starting : text("Ativar proteção", "Turn on protection")}
           </button>
         )}
 
@@ -136,7 +153,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               onClick={() => actionable && onPause(15)}
               className={cn(BASE_BTN, "border-border bg-secondary/50 text-foreground", actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed")}
             >
-              {pending === "pausing" ? PENDING_LABEL.pausing : "Pausar 15 min"}
+              {pending === "pausing" ? pendingLabel.pausing : text("Pausar 15 min", "Pause for 15 min")}
             </button>
             <button
               type="button"
@@ -144,7 +161,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               onClick={() => actionable && onPause(60)}
               className={cn(BASE_BTN, "border-border bg-secondary/50 text-foreground", actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed")}
             >
-              {pending === "pausing" ? PENDING_LABEL.pausing : "Pausar 1 hora"}
+              {pending === "pausing" ? pendingLabel.pausing : text("Pausar 1 hora", "Pause for 1 hour")}
             </button>
           </>
         )}
@@ -160,7 +177,7 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed",
             )}
           >
-            {pending === "starting" ? PENDING_LABEL.starting : "Retomar proteção agora"}
+            {pending === "starting" ? pendingLabel.starting : text("Retomar proteção agora", "Resume protection now")}
           </button>
         )}
 
@@ -173,14 +190,14 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
                 onClick={attemptOff}
                 className={cn(BASE_BTN, "border-cyber-red/50 bg-cyber-red/15 text-cyber-red", actionable ? "hover:brightness-110" : "opacity-50 cursor-not-allowed")}
               >
-                {pending === "stopping" ? PENDING_LABEL.stopping : "Confirmar desligar"}
+                {pending === "stopping" ? pendingLabel.stopping : text("Confirmar desligar", "Confirm turning off")}
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmingOff(false)}
                 className={cn(BASE_BTN, "border-border bg-secondary/50 text-muted-foreground hover:brightness-110")}
               >
-                Cancelar
+                {text("Cancelar ", "Cancel ")}
               </button>
             </>
           ) : (
@@ -190,24 +207,24 @@ export default function ProtectionControl({ realtime, pending, connected, onSet,
               onClick={attemptOff}
               className={cn(BASE_BTN, "border-border bg-secondary/50 text-muted-foreground", actionable ? "hover:text-cyber-red hover:brightness-110" : "opacity-50 cursor-not-allowed")}
             >
-              Desligar
+              {text("Desligar ", "Turn off ")}
             </button>
           )
         )}
 
         {state === "indisponivel" && (
           <span className="text-xs font-mono text-muted-foreground">
-            Sem leitura do serviço — nada pode ser acionado.
+            {text("Sem leitura do serviço — nada pode ser acionado. ", "There is no service reading. Controls are unavailable. ")}
           </span>
         )}
       </div>
 
       {error && (
         <p role="alert" className="mt-2 flex items-start justify-between gap-2 text-xs font-mono text-cyber-red border border-cyber-red/40 bg-cyber-red/5 rounded-lg px-3 py-2">
-          <span className="min-w-0">Não foi possível aplicar: {error}</span>
+          <span className="min-w-0">{text("Não foi possível aplicar: ", "Could not apply: ")}{error}</span>
           {onDismiss && (
             <button type="button" onClick={onDismiss} className="shrink-0 underline underline-offset-2 hover:brightness-125">
-              fechar
+              {text("fechar ", "dismiss ")}
             </button>
           )}
         </p>

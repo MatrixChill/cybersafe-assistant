@@ -138,7 +138,7 @@ describe("R3-E 3 — a comparação nas Configurações é uma comparação", ()
     // dentro da mesma grelha (nunca fora do contentor, no fim da página).
     assert.match(settings, /grid grid-cols-1 gap-6 items-start/);
     assert.match(settings, /<aside className="surface-elevated/);
-    const destaque = settings.indexOf(">Cor de destaque<");
+    const destaque = settings.indexOf('text("Cor de destaque", "Accent colour")');
     const aside = settings.indexOf("<aside className=\"surface-elevated");
     assert.ok(destaque >= 0 && aside > destaque, "a amostra tem de vir depois dos controlos");
     assert.ok(settings.indexOf("grid grid-cols-1 gap-6 items-start") < aside, "o aside saiu da grelha");

@@ -21,6 +21,7 @@ import type {
   EngineSubsystemStatus,
 } from "./index.js";
 import { ENGINE_DISPLAY_NAME } from "./index.js";
+import type { AppLanguage } from "./language.js";
 
 export interface EngineContextCopy {
   /** Estado em PT-PT ("Ativo", "Degradado", "Indisponível", "Erro", "Não verificado"). */
@@ -42,6 +43,19 @@ const STATUS_PT: Record<string, string> = {
 /** Token de estado do servico → palavra PT-PT. Token desconhecido → honesto. */
 export function engineStatusPt(status: string): string {
   return STATUS_PT[status] ?? "Não verificado";
+}
+
+const STATUS_EN: Record<string, string> = {
+  active: "Active",
+  degraded: "Degraded",
+  unavailable: "Unavailable",
+  error: "Error",
+  unknown: "Not checked",
+};
+
+/** Estado do motor no idioma pedido; PT-PT por omissão. */
+export function engineStatusLabel(status: string, language: AppLanguage = "pt-PT"): string {
+  return language === "en" ? STATUS_EN[status] ?? "Not checked" : engineStatusPt(status);
 }
 
 function countFrom(detail: string | undefined, unit: string): number | null {
@@ -75,7 +89,20 @@ const plural = (n: number, singular: string, pluralWord: string) =>
 function coberturaCopy(
   coverage: EngineSubsystemCoverage | undefined,
   oQue: "regras" | "assinaturas",
+  language: AppLanguage = "pt-PT",
 ): string {
+  if (language === "en") {
+    const what = oQue === "regras" ? "rules" : "signatures";
+    switch (coverage) {
+      case "limited":
+        return `Limited coverage: test canary ${what} only. They do not detect malware.`;
+      case "normal":
+      case "unknown":
+        return "Coverage not verified: the origin and scope of the loaded definitions have not been validated.";
+      default:
+        return "Coverage not reported by this service.";
+    }
+  }
   switch (coverage) {
     case "limited":
       return `Cobertura limitada: só ${oQue} de canário de teste. Não detetam malware.`;
@@ -116,12 +143,28 @@ const NOT_INSTALLED_TEXT: Record<string, string> = {
   yara: "YARA não instalado neste sistema.",
 };
 
+const NOT_INSTALLED_TEXT_EN: Record<string, string> = {
+  clamav: "ClamAV is not installed on this system.",
+  yara: "YARA is not installed on this system.",
+};
+
 /**
  * Frase curta (≤ 1 linha) para listas e para o hero do Dashboard. Nunca leva
  * o `detail` técnico: esse fica no diagnóstico completo.
  */
-export function engineUserSummary(name: string, sub?: EngineSubsystemHealth): string {
+export function engineUserSummary(name: string, sub?: EngineSubsystemHealth, language: AppLanguage = "pt-PT"): string {
   const label = ENGINE_DISPLAY_NAME[name] ?? name;
+  if (language === "en") {
+    switch (engineUserReason(name, sub)) {
+      case "not-installed": return `${label} not installed`;
+      case "no-definitions": return `${label} installed, no signature databases`;
+      case "exec-failed": return `${label}: failed to run`;
+      case "starting": return `${label}: checking`;
+      case "memory-budget": return `${label}: not enough memory`;
+      case "unsupported-version": return `${label}: unsupported version`;
+    }
+    return `${label}: ${engineStatusLabel(sub?.status ?? "unknown", "en")}`;
+  }
   switch (engineUserReason(name, sub)) {
     case "not-installed": return `${label} não instalado`;
     case "no-definitions": return `${label} instalado, sem bases de assinaturas`;
@@ -133,7 +176,8 @@ export function engineUserSummary(name: string, sub?: EngineSubsystemHealth): st
   return `${label}: ${engineStatusPt(sub?.status ?? "unknown")}`;
 }
 
-export function engineContextCopy(name: string, sub?: EngineSubsystemHealth): EngineContextCopy {
+export function engineContextCopy(name: string, sub?: EngineSubsystemHealth, language: AppLanguage = "pt-PT"): EngineContextCopy {
+  if (language === "en") return engineContextCopyEn(name, sub);
   const status = sub?.status ?? "unknown";
   const estado = engineStatusPt(status);
   const detail = sub?.detail;
@@ -238,4 +282,110 @@ export function engineContextCopy(name: string, sub?: EngineSubsystemHealth): En
 
   // Estado sem copy especifica: diz-se so o que se mediu — nome e estado.
   return { estado, texto: `${ENGINE_DISPLAY_NAME[name] ?? name}: ${estado}.` };
+}
+
+/**
+ * Versão EN de engineContextCopy. Mesmas decisões e a mesma ordem de casos;
+ * só muda o texto. Revista frase a frase: nenhuma frase promete mais
+ * cobertura do que a versão PT.
+ */
+function engineContextCopyEn(name: string, sub?: EngineSubsystemHealth): EngineContextCopy {
+  const status = sub?.status ?? "unknown";
+  const estado = engineStatusLabel(status, "en");
+  const detail = sub?.detail;
+  const label = ENGINE_DISPLAY_NAME[name] ?? name;
+  if (status === "unknown") {
+    return { estado, texto: `No reading of ${label} in this view.` };
+  }
+  const reason = engineUserReason(name, sub);
+  if (reason === "not-installed") {
+    return {
+      estado: "Not installed",
+      texto: NOT_INSTALLED_TEXT_EN[name] ?? `${label} is not installed on this system.`,
+      contexto: "The other engines keep working. The full diagnostics show what was looked for.",
+    };
+  }
+  if (reason === "starting") {
+    return { estado: "Checking", texto: `Checking ${label}…` };
+  }
+  if (reason === "memory-budget") {
+    return {
+      estado,
+      texto: "Not enough memory to load the ClamAV signatures.",
+      contexto: "Results from the other engines are still available. ClamAV coverage is checked again when there is enough memory.",
+    };
+  }
+  if (reason === "unsupported-version") {
+    return { estado, texto: "The installed ClamAV version needs a security update." };
+  }
+  if (reason === "exec-failed") {
+    return {
+      estado: "Failed to run",
+      texto: `${label} is installed but failed to run.`,
+      contexto: "The technical detail is in the full diagnostics.",
+    };
+  }
+  if (reason === "no-definitions" && name !== "clamav") {
+    return { estado: "No databases", texto: `${label} installed, no usable databases.` };
+  }
+  switch (name) {
+    case "yara": {
+      if (status === "active") {
+        const n = countFrom(detail, "rule");
+        const texto = n === null
+          ? "Rule-based scanning engine active."
+          : `Rule-based scanning engine active — ${n} ${plural(n, "rule loaded", "rules loaded")}.`;
+        return { estado, texto, contexto: coberturaCopy(sub?.coverage, "regras", "en") };
+      }
+      break;
+    }
+    case "hashDb": {
+      if (status === "active") {
+        const n = countFrom(detail, "signature");
+        const texto = n === null
+          ? "Local database active."
+          : `Local database active — ${n} ${plural(n, "signature loaded", "signatures loaded")}.`;
+        return { estado, texto, contexto: coberturaCopy(sub?.coverage, "assinaturas", "en") };
+      }
+      break;
+    }
+    case "clamav": {
+      if (status === "degraded") {
+        return {
+          estado,
+          texto: "Engine installed, but the antivirus signature database is not available yet.",
+          contexto: "The signatures need to be installed or updated before ClamAV can fully contribute to the scan.",
+        };
+      }
+      if (status === "active") {
+        return { estado, texto: "Antivirus engine active, with its signature database available." };
+      }
+      break;
+    }
+    case "nativeEngine": {
+      if (status === "active") {
+        return { estado, texto: "Native scanning engine available." };
+      }
+      break;
+    }
+    case "wfp":
+    case "firewall": {
+      if (status === "unavailable") {
+        return {
+          estado,
+          texto: "CyberSafe's own network filter is not active.",
+          contexto: "This does not mean Windows Firewall is turned off.",
+        };
+      }
+      if (status === "active") {
+        return { estado, texto: "CyberSafe's own network filter is active." };
+      }
+      return {
+        estado,
+        texto: "CyberSafe's own network filter is not working as expected.",
+        contexto: "This does not mean Windows Firewall is turned off.",
+      };
+    }
+  }
+  return { estado, texto: `${label}: ${estado}.` };
 }

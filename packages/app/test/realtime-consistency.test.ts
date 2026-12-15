@@ -52,7 +52,7 @@ describe("G1 — protectionStatusText", () => {
   test("o Monitor deixou de fazer o cast", () => {
     const monitor = readFileSync(new URL("../src/pages/MonitorPage.tsx", import.meta.url), "utf8");
     assert.doesNotMatch(monitor, /as EngineSubsystemStatus/, "o cast de vocabulario voltou");
-    assert.match(monitor, /protectionStatusText\(protection\.status\)/);
+    assert.match(monitor, /protectionStatusText\(protection\.status, language\)/);
   });
 });
 

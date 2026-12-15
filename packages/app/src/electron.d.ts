@@ -203,6 +203,8 @@ export interface ElectronAPI {
   getAutoStart: () => Promise<{ enabled: boolean; startMinimized: boolean } | null>;
   setAutoStart: (config: { enabled: boolean; startMinimized: boolean }) => Promise<{ success: boolean }>;
   getNotificationsEnabled: () => Promise<{ enabled: boolean }>;
+  getAppLanguage?: () => Promise<import("@cybersafe/shared-types").AppLanguage | null>;
+  setAppLanguage?: (language: import("@cybersafe/shared-types").AppLanguage) => Promise<import("@cybersafe/shared-types").AppLanguage | null>;
   setNotificationsEnabled: (enabled: boolean) => Promise<{ enabled: boolean }>;
   openReportWindow: (html: string) => Promise<{ success: boolean }>;
   /** Guarda o relatório como PDF real (diálogo de escolha + renderização A4). */

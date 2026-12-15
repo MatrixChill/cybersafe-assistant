@@ -1,8 +1,9 @@
 import type { BootReadiness } from "../lib/bootReadiness";
-import { BOOT_COPY } from "../lib/bootReadiness";
+import { bootCopy } from "../lib/bootReadiness";
 import { BOOT_BODY_COPY } from "../lib/loadingStates";
 import { BrandLogo } from "./BrandLogo";
 import { CyberSafeVisualCore } from "./visual/CyberSafeVisualCore";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 
 /**
@@ -34,10 +35,11 @@ export interface BootScreenProps {
 }
 
 export function BootScreen({ readiness, steps, onEnterLimited }: BootScreenProps) {
+  const { language, text } = useAppLanguage();
   const unknown = readiness.state === "UNKNOWN";
 
   return (
-    <div className="auth-page relative overflow-hidden">
+    <div lang={language} className="auth-page relative overflow-hidden">
       <div className="auth-bg-gradient" />
       <div className="absolute inset-0 cyber-grid opacity-20 pointer-events-none" />
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/8 rounded-full blur-[150px] pointer-events-none" />
@@ -56,10 +58,10 @@ export function BootScreen({ readiness, steps, onEnterLimited }: BootScreenProps
 
         <div className="text-center">
           <h1 className="text-2xl font-bold font-mono tracking-tight text-foreground">CyberSafe</h1>
-          <p className="text-[11px] text-muted-foreground font-mono mt-1 tracking-wide">Centro Inteligente de Segurança e Saúde do PC</p>
+          <p className="text-[11px] text-muted-foreground font-mono mt-1 tracking-wide">{text("Centro Inteligente de Segurança e Saúde do PC", "Computer security and health centre")}</p>
         </div>
 
-        <p className="text-xs text-muted-foreground font-mono">{BOOT_BODY_COPY}</p>
+        <p className="text-xs text-muted-foreground font-mono">{text(BOOT_BODY_COPY, "Preparing your security centre…")}</p>
 
         {!unknown && (
           <div className="w-full space-y-3 mt-1">
@@ -113,7 +115,7 @@ export function BootScreen({ readiness, steps, onEnterLimited }: BootScreenProps
             onClick={onEnterLimited}
             className="px-4 py-2 bg-secondary border border-border text-foreground font-mono text-xs rounded-lg hover:bg-secondary/80 transition-all"
           >
-            {BOOT_COPY.limitedEntry}
+            {bootCopy(language).limitedEntry}
           </button>
         )}
       </div>

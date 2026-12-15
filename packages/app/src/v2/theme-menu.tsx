@@ -11,8 +11,10 @@ import { useEffect, useRef, useState, useId } from "react";
  */
 import { useAppearance } from "../contexts/AppearanceContext";
 import { V2_THEME_META, V2_THEME_ORDER } from "./theme";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 
 export function ThemeMenu() {
+  const { text } = useAppLanguage();
   const { prefs, setTheme } = useAppearance();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ export function ThemeMenu() {
   return (
     <div className="theme-select" ref={containerRef} onKeyDown={handleKeyDown}>
       <span className="sr-only" id={labelId}>
-        Tema visual
+        {text("Tema visual", "Visual theme")}
       </span>
       <button
         type="button"

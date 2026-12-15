@@ -21,19 +21,20 @@ function esc(valor: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function dataHora(iso: string): string {
+function dataHora(iso: string, language: "pt-PT" | "en" = "pt-PT"): string {
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "data ilegível";
-  return d.toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" });
+  if (Number.isNaN(d.getTime())) return language === "en" ? "unreadable date" : "data ilegível";
+  return d.toLocaleString(language === "en" ? "en-GB" : "pt-PT", { dateStyle: "short", timeStyle: "short" });
 }
 
-export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): string {
+export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport, language: "pt-PT" | "en" = "pt-PT"): string {
+  const L = (pt: string, en: string): string => (language === "en" ? en : pt);
   const { stats, filterApplied, entries, limitations, summaryText } = report;
   const hidePersonal = filterApplied.hidePersonalData ?? false;
 
   const rowsHtml = entries.map((entry, idx) => {
     const statusClass = entry.status === "completed" && !entry.isPartial ? "status-ok" : entry.status === "failed" ? "status-crit" : "status-warn";
-    const statusLabel = entry.status === "completed" ? (entry.isPartial ? "Parcial" : "Concluída") : entry.status === "cancelled" ? "Cancelada" : "Falhou";
+    const statusLabel = entry.status === "completed" ? (entry.isPartial ? L("Parcial", "Partial") : L("Concluída", "Completed")) : entry.status === "cancelled" ? L("Cancelada", "Cancelled") : L("Falhou", "Failed");
 
     return `
       <tr>
@@ -41,16 +42,16 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): str
         <td class="mono">${esc(entry.id)}</td>
         <td class="uppercase">${esc(entry.type)}</td>
         <td><span class="badge ${statusClass}">${esc(statusLabel)}</span></td>
-        <td class="mono">${esc(dataHora(entry.startedAt))}</td>
+        <td class="mono">${esc(dataHora(entry.startedAt, language))}</td>
         <td class="mono text-right">${entry.filesConsidered ?? "—"}</td>
         <td class="mono text-right">${entry.filesAnalyzed ?? "—"}</td>
         <td class="mono text-right ${(entry.threatsFound ?? 0) > 0 ? "text-crit font-bold" : ""}">${entry.threatsFound ?? "—"}</td>
         <td class="mono text-right">${esc(entry.durationFormatted)}</td>
       </tr>
       ${entry.filesInconclusive !== 0 ? `<tr><td></td><td colspan="8">
-        <b>Resultados inconclusivos: ${esc(entry.filesInconclusive ?? "não reportados")}</b><br>
-        Motivos: ${esc(entry.inconclusiveReasons ?? "não reportados")}<br>
-        Motores: ${esc(entry.inconclusiveEngines ?? "não reportados")}. As contagens por motor podem referir-se ao mesmo ficheiro.
+        <b>${L("Resultados inconclusivos", "Inconclusive results")}: ${esc(entry.filesInconclusive ?? L("não reportados", "not reported"))}</b><br>
+        ${L("Motivos", "Reasons")}: ${esc(entry.inconclusiveReasons ?? L("não reportados", "not reported"))}<br>
+        ${L("Motores", "Engines")}: ${esc(entry.inconclusiveEngines ?? L("não reportados", "not reported"))}. ${L("As contagens por motor podem referir-se ao mesmo ficheiro.", "Per-engine counts may refer to the same file.")}
       </td></tr>` : ""}
     `;
   }).join("\n");
@@ -58,8 +59,8 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): str
   const limitationsBlock = limitations.length > 0
     ? `
       <div class="section-card limitacoes-box">
-        <h3>Limitações Medidas de Cobertura e Motores</h3>
-        <p>Durante as análises selecionadas foram reportadas as seguintes limitações pelos motores locais:</p>
+        <h3>${L("Limitações Medidas de Cobertura e Motores", "Measured Coverage and Engine Limitations")}</h3>
+        <p>${L("Durante as análises selecionadas foram reportadas as seguintes limitações pelos motores locais:", "The local engines reported the following limitations during the selected scans:")}</p>
         <ul>
           ${limitations.map((lim) => `<li><b>${esc(lim)}</b></li>`).join("\n")}
         </ul>
@@ -68,17 +69,17 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): str
     : "";
 
   return `<!doctype html>
-<html lang="pt-PT">
+<html lang="${language}">
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'" />
-<title>CyberSafe Assistant — Relatório Consolidado de Segurança</title>
+<title>CyberSafe Assistant — ${L("Relatório Consolidado de Segurança", "Consolidated Security Report")}</title>
 <style>
   @page {
     size: A4 portrait;
     margin: 15mm 12mm 15mm 12mm;
     @bottom-right {
-      content: "Página " counter(page) " de " counter(pages);
+      content: "${L("Página ", "Page ")}" counter(page) "${L(" de ", " of ")}" counter(pages);
       font-family: 'Segoe UI', system-ui, sans-serif;
       font-size: 9pt;
       color: #64748b;
@@ -278,17 +279,17 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): str
   <div class="header-card">
     <div>
       <h1 class="brand-title">CYBERSAFE ASSISTANT</h1>
-      <div class="brand-subtitle">Relatório Consolidado de Segurança e Análises</div>
+      <div class="brand-subtitle">${L("Relatório Consolidado de Segurança e Análises", "Consolidated Security and Scan Report")}</div>
     </div>
     <div class="report-meta">
-      <div><b>Emissão:</b> ${esc(dataHora(report.generatedAt))}</div>
-      <div><b>Âmbito:</b> ${esc(hidePersonal ? "Dados pessoais ocultados" : "Completo")}</div>
-      <div><b>Total de Sessões:</b> ${stats.totalScans}</div>
+      <div><b>${L("Emissão", "Issued")}:</b> ${esc(dataHora(report.generatedAt, language))}</div>
+      <div><b>${L("Âmbito", "Scope")}:</b> ${esc(hidePersonal ? L("Dados pessoais ocultados", "Personal data hidden") : L("Completo", "Full"))}</div>
+      <div><b>${L("Total de Sessões", "Total Sessions")}:</b> ${stats.totalScans}</div>
     </div>
   </div>
 
   <!-- Resumo Executivo -->
-  <div class="section-title">Resumo Executivo</div>
+  <div class="section-title">${L("Resumo Executivo", "Executive Summary")}</div>
   <div class="exec-summary">
     ${esc(summaryText)}
   </div>
@@ -297,38 +298,38 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): str
   <div class="metrics-grid">
     <div class="metric-box">
       <div class="metric-value">${stats.completedScans}</div>
-      <div class="metric-label">Concluídas</div>
+      <div class="metric-label">${L("Concluídas", "Completed")}</div>
     </div>
     <div class="metric-box">
       <div class="metric-value" style="color: ${stats.partialScans > 0 ? "#b45309" : "#0f172a"};">${stats.partialScans}</div>
-      <div class="metric-label">Parciais / Inconclusivas</div>
+      <div class="metric-label">${L("Parciais / Inconclusivas", "Partial / Inconclusive")}</div>
     </div>
     <div class="metric-box">
       <div class="metric-value">${stats.totalFilesAnalyzed ?? "—"}</div>
-      <div class="metric-label">Ficheiros Analisados</div>
+      <div class="metric-label">${L("Ficheiros Analisados", "Files Scanned")}</div>
     </div>
     <div class="metric-box">
       <div class="metric-value" style="color: ${(stats.totalThreatsFound ?? 0) > 0 ? "#dc2626" : "#16a34a"};">${stats.totalThreatsFound ?? "—"}</div>
-      <div class="metric-label">Ocorrências de deteção</div>
+      <div class="metric-label">${L("Ocorrências de deteção", "Detection occurrences")}</div>
     </div>
   </div>
 
   ${limitationsBlock}
 
   <!-- Tabela Cronológica de Análises -->
-  <div class="section-title">Cronologia das Análises Consolidadas (${entries.length})</div>
+  <div class="section-title">${L("Cronologia das Análises Consolidadas", "Timeline of Consolidated Scans")} (${entries.length})</div>
   <table class="report-table">
     <thead>
       <tr>
         <th style="width: 24px;">#</th>
-        <th>ID da Sessão</th>
-        <th>Tipo</th>
-        <th>Resultado</th>
-        <th>Início</th>
-        <th class="text-right">Considerados</th>
-        <th class="text-right">Analisados</th>
-        <th class="text-right">Ocorrências</th>
-        <th class="text-right">Duração</th>
+        <th>${L("ID da Sessão", "Session ID")}</th>
+        <th>${L("Tipo", "Type")}</th>
+        <th>${L("Resultado", "Result")}</th>
+        <th>${L("Início", "Start")}</th>
+        <th class="text-right">${L("Considerados", "Considered")}</th>
+        <th class="text-right">${L("Analisados", "Scanned")}</th>
+        <th class="text-right">${L("Ocorrências", "Occurrences")}</th>
+        <th class="text-right">${L("Duração", "Duration")}</th>
       </tr>
     </thead>
     <tbody>
@@ -338,10 +339,16 @@ export function generateConsolidatedPdfHtml(report: ConsolidatedScanReport): str
 
   <!-- Rodapé e Declaração de Metodologia -->
   <div class="report-footer">
-    <p><b>Nota de Metodologia e Limites de Responsabilidade:</b></p>
-    <p>Este relatório consolida os resultados medidos de sessões de análise executadas localmente pelo CyberSafe Assistant. «Ficheiros considerados» inclui ficheiros ignorados pela política de exclusão ou ilegíveis. «Ficheiros analisados» reflete exclusivamente o que foi verificado pelos motores ativos. A ausência de deteções não constitui garantia absoluta de segurança ou isenção de código malicioso.</p>
-    <p>Os totais somam ocorrências entre análises; não representam ameaças nem ficheiros únicos. Campos não registados surgem como —. A participação individual dos motores só é conhecida quando o histórico a regista.</p>
-    <p>CyberSafe Assistant · Prova de Aptidão Profissional · 2026</p>
+    <p><b>${L("Nota de Metodologia e Limites de Responsabilidade:", "Methodology Note and Limits of Responsibility:")}</b></p>
+    <p>${L(
+      "Este relatório consolida os resultados medidos de sessões de análise executadas localmente pelo CyberSafe Assistant. «Ficheiros considerados» inclui ficheiros ignorados pela política de exclusão ou ilegíveis. «Ficheiros analisados» reflete exclusivamente o que foi verificado pelos motores ativos. A ausência de deteções não constitui garantia absoluta de segurança ou isenção de código malicioso.",
+      "This report consolidates the measured results of scan sessions run locally by CyberSafe Assistant. \"Files considered\" includes files skipped by the exclusion policy or that could not be read. \"Files scanned\" reflects only what the active engines checked. The absence of detections is not an absolute guarantee of security or of freedom from malicious code.",
+    )}</p>
+    <p>${L(
+      "Os totais somam ocorrências entre análises; não representam ameaças nem ficheiros únicos. Campos não registados surgem como —. A participação individual dos motores só é conhecida quando o histórico a regista.",
+      "Totals add up occurrences across scans; they do not represent unique threats or files. Fields that were not recorded appear as —. Each engine's individual contribution is only known when the history records it.",
+    )}</p>
+    <p>${L("CyberSafe Assistant · Prova de Aptidão Profissional · 2026", "CyberSafe Assistant · Professional Aptitude Project (PAP) · 2026")}</p>
   </div>
 
 </body>

@@ -8,6 +8,7 @@ import type {
   ScanType,
   Severity,
 } from "@cybersafe/shared-types";
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 
 /**
  * UI-facing scan status. It is a superset of the backend `ScanStatus`: the
@@ -83,7 +84,19 @@ const LINUX_SCAN_ACTION_CARDS = SCAN_ACTION_CARDS.map((card) =>
     : card
 );
 
-export function scanActionCards(linuxDesktop: boolean): readonly ScanActionCard[] {
+const scanCardsEn = [
+  { kind: "quick", title: "Quick computer scan", description: "Scan priority locations and areas at higher risk." },
+  { kind: "full", title: "Deep computer scan", description: "Scan your user folders and automatic startup locations. Windows and Program Files are excluded. This can take longer." },
+  { kind: "file", title: "Scan a file", description: "Choose a single file to inspect." },
+  { kind: "folder", title: "Scan a folder", description: "Inspect the files inside the selected folder." },
+] satisfies ScanActionCard[];
+
+const linuxScanCardsEn = scanCardsEn.map(card => card.kind === "full"
+  ? { ...card, description: "Scan your home folder thoroughly. This can take longer." }
+  : card);
+
+export function scanActionCards(linuxDesktop: boolean, language: AppLanguage = "pt-PT"): readonly ScanActionCard[] {
+  if (language === "en") return linuxDesktop ? linuxScanCardsEn : scanCardsEn;
   return linuxDesktop ? LINUX_SCAN_ACTION_CARDS : SCAN_ACTION_CARDS;
 }
 
@@ -862,7 +875,11 @@ export function scanScopeFor(
 }
 
 /** Nome completo da análise, como o utilizador a vê. */
-export function scopeTitle(scope: ScanScope, type: ScanType): string {
+export function scopeTitle(scope: ScanScope, type: ScanType, language: AppLanguage = "pt-PT"): string {
+  if (language === "en") {
+    const kind = scope === "computer" ? (type === "full" ? "full" : "quick") : scope;
+    return scanCardsEn.find(card => card.kind === kind)?.title ?? "Scan";
+  }
   if (scope === "computer") {
     return type === "full" ? "Análise Profunda do Computador" : "Análise Rápida do Computador";
   }
@@ -1116,6 +1133,24 @@ const INCONCLUSIVE_CAUSE_LABEL: Record<InconclusiveCause, string> = {
   "archive-incomplete": "arquivo não verificado completamente",
   cancelled: "análise cancelada",
 };
+const INCONCLUSIVE_CAUSE_EN: typeof INCONCLUSIVE_CAUSE_LABEL = {
+  "engine-unavailable": "engine unavailable",
+  "engine-failed": "engine failure",
+  "no-verdict": "no engine verdict",
+  "coverage-incomplete": "incomplete coverage",
+  timeout: "timed out",
+  "invalid-output": "invalid output",
+  "file-changed": "file changed during scanning",
+  "archive-incomplete": "archive inspection incomplete",
+  cancelled: "scan cancelled",
+};
+const FS_ERROR_REASON_EN: typeof FS_ERROR_REASON_LABEL = {
+  permissions_denied: "access denied",
+  not_found: "not found",
+  path_too_long: "path too long",
+  locked_or_busy: "locked or busy",
+  other: "other reason",
+};
 
 /**
  * A frase que explica PORQUÊ ficheiros ficaram inconclusivos, a partir do
@@ -1124,11 +1159,13 @@ const INCONCLUSIVE_CAUSE_LABEL: Record<InconclusiveCause, string> = {
  */
 export function inconclusiveReasonsLabel(
   inconclusiveByReason: InconclusiveCauseCount[] | undefined,
+  language: AppLanguage = "pt-PT",
 ): string | null {
   if (!inconclusiveByReason || inconclusiveByReason.length === 0) return null;
+  const labels = language === "en" ? INCONCLUSIVE_CAUSE_EN : INCONCLUSIVE_CAUSE_LABEL;
   const parts = inconclusiveByReason
     .filter((entry) => entry.count > 0)
-    .map((entry) => `${entry.count} ${entry.count === 1 ? "ficheiro" : "ficheiros"} (${INCONCLUSIVE_CAUSE_LABEL[entry.reason] ?? entry.reason})`);
+    .map((entry) => `${entry.count} ${languageText(language, entry.count === 1 ? "ficheiro" : "ficheiros", entry.count === 1 ? "file" : "files")} (${labels[entry.reason] ?? entry.reason})`);
   return parts.length > 0 ? parts.sort().join(", ") : null;
 }
 
@@ -1139,26 +1176,33 @@ const INCONCLUSIVE_ENGINE_LABEL: Record<InconclusiveEngine, string> = {
   archive: "arquivo",
   filesystem: "sistema de ficheiros",
 };
+const INCONCLUSIVE_ENGINE_EN: typeof INCONCLUSIVE_ENGINE_LABEL = {
+  clamav: "ClamAV", yara: "YARA", native: "native engine", archive: "archive", filesystem: "file system",
+};
 
 /** Explica quais os motores com lacunas; a contagem e' por motor, nao um total unico. */
 export function inconclusiveEnginesLabel(
   inconclusiveByEngine: InconclusiveEngineCount[] | undefined,
+  language: AppLanguage = "pt-PT",
 ): string | null {
   if (!inconclusiveByEngine || inconclusiveByEngine.length === 0) return null;
+  const labels = language === "en" ? INCONCLUSIVE_ENGINE_EN : INCONCLUSIVE_ENGINE_LABEL;
   const parts = inconclusiveByEngine
     .filter((entry) => entry.count > 0)
-    .map((entry) => `${entry.count} ${entry.count === 1 ? "ficheiro" : "ficheiros"} (${INCONCLUSIVE_ENGINE_LABEL[entry.engine] ?? entry.engine})`);
+    .map((entry) => `${entry.count} ${languageText(language, entry.count === 1 ? "ficheiro" : "ficheiros", entry.count === 1 ? "file" : "files")} (${labels[entry.engine] ?? entry.engine})`);
   return parts.length > 0 ? parts.sort().join(", ") : null;
 }
 
 export function failureReasonsLabel(
   failedByReason: Record<FsErrorCategory, number> | undefined,
+  language: AppLanguage = "pt-PT",
 ): string | null {
   if (!failedByReason || Object.keys(failedByReason).length === 0) return null;
   const parts: string[] = [];
+  const labels = language === "en" ? FS_ERROR_REASON_EN : FS_ERROR_REASON_LABEL;
   for (const [reason, count] of Object.entries(failedByReason)) {
     if (count > 0) {
-      parts.push(`${count} ${count === 1 ? "ficheiro" : "ficheiros"} (${FS_ERROR_REASON_LABEL[reason as FsErrorCategory]})`);
+      parts.push(`${count} ${languageText(language, count === 1 ? "ficheiro" : "ficheiros", count === 1 ? "file" : "files")} (${labels[reason as FsErrorCategory] ?? reason})`);
     }
   }
   if (parts.length === 0) return null;
@@ -1245,20 +1289,20 @@ export function scanResultBreakdown(state: ScanState | null): ScanResultBreakdow
  * exclusões por caminho não há detalhe: o caminho é do utilizador e não
  * atravessa o IPC.
  */
-export function excludedReasonsLabel(excludedBy: ExclusionReasonCount[]): string | null {
+export function excludedReasonsLabel(excludedBy: ExclusionReasonCount[], language: AppLanguage = "pt-PT"): string | null {
   if (!excludedBy || excludedBy.length === 0) return null;
   const parts: string[] = [];
   const extensions = excludedBy
     .filter((entry) => entry.reason === "extension" && entry.detail)
     .map((entry) => entry.detail as string)
     .sort();
-  if (extensions.length > 0) parts.push(`extensões de cache/temporários (${extensions.join(", ")})`);
+  if (extensions.length > 0) parts.push(languageText(language, `extensões de cache/temporários (${extensions.join(", ")})`, `cache and temporary extensions (${extensions.join(", ")})`));
   const names = excludedBy
     .filter((entry) => entry.reason === "filename" && entry.detail)
     .map((entry) => entry.detail as string)
     .sort();
-  if (names.length > 0) parts.push(`nomes excluídos (${names.join(", ")})`);
-  if (excludedBy.some((entry) => entry.reason === "path")) parts.push("pastas internas do próprio CyberSafe");
+  if (names.length > 0) parts.push(languageText(language, `nomes excluídos (${names.join(", ")})`, `excluded names (${names.join(", ")})`));
+  if (excludedBy.some((entry) => entry.reason === "path")) parts.push(languageText(language, "pastas internas do próprio CyberSafe", "CyberSafe internal folders"));
   return parts.length > 0 ? parts.join(", ") : null;
 }
 
@@ -1346,22 +1390,23 @@ export type TerminalResultLabels = {
  * Com uma ameaça, os dois factos aparecem na frase E na cor — o cartão não fica
  * verde só porque o motor terminou.
  */
-export function terminalResultLabels(ui: ScanUiStatus, state: ScanState | null): TerminalResultLabels {
+export function terminalResultLabels(ui: ScanUiStatus, state: ScanState | null, language: AppLanguage = "pt-PT"): TerminalResultLabels {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (ui === "completed") {
     if ((state?.threatsFound ?? 0) > 0) {
-      return { titulo: "Análise concluída — ameaças encontradas", chip: "Ameaças encontradas", tom: "red" };
+      return { titulo: text("Análise concluída — ameaças encontradas", "Scan completed — threats found"), chip: text("Ameaças encontradas", "Threats found"), tom: "red" };
     }
     if (showNoThreatsReassurance("completed", state)) {
-      return { titulo: "Análise concluída", chip: "Concluída", tom: "green" };
+      return { titulo: text("Análise concluída", "Scan completed"), chip: text("Concluída", "Completed"), tom: "green" };
     }
     return {
-      titulo: "Análise concluída com verificações inconclusivas",
-      chip: "Parcial",
+      titulo: text("Análise concluída com verificações inconclusivas", "Scan completed with inconclusive checks"),
+      chip: text("Parcial", "Partial"),
       tom: "yellow",
     };
   }
-  if (ui === "cancelled") return { titulo: "Análise cancelada", chip: "Cancelada", tom: "yellow" };
-  return { titulo: "Análise falhada", chip: "Falhada", tom: "red" };
+  if (ui === "cancelled") return { titulo: text("Análise cancelada", "Scan cancelled"), chip: text("Cancelada", "Cancelled"), tom: "yellow" };
+  return { titulo: text("Análise falhada", "Scan failed"), chip: text("Falhada", "Failed"), tom: "red" };
 }
 
 /**

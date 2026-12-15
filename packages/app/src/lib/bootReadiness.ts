@@ -1,5 +1,5 @@
-import type { HardwareSnapshot, PcState, ProtectionState } from "@cybersafe/shared-types";
-import { LOADING_COPY, type LoadingStateName } from "./loadingStates";
+import { languageText, type AppLanguage, type HardwareSnapshot, type PcState, type ProtectionState } from "@cybersafe/shared-types";
+import { loadingCopy, refusedReadingsText, type LoadingStateName } from "./loadingStates";
 
 /**
  * ── PRONTIDÃO DO ARRANQUE ────────────────────────────────────────────────────
@@ -102,6 +102,28 @@ export const BOOT_COPY = {
   refusedLimitation: "As rotinas desta sessão foram recusadas por política; nada é afirmado sobre a proteção.",
 } as const;
 
+const BOOT_COPY_EN = {
+  limitedEntry: "Continue to dashboard",
+  limitedEntryDetail: "The service is unconfirmed. The dashboard opens in limited mode.",
+  limitedBannerTitle: "Limited mode — startup unconfirmed",
+  limitedBannerDetail: "You continued without confirmation from the protection service. The data may be incomplete, and protection has not been confirmed.",
+  ready: "Startup completed.",
+  readyDetail: "The service responded and the required readings arrived.",
+  protectionOff: "Protection is off. Starting the app does not turn it on. See the dashboard for the current status.",
+  degraded: "The service reported limited components. See the dashboard for details.",
+  unknown: "The service is taking longer than usual.",
+  unknownDetail: "CyberSafe will keep trying to connect and open the dashboard once readings arrive. Protection is unconfirmed. You can continue in limited mode with this warning visible.",
+  unknownPending: "Unconfirmed",
+  unknownLimitation: "Limited mode — readiness and protection status are unconfirmed.",
+  unavailableLimitation: "Protection status is unknown while the service is unconfirmed.",
+  errorLimitation: "Synchronisation failed. The dashboard may be incomplete.",
+  refusedLimitation: "Session policy refused the requested readings. Protection status is unknown.",
+} satisfies Record<keyof typeof BOOT_COPY, string>;
+
+export function bootCopy(language: AppLanguage) {
+  return language === "en" ? BOOT_COPY_EN : BOOT_COPY;
+}
+
 /** Fase da moldura no App: arranque, aberta por facto confirmado, ou por clique. */
 export type BootPhase = "booting" | "ready" | "limited";
 
@@ -131,15 +153,24 @@ const READING_LABELS: Record<keyof BootConfirmed, string> = {
   pcState: "estado do computador",
   hardware: "sensores",
 };
+const READING_LABELS_EN: Record<keyof BootConfirmed, string> = {
+  service: "service connection",
+  protection: "protection status",
+  pcState: "computer status",
+  hardware: "sensors",
+};
 
-export function pendingReadings(confirmed: BootConfirmed): string {
+export function pendingReadings(confirmed: BootConfirmed, language: AppLanguage = "pt-PT"): string {
+  const labels = language === "en" ? READING_LABELS_EN : READING_LABELS;
   const nomes = (Object.keys(READING_LABELS) as (keyof BootConfirmed)[])
     .filter((chave) => !confirmed[chave])
-    .map((chave) => READING_LABELS[chave]);
-  return nomes.length === 0 ? "nenhuma leitura em falta" : nomes.join(", ");
+    .map((chave) => labels[chave]);
+  return nomes.length === 0 ? languageText(language, "nenhuma leitura em falta", "no missing readings") : nomes.join(", ");
 }
 
-export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
+export function deriveBootReadiness(input: BootReadinessInput, language: AppLanguage = "pt-PT"): BootReadiness {
+  const boot = bootCopy(language);
+  const loading = loadingCopy(language);
   const confirmed: BootConfirmed = {
     service: input.serviceConnected === true,
     protection: input.protection !== null,
@@ -171,11 +202,11 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
       claimsReady: false,
       busy: false,
       tone: "warn",
-      text: LOADING_COPY.unavailable,
+      text: loading.unavailable,
       detail: confirmed.protection
-        ? LOADING_COPY.unavailableDetailEngineStopped
-        : LOADING_COPY.unavailableDetail,
-      limitation: BOOT_COPY.unavailableLimitation,
+        ? loading.unavailableDetailEngineStopped
+        : loading.unavailableDetail,
+      limitation: boot.unavailableLimitation,
       confirmed,
       canEnterLimited: false,
     };
@@ -191,9 +222,9 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
       claimsReady: false,
       busy: false,
       tone: "warn",
-      text: LOADING_COPY.errorSync,
-      detail: `${erroSync} O painel abre com o aviso visível.`,
-      limitation: BOOT_COPY.errorLimitation,
+      text: loading.errorSync,
+      detail: languageText(language, `${erroSync} O painel abre com o aviso visível.`, `${erroSync} The dashboard opens with this warning visible.`),
+      limitation: boot.errorLimitation,
       confirmed,
       canEnterLimited: false,
     };
@@ -209,9 +240,9 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
       claimsReady: false,
       busy: false,
       tone: "warn",
-      text: LOADING_COPY.errorSync,
-      detail: LOADING_COPY.errorSync,
-      limitation: BOOT_COPY.errorLimitation,
+      text: loading.errorSync,
+      detail: loading.errorSync,
+      limitation: boot.errorLimitation,
       confirmed,
       canEnterLimited: false,
     };
@@ -227,9 +258,9 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
       claimsReady: false,
       busy: false,
       tone: "neutral",
-      text: LOADING_COPY.refused,
-      detail: `${recusas === 1 ? "1 leitura recusou" : `${recusas} leituras recusaram`} por política desta sessão. ${LOADING_COPY.refusedDetail}`,
-      limitation: BOOT_COPY.refusedLimitation,
+      text: loading.refused,
+      detail: `${refusedReadingsText(recusas, language)} ${loading.refusedDetail}`,
+      limitation: boot.refusedLimitation,
       confirmed,
       canEnterLimited: false,
     };
@@ -240,9 +271,9 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
   if (completo) {
     const limitation =
       input.protection?.protectionEnabled === false
-        ? BOOT_COPY.protectionOff
+        ? boot.protectionOff
         : input.loadingState === "DEGRADED"
-          ? BOOT_COPY.degraded
+          ? boot.degraded
           : null;
     return {
       state: "READY",
@@ -250,8 +281,8 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
       claimsReady: true,
       busy: false,
       tone: "ok",
-      text: BOOT_COPY.ready,
-      detail: BOOT_COPY.readyDetail,
+      text: boot.ready,
+      detail: boot.readyDetail,
       limitation,
       confirmed,
       canEnterLimited: false,
@@ -263,16 +294,16 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
   //    o que falta em concreto — se só faltam sensores, não se afirma que a
   //    ligação ao serviço está ausente.
   if (input.pastDeadline === true) {
-    const emFalta = pendingReadings(confirmed);
+    const emFalta = pendingReadings(confirmed, language);
     return {
       state: "UNKNOWN",
       opensShell: false,
       claimsReady: false,
       busy: false,
       tone: "neutral",
-      text: BOOT_COPY.unknown,
-      detail: `${BOOT_COPY.unknownDetail} ${BOOT_COPY.unknownPending}: ${emFalta}.`,
-      limitation: `${BOOT_COPY.unknownLimitation} ${BOOT_COPY.unknownPending}: ${emFalta}.`,
+      text: boot.unknown,
+      detail: `${boot.unknownDetail} ${boot.unknownPending}: ${emFalta}.`,
+      limitation: `${boot.unknownLimitation} ${boot.unknownPending}: ${emFalta}.`,
       confirmed,
       canEnterLimited: true,
     };
@@ -285,8 +316,8 @@ export function deriveBootReadiness(input: BootReadinessInput): BootReadiness {
     claimsReady: false,
     busy: true,
     tone: "neutral",
-    text: LOADING_COPY.initializing,
-    detail: LOADING_COPY.initializingDetail,
+    text: loading.initializing,
+    detail: loading.initializingDetail,
     limitation: null,
     confirmed,
     canEnterLimited: false,

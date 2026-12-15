@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { Upload, File, Folder, ShieldAlert, Zap, X, AlertTriangle, RotateCw, Search, Play, FileSearch } from "lucide-react"
 import { useState, useCallback, useMemo, useRef, useEffect, useId } from "react"
 import { cn } from "@/lib/utils"
@@ -154,6 +155,7 @@ export interface PerFileEngineCardProps {
  * afirmada porque a resposta não a traz.
  */
 export function PerFileEngineCard({ estado, onAnalisar, scanAtivo }: PerFileEngineCardProps) {
+  const { text } = useAppLanguage();
   if (estado.fase === "inerte") return null
 
   const ocupado = estado.fase === "a_analisar"
@@ -166,7 +168,7 @@ export function PerFileEngineCard({ estado, onAnalisar, scanAtivo }: PerFileEngi
         {/* UI-D4: a palavra acompanha o que o serviço confirmou. Uma pasta não é
             um «ficheiro analisado» e não tem análise por motor a oferecer. */}
         <h3 className="font-mono text-sm font-semibold text-foreground">
-          {emPasta ? "Pasta largada" : "Ficheiro analisado"}
+          {emPasta ? text("Pasta largada", "Dropped folder") : text("Ficheiro analisado", "File analysed")}
         </h3>
         <span className="font-mono text-sm text-primary break-all">{estado.fileName}</span>
         {!emPasta && (
@@ -176,7 +178,7 @@ export function PerFileEngineCard({ estado, onAnalisar, scanAtivo }: PerFileEngi
             disabled={bloqueado}
             className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold text-foreground transition-colors hover:bg-secondary/60 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {ocupado ? "A analisar" : scanAtivo ? "Bloqueado durante a análise" : "Analisar com os motores"}
+            {ocupado ? text("A analisar", "Scanning") : scanAtivo ? text("Bloqueado durante a análise", "Unavailable during the scan") : text("Analisar com os motores", "Scan with engines")}
           </button>
         )}
       </div>
@@ -193,7 +195,7 @@ export function PerFileEngineCard({ estado, onAnalisar, scanAtivo }: PerFileEngi
 
       {estado.fase === "sem_ligacao" && (
         <p className="text-xs text-muted-foreground mt-3" role="status">
-          Sem ligação ao serviço: não há resultado de motor a mostrar.
+          {text("Sem ligação ao serviço: não há resultado de motor a mostrar.", "The service is disconnected. No engine result is available.")}
         </p>
       )}
 
@@ -214,11 +216,11 @@ export function PerFileEngineCard({ estado, onAnalisar, scanAtivo }: PerFileEngi
                 {fact.native.failure ? ` · motivo: ${fact.native.failure}` : ""}
               </p>
               {fact.verdict && (
-                <p className="text-muted-foreground">Veredicto reportado: {fact.verdict}</p>
+                <p className="text-muted-foreground">{text("Veredicto reportado: ", "Reported verdict: ")}{fact.verdict}</p>
               )}
               {fact.rulesTriggered.length > 0 && (
                 <p className="text-muted-foreground">
-                  Regras heurísticas reportadas: {fact.rulesTriggered.join(", ")}
+                  {text("Regras heurísticas reportadas: ", "Reported heuristic rules: ")}{fact.rulesTriggered.join(", ")}
                 </p>
               )}
             </div>
@@ -384,6 +386,7 @@ export function FolderConfirmationPanel({ selection, onConfirm, onCancel }: {
   onConfirm: () => void
   onCancel: () => void
 }) {
+  const { text } = useAppLanguage();
   const titleId = useId()
   const detailId = useId()
   const confirmRef = useRef<HTMLButtonElement | null>(null)
@@ -406,9 +409,9 @@ export function FolderConfirmationPanel({ selection, onConfirm, onCancel }: {
       }}
       className="cyber-border rounded-xl p-6 bg-gradient-to-br from-primary/5 to-transparent"
     >
-      <h3 id={titleId} className="font-mono font-semibold text-foreground">Confirmar análise da pasta</h3>
+      <h3 id={titleId} className="font-mono font-semibold text-foreground">{text("Confirmar análise da pasta", "Confirm folder scan")}</h3>
       <p id={detailId} className="text-xs text-muted-foreground mt-1">
-        Nada é analisado antes de confirmar. Confirme a pasta que escolheu.
+        {text("Nada é analisado antes de confirmar. Confirme a pasta que escolheu.", "Confirm your selected folder before the scan begins.")}
       </p>
       <div className="mt-4 flex items-start gap-3">
         <Folder className="w-4 h-4 text-primary shrink-0 mt-0.5" />
@@ -424,14 +427,14 @@ export function FolderConfirmationPanel({ selection, onConfirm, onCancel }: {
           onClick={onConfirm}
           className="px-4 py-2 bg-primary text-primary-foreground font-mono text-xs rounded-lg hover:bg-primary/90 transition-all"
         >
-          Analisar esta pasta
+          {text("Analisar esta pasta", "Scan this folder")}
         </button>
         <button
           type="button"
           onClick={onCancel}
           className="px-4 py-2 bg-secondary text-foreground border border-border font-mono text-xs rounded-lg hover:bg-secondary/80 transition-all"
         >
-          Cancelar
+          {text("Cancelar", "Cancel")}
         </button>
       </div>
     </div>
@@ -495,7 +498,8 @@ export function ScanProgressBar({ bar: reading, label }: { bar: { percent: numbe
 }
 
 export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThreats, engineHealth, serviceConnected, linuxDesktop = false }: FileScannerPageProps) {
-  const actionCards = scanActionCards(linuxDesktop)
+  const { language, text } = useAppLanguage();
+  const actionCards = scanActionCards(linuxDesktop, language)
   const [isDragging, setIsDragging] = useState(false)
   const [error, setError] = useState("")
   /**
@@ -688,7 +692,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
         setHydrating(!!recovery)
         applyScanState(snapshot, "snapshot")
       } catch (err) {
-        if (!cancelled && mountedRef.current && generation === launchGenerationRef.current && !launchLockRef.current) setError("Não foi possível obter o estado da análise. Verifique a ligação ao serviço e tente novamente.")
+        if (!cancelled && mountedRef.current && generation === launchGenerationRef.current && !launchLockRef.current) setError(text("Não foi possível obter o estado da análise. Verifique a ligação ao serviço e tente novamente.", "Could not read the scan status. Check the service connection and try again."))
         devLog("resync failed", err)
       } finally {
         if (!cancelled && mountedRef.current) setHydrating(false)
@@ -722,7 +726,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
     const generation = launchGenerationRef.current
     const expected = expectedScanIdRef.current
     try {
-      if (!api) throw new Error("Serviço indisponível")
+      if (!api) throw new Error(text("Serviço indisponível", "Service unavailable"))
       const snapshot = await readScanSnapshot(api, expected ?? undefined)
       if (!mountedRef.current || generation !== launchGenerationRef.current || expected !== expectedScanIdRef.current) return
       if (snapshot && snapshot.id === expectedScanIdRef.current) {
@@ -730,11 +734,11 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
         return
       }
       setStalled(true)
-      setError("O serviço não confirmou o estado desta análise. Tente verificar novamente.")
+      setError(text("O serviço não confirmou o estado desta análise. Tente verificar novamente.", "The service did not confirm the scan status. Try checking again."))
     } catch (err) {
       if (!mountedRef.current || generation !== launchGenerationRef.current || expected !== expectedScanIdRef.current) return
       devLog("verify failed", err)
-      setError("Não foi possível comunicar com o serviço de análise. Tente novamente.")
+      setError(text("Não foi possível comunicar com o serviço de análise. Tente novamente.", "Could not reach the scan service. Try again."))
       setStalled(true)
     }
   }, [applyScanState, scanType])
@@ -777,7 +781,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
     if (launchLockRef.current) return
     const api = window.electronAPI
     if (!api) {
-      setError("Execute a app a partir do ambiente de trabalho.")
+      setError(text("Execute a app a partir do ambiente de trabalho.", "Run CyberSafe from the desktop app."))
       return
     }
 
@@ -845,7 +849,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
       } catch { /* Sem confirmação: explicar a falha, não inventar uma sessão. */ }
       if (!mountedRef.current) return
       setUiStatus("idle")
-      setError("Não foi possível iniciar ou confirmar a análise. Verifique a ligação ao serviço e tente novamente.")
+      setError(text("Não foi possível iniciar ou confirmar a análise. Verifique a ligação ao serviço e tente novamente.", "Could not start or confirm the scan. Check the service connection and try again."))
     } finally {
       launchLockRef.current = false
     }
@@ -874,18 +878,18 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   // ── Handlers ──
   const handleQuickScan = useCallback(() => {
     if (isActiveUiStatus(uiStatus)) return
-    launchScan("quick", undefined, "Análise Rápida do Computador iniciada (Downloads, Desktop, Documentos, Arranque)", "quick")
+    launchScan("quick", undefined, text("Análise Rápida do Computador iniciada (Downloads, Desktop, Documentos, Arranque)", "Quick computer scan started (Downloads, Desktop, Documents, Startup)"), "quick")
   }, [launchScan, uiStatus])
 
   const handleFullScan = useCallback(() => {
     if (isActiveUiStatus(uiStatus)) return
-    launchScan("full", undefined, "Análise Profunda do Computador iniciada (diretório do utilizador + ProgramData)", "full")
+    launchScan("full", undefined, text("Análise Profunda do Computador iniciada (diretório do utilizador + ProgramData)", "Deep computer scan started (user directory and ProgramData)"), "full")
   }, [launchScan, uiStatus])
 
   const handleFileScan = useCallback(async () => {
     if (isActiveUiStatus(uiStatus)) return
     if (!window.electronAPI) {
-      setError("Execute a app a partir do ambiente de trabalho.")
+      setError(text("Execute a app a partir do ambiente de trabalho.", "Run CyberSafe from the desktop app."))
       return
     }
     try {
@@ -901,7 +905,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   const handleFolderScan = useCallback(async () => {
     if (isActiveUiStatus(uiStatus)) return
     if (!window.electronAPI) {
-      setError("Execute a app a partir do ambiente de trabalho.")
+      setError(text("Execute a app a partir do ambiente de trabalho.", "Run CyberSafe from the desktop app."))
       return
     }
     const request = folderGate.requestDialog()
@@ -1019,7 +1023,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
     // Electron 32+ removeu `File.path`: o caminho real só existe no preload.
     const filePath = window.electronAPI?.getPathForFile?.(file) || (file as File & { path?: string }).path
     if (!filePath) {
-      setError("Não foi possível obter o caminho do ficheiro largado.")
+      setError(text("Não foi possível obter o caminho do ficheiro largado.", "Could not read the path of the dropped file."))
       return
     }
     // ENG-07: a largura passa a guardar também o facto de existir um ficheiro
@@ -1088,7 +1092,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
         setPerFile({
           fase: "sem_resposta",
           fileName,
-          mensagem: "O serviço não devolveu um resultado por ficheiro: não há estado de motor para mostrar.",
+          mensagem: text("O serviço não devolveu um resultado por ficheiro: não há estado de motor para mostrar.", "The service returned no per-file result, so engine status is unavailable."),
         })
         return
       }
@@ -1098,7 +1102,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
       setPerFile({
         fase: "erro",
         fileName,
-        mensagem: `A análise dirigida falhou: ${e instanceof Error ? e.message : "sem detalhe do serviço"}`,
+        mensagem: `A análise dirigida falhou: ${e instanceof Error ? e.message : text("sem detalhe do serviço", "no details from the service")}`,
       })
     } finally {
       dirigidaRef.current.fechar(token)
@@ -1121,7 +1125,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
     intentRef.current ?? undefined,
   )
   const targetName = targetNameOf(scanProgress)
-  const analysisName = scopeTitle(scope, effectiveType)
+  const analysisName = scopeTitle(scope, effectiveType, language)
 
   const discovered = scanProgress?.filesDiscovered ?? scanProgress?.filesScanned ?? 0
   const totalCandidates = scanProgress?.filesTotal ?? scanProgress?.filesDiscovered ?? 0
@@ -1144,10 +1148,10 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   const scanStage = scanAnalysisStage(scanProgress)
   const engineBatchElapsed = scanEngineBatchElapsedSeconds(scanProgress)
   const activeInconclusiveReasons = (scanProgress?.filesInconclusive ?? 0) > 0
-    ? inconclusiveReasonsLabel((scanProgress as ScanStateExtended).inconclusiveByReason)
+    ? inconclusiveReasonsLabel((scanProgress as ScanStateExtended).inconclusiveByReason, language)
     : null
   const activeExcludedReasons = (scanProgress?.filesExcluded ?? 0) > 0
-    ? excludedReasonsLabel(scanProgress?.filesExcludedBy ?? [])
+    ? excludedReasonsLabel(scanProgress?.filesExcludedBy ?? [], language)
     : null
   const etaLabel = formatEta(scanEtaSeconds(scanProgress))
   // DECOMPOSIÇÃO do resultado: considerados = analisados + ignorados + falhados.
@@ -1168,15 +1172,15 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   })
 
   return (
-    <div className="cs-scanner-root v2-scanner p-6 space-y-5 animate-in fade-in duration-500 overflow-y-auto max-h-[calc(100vh-100px)]" data-scanner-v2="ativo">
+    <div className="cs-scanner-root v2-scanner p-6 space-y-5 animate-in fade-in duration-500 overflow-y-auto max-h-[calc(100vh-100px)]" data-scanner-v2="ativo" lang={language}>
       {/* Header */}
       <div className="cs-scanner-header">
         <div className="cs-scanner-heading">
           <h1 className="text-2xl font-bold font-mono tracking-tight">
-            Análise de <span className="text-primary">Segurança</span>
+            {text("Análise de ", "Security ")}<span className="text-primary">{text("Segurança", "Scan")}</span>
           </h1>
           <p className="text-muted-foreground text-sm mt-1">
-            Verifica as zonas prioritárias do computador, as suas pastas de forma abrangente, um ficheiro ou uma pasta.
+            {text("Verifica as zonas prioritárias do computador, as suas pastas de forma abrangente, um ficheiro ou uma pasta.", "Scan priority locations, scan your folders more thoroughly, or choose a single file or folder.")}
           </p>
         </div>
       </div>
@@ -1186,9 +1190,9 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
         <div className="flex items-start gap-3 p-4 rounded-xl border border-cyber-yellow/40 bg-cyber-yellow/5">
           <AlertTriangle className="w-5 h-5 text-cyber-yellow shrink-0 mt-0.5" />
           <div className="flex-1">
-            <p className="text-sm font-mono text-foreground">Não foi possível obter atualizações do motor de análise.</p>
+            <p className="text-sm font-mono text-foreground">{text("Não foi possível obter atualizações do motor de análise.", "Could not receive updates from the scan engine.")}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              A análise pode estar bloqueada num ficheiro grande ou o serviço perdeu a ligação.
+              {text("A análise pode estar bloqueada num ficheiro grande ou o serviço perdeu a ligação.", "The scan may be waiting on a large file, or the service connection may have dropped.")}
             </p>
           </div>
           <button
@@ -1196,7 +1200,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             className="px-3 py-2 bg-cyber-yellow/20 text-cyber-yellow border border-cyber-yellow/50 font-mono text-xs rounded-lg hover:bg-cyber-yellow/30 transition-all flex items-center gap-2"
           >
             <RotateCw className="w-3.5 h-3.5" />
-            Tentar novamente
+            {text("Tentar novamente", "Try again")}
           </button>
         </div>
       )}
@@ -1281,7 +1285,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
                 mesmo (ciclo ficheiro-a-ficheiro). Nunca inventamos um nome. */}
             {scope !== "file" && uiStatus === "scanning" && currentFile && (
               <p className="text-xs font-mono text-primary/80 mt-1 truncate" title={currentFile}>
-                A analisar: {currentFile}
+                {text("A analisar: ", "Scanning: ")}{currentFile}
               </p>
             )}
             {/* Etapa de assinaturas (batch do ClamAV), no seu proprio eixo. So
@@ -1289,7 +1293,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
                 o que o clamscan reportou, nunca uma animacao. */}
             {uiStatus === "scanning" && scanStage.active && (
               <p className="text-xs text-muted-foreground mt-1">
-                Motor de assinaturas: {scanStage.done}/{scanStage.total} ficheiros verificados
+                {text("Motor de assinaturas: ", "Signature engine: ")}{scanStage.done}/{scanStage.total}{text(" ficheiros verificados ", " files checked ")}
                 {scanStage.percent !== null ? ` (${scanStage.percent}%)` : ""}
                 {scanStage.done === 0 && engineBatchElapsed !== null
                   ? ` · ${engineBatchElapsed}s sem primeiro resultado`
@@ -1310,10 +1314,10 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             <div className="cs-scanner-tile">
               <div className="text-xs text-muted-foreground uppercase mb-1">
                 {scope === "file"
-                  ? "Ficheiro"
+                  ? text("Ficheiro", "File")
                   : uiStatus === "gathering"
-                    ? "Ficheiros Encontrados"
-                    : "Ficheiros Processados"}
+                    ? text("Ficheiros Encontrados", "Files found")
+                    : text("Ficheiros Processados", "Files processed")}
               </div>
               <div className={cn("font-mono font-bold text-foreground tabular-nums", scope === "file" ? "text-sm truncate" : "text-xl")}>
                 {scope === "file"
@@ -1324,19 +1328,19 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               </div>
             </div>
             <div className="cs-scanner-tile">
-              <div className="text-xs text-muted-foreground uppercase mb-1">Ameaças Encontradas</div>
+              <div className="text-xs text-muted-foreground uppercase mb-1">{text("Ameaças Encontradas", "Threats found")}</div>
               <div className="text-xl font-mono font-bold text-cyber-red tabular-nums">{scanProgress?.threatsFound ?? 0}</div>
             </div>
             {scope !== "file" && (
               <div className="cs-scanner-tile">
-                <div className="text-xs text-muted-foreground uppercase mb-1">Velocidade</div>
+                <div className="text-xs text-muted-foreground uppercase mb-1">{text("Velocidade", "Speed")}</div>
                 <div className="text-xl font-mono font-bold text-foreground tabular-nums">
                   {scanRateLabel(scanProgress)}
                 </div>
               </div>
             )}
             <div className="cs-scanner-tile">
-              <div className="text-xs text-muted-foreground uppercase mb-1">Tempo Decorrido</div>
+              <div className="text-xs text-muted-foreground uppercase mb-1">{text("Tempo Decorrido", "Elapsed time")}</div>
               <div className="text-xl font-mono font-bold text-foreground tabular-nums">
                 {scanElapsedSeconds(scanProgress)}s
               </div>
@@ -1367,20 +1371,20 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
       {isTerminal && scanProgress && (() => {
         // "Concluída" ≠ "segura". Com uma ameaça, o terminar da análise é um
         // facto e a ameaça é outro — os dois têm de estar na frase e na cor.
-        const { titulo, chip, tom } = terminalResultLabels(uiStatus, scanProgress);
+        const { titulo, chip, tom } = terminalResultLabels(uiStatus, scanProgress, language);
         const concluidaComAmeacas = uiStatus === "completed" && (scanProgress.threatsFound ?? 0) > 0;
         // Os MOTIVOS das falhas, com os contadores do motor: viviam num log
         // escuro que nunca chegava a ser mostrado (este cartão substitui o
         // cartão em curso no instante terminal), por isso passam para junto do
         // resumo — uma vez, onde a pergunta «o que falhou?» é feita.
         const motivosDeFalha = (scanProgress.filesFailed ?? 0) > 0
-          ? failureReasonsLabel((scanProgress as ScanStateExtended).failedByReason)
+          ? failureReasonsLabel((scanProgress as ScanStateExtended).failedByReason, language)
           : null;
         const motivosInconclusivos = (scanProgress.filesInconclusive ?? 0) > 0
-          ? inconclusiveReasonsLabel((scanProgress as ScanStateExtended).inconclusiveByReason)
+          ? inconclusiveReasonsLabel((scanProgress as ScanStateExtended).inconclusiveByReason, language)
           : null;
         const motoresInconclusivos = (scanProgress.filesInconclusive ?? 0) > 0
-          ? inconclusiveEnginesLabel((scanProgress as ScanStateExtended).inconclusiveByEngine)
+          ? inconclusiveEnginesLabel((scanProgress as ScanStateExtended).inconclusiveByEngine, language)
           : null;
         const tomClasse =
           tom === "green" ? "text-cyber-green" : tom === "yellow" ? "text-cyber-yellow" : "text-cyber-red";
@@ -1455,19 +1459,19 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               )}
               {motivosDeFalha && (
                 <p className="text-xs text-muted-foreground mt-2">
-                  <span className="font-semibold">Motivos das falhas: </span>
+                  <span className="font-semibold">{text("Motivos das falhas: ", "Failure reasons: ")}</span>
                   {motivosDeFalha}
                 </p>
               )}
               {motivosInconclusivos && (
                 <p className="text-xs text-muted-foreground mt-2">
-                  <span className="font-semibold">Motivos dos inconclusivos: </span>
+                  <span className="font-semibold">{text("Motivos dos inconclusivos: ", "Reasons for inconclusive results: ")}</span>
                   {motivosInconclusivos}
                 </p>
               )}
               {motoresInconclusivos && (
                 <p className="text-xs text-muted-foreground mt-2">
-                  <span className="font-semibold">Motores com lacunas: </span>
+                  <span className="font-semibold">{text("Motores com lacunas: ", "Engines with coverage gaps: ")}</span>
                   {motoresInconclusivos}
                 </p>
               )}
@@ -1478,13 +1482,13 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
           </div>
 
           <details className="mb-4 rounded-lg border border-border p-4">
-            <summary className="cursor-pointer text-sm font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">Detalhes técnicos</summary>
+            <summary className="cursor-pointer text-sm font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{text("Detalhes técnicos", "Technical details")}</summary>
             <dl className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
-              <div><dt className="text-muted-foreground">Considerados</dt><dd className="font-mono tabular-nums">{breakdown?.considered ?? "—"}</dd></div>
-              <div><dt className="text-muted-foreground">Analisados</dt><dd className="font-mono tabular-nums">{scanProgress.filesAnalyzed ?? "—"}</dd></div>
-              <div><dt className="text-muted-foreground">Inconclusivos</dt><dd className="font-mono tabular-nums">{scanProgress.filesInconclusive ?? "—"}</dd></div>
-              <div><dt className="text-muted-foreground">Excluídos</dt><dd className="font-mono tabular-nums">{scanProgress.filesExcluded ?? "—"}</dd></div>
-              <div><dt className="text-muted-foreground">Não foi possível analisar</dt><dd className="font-mono tabular-nums">{scanProgress.filesFailed ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">{text("Considerados", "Considered")}</dt><dd className="font-mono tabular-nums">{breakdown?.considered ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">{text("Analisados", "Scanned")}</dt><dd className="font-mono tabular-nums">{scanProgress.filesAnalyzed ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">{text("Inconclusivos", "Inconclusive")}</dt><dd className="font-mono tabular-nums">{scanProgress.filesInconclusive ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">{text("Excluídos", "Excluded")}</dt><dd className="font-mono tabular-nums">{scanProgress.filesExcluded ?? "—"}</dd></div>
+              <div><dt className="text-muted-foreground">{text("Não foi possível analisar", "Could not scan")}</dt><dd className="font-mono tabular-nums">{scanProgress.filesFailed ?? "—"}</dd></div>
             </dl>
             {breakdownNote && <p className="mt-4 text-xs text-muted-foreground">{breakdownNote}</p>}
           </details>
@@ -1494,9 +1498,9 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               aqui dava duas frases para o mesmo facto. */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-muted-foreground mb-6">
             <span>
-              Duração: {formatScanDurationLabel(scanProgress) ?? `${scanElapsedSeconds(scanProgress)}s`}
+              {text("Duração: ", "Duration: ")}{formatScanDurationLabel(scanProgress) ?? `${scanElapsedSeconds(scanProgress)}s`}
             </span>
-            {targetName && <span className="truncate">Alvo: {targetName}</span>}
+            {targetName && <span className="truncate">{text("Alvo: ", "Target: ")}{targetName}</span>}
           </div>
 
           {/* UI-B: a nota de resultado sempre mandou o utilizador para Ameaças
@@ -1507,7 +1511,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               onClick={onOpenThreats}
               className="w-full py-3 mb-3 rounded-lg border border-primary text-primary font-mono text-sm hover:bg-primary/10 transition-all"
             >
-              Ver as {scanProgress.threatsFound} deteções em Ameaças
+              {text("Ver as ", "View ")}{scanProgress.threatsFound}{text(" deteções em Ameaças", " detections in Threats")}
             </button>
           )}
 
@@ -1515,7 +1519,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             onClick={clear}
             className="w-full py-3 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all"
           >
-              Nova análise
+              {text("Nova análise", "New scan")}
             </button>
           </div>
         );
@@ -1544,10 +1548,10 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               )}
             </div>
             <h3 className="text-lg font-mono font-semibold text-foreground">
-              {isDragging ? "Solte o ficheiro ou a pasta aqui" : "O que pretende analisar?"}
+              {isDragging ? text("Solte o ficheiro ou a pasta aqui", "Drop the file or folder here") : text("O que pretende analisar?", "What would you like to scan?")}
             </h3>
             <p className="text-sm text-muted-foreground max-w-xl mt-1">
-              Escolha uma das análises abaixo. Também pode arrastar um ficheiro para esta área.
+              {text("Escolha uma das análises abaixo. Também pode arrastar um ficheiro para esta área.", "Choose a scan below. You can also drag a file into this area.")}
             </p>
           </div>
 
@@ -1618,9 +1622,9 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               <ShieldAlert className="w-6 h-6 text-primary" />
             </div>
             <div>
-              <h3 className="font-mono font-semibold text-foreground">Dica de Segurança</h3>
+              <h3 className="font-mono font-semibold text-foreground">{text("Dica de Segurança", "Security tip")}</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                Analise ficheiros descarregados de fontes desconhecidas ou executáveis inesperados.
+                {text("Analise ficheiros descarregados de fontes desconhecidas ou executáveis inesperados.", "Scan downloads from unfamiliar sources and unexpected executable files.")}
               </p>
             </div>
           </div>
@@ -1632,10 +1636,9 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
               <Zap className="w-6 h-6 text-cyber-cyan" />
             </div>
             <div>
-              <h3 className="font-mono font-semibold text-foreground">Análise em Segundo Plano</h3>
+              <h3 className="font-mono font-semibold text-foreground">{text("Análise em Segundo Plano", "Background scan")}</h3>
               <p className="text-xs text-muted-foreground mt-1">
-                O motor continua a analisar mesmo que mude de página. Ao voltar a esta secção, o progresso é retomado automaticamente. Isto
-                descreve a análise, não uma proteção em tempo real: os ficheiros só são vigiados dentro de uma análise.
+                {text("O motor continua a analisar mesmo que mude de página. Ao voltar a esta secção, o progresso é retomado automaticamente. Isto descreve a análise, não uma proteção em tempo real: os ficheiros só são vigiados dentro de uma análise.", "The engine keeps scanning when you leave this page. Progress resumes when you return. This describes the current scan. Real-time protection has its own status.")}
               </p>
             </div>
           </div>

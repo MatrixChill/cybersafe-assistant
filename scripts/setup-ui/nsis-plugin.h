@@ -25,10 +25,14 @@ static bool g_backend = false, g_shortcuts[2] = {true,true};
 static bool g_automaticDefinitions = false;
 static bool g_openAvailable = false, g_openRequested = false;
 static bool g_mutating = false, g_success = false, g_resultShown = false;
+static LANGID g_setupLanguage = GetUserDefaultUILanguage();
+static const wchar_t* SetupText(const wchar_t* pt, const wchar_t* en) {
+  return PRIMARYLANGID(g_setupLanguage) == LANG_PORTUGUESE ? pt : en;
+}
 // 0 cancelled/not selected, 1 install, 2 frontend error. Atomic: close may
 // race the NSIS stack snapshot, but Begin is serialized on the UI thread.
 static std::atomic<int> g_action{0};
-static std::wstring g_status = L"A aguardar o motor NSIS.";
+static std::wstring g_status;
 static const UINT WM_ORBITAL_PHASE = WM_APP + 1, WM_ORBITAL_RESULT = WM_APP + 2, WM_ORBITAL_STOP = WM_APP + 3, WM_ORBITAL_FALLBACK = WM_APP + 4;
 struct NsisExecFlags {
   int autoclose, allUser, error, abort, reboot, rebootCalled, oldType,
@@ -96,6 +100,12 @@ extern "C" BOOL WINAPI DllMain(HINSTANCE module,DWORD reason,LPVOID) {
   return TRUE;
 }
 #define ORBITAL_EXPORT(name) extern "C" __declspec(dllexport) void __cdecl name(HWND, int size, wchar_t*, NsisStack** stack, NsisExtra* extra)
+ORBITAL_EXPORT(SetLanguage) {
+  const auto language = PopNsis(stack);
+  if (!g_uiThread && (language == L"1033" || language == L"2070")) {
+    g_setupLanguage = language == L"2070" ? 2070 : 1033;
+  }
+}
 ORBITAL_EXPORT(Start) {
   g_assets=PopNsis(stack); g_version=PopNsis(stack); g_destination=PopNsis(stack);
   g_installed=PopNsis(stack); g_required=PopNsis(stack);
@@ -104,6 +114,7 @@ ORBITAL_EXPORT(Start) {
   if(g_uiThread || !extra || extra->registerCallback(g_module,OrbitalLifetime)<0) { fail(); return; }
   g_execFlags=static_cast<NsisExecFlags*>(extra->execFlags);
   g_backend=true;
+  g_status=SetupText(L"A aguardar o motor NSIS.", L"Waiting for the NSIS installer.");
   g_decisionEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
   if(g_decisionEvent) g_uiThread=CreateThread(nullptr,0,RunOrbital,nullptr,0,nullptr);
   if(!g_uiThread) { fail(); return; }
@@ -122,7 +133,7 @@ ORBITAL_EXPORT(Validate) {
 }
 ORBITAL_EXPORT(Begin) {
   // Synchronous on the UI thread: cancel/critical transition has one owner.
-  const bool proceed=g_window && SendMessageW(g_window,WM_ORBITAL_PHASE,1,reinterpret_cast<LPARAM>(L"NSIS: a instalar e a extrair o payload. Aguarde o fim desta fase."));
+  const bool proceed=g_window && SendMessageW(g_window,WM_ORBITAL_PHASE,1,reinterpret_cast<LPARAM>(SetupText(L"NSIS: a instalar e a extrair o payload. Aguarde o fim desta fase.", L"NSIS is installing and extracting the payload. Wait for this stage to finish.")));
   PushNsis(stack,size,proceed?L"ok":L"cancel");
 }
 // Verify installed bytes against NSIS's freshly extracted embedded payload.

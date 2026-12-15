@@ -124,10 +124,10 @@ describe("R6-L5-UX B — a amostra vive no fluxo da página, não presa ao topo"
   });
 
   test("os controlos vêm primeiro e a amostra flui depois deles", () => {
-    const tema = settings.indexOf(">Tema base<");
-    const modo = settings.indexOf(">Modo<");
-    const material = settings.indexOf(">Material da interface<");
-    const destaque = settings.indexOf(">Cor de destaque<");
+    const tema = settings.indexOf('text("Tema base", "Base theme")');
+    const modo = settings.indexOf('text("Modo", "Mode")');
+    const material = settings.indexOf('text("Material da interface", "Surface material")');
+    const destaque = settings.indexOf('text("Cor de destaque", "Accent colour")');
     const aside = settings.indexOf("<aside");
     assert.ok(tema >= 0 && modo > tema && material > modo && destaque > material && aside > destaque,
       "a amostra deixou de estar depois dos quatro controlos");

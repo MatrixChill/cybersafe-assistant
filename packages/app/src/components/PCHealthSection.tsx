@@ -16,6 +16,7 @@ import {
   CircleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { classeDeUso } from "@/lib/healthBands";
 import type { WindowsFirewallState, WindowsHealthSnapshot, WindowsHealthStatus } from "@cybersafe/shared-types";
 import { buildHealthAlertsFromSnapshot } from "@cybersafe/shared-types";
@@ -25,6 +26,7 @@ import { withDeadline } from "@/lib/deadline";
 import {
   estadoTcp,
   estadoTcpTitle,
+  tcpStatusLabel,
   formatEndpoint,
   formatOwningProcess,
   formatRemote,
@@ -58,40 +60,42 @@ export function estadoFirewallPC(
   firewall: WindowsFirewallState | null | undefined,
   aVerificar = false,
   falhaDeLeitura = false,
+  language: "pt-PT" | "en" = "pt-PT",
 ): { valor: string; detalhe: string; cor?: "ok" | "crit" } {
+  const en = language === "en";
   if (firewall?.available) {
     const perfis = (firewall.profiles ?? [])
-      .map((p) => `${FIREWALL_PROFILE_PT[p.name] ?? p.name}:${p.enabled ? "ativo" : "desligado"}`)
+      .map((p) => en ? `${p.name}: ${p.enabled ? "on" : "off"}` : `${FIREWALL_PROFILE_PT[p.name] ?? p.name}:${p.enabled ? "ativo" : "desligado"}`)
       .join(" · ");
     return firewall.enabled
-      ? { valor: "Ativo", detalhe: perfis || "leitura confirmada; perfis não nomeados", cor: "ok" }
-      : { valor: "Desligado", detalhe: perfis || "pelo menos um perfil sem proteção", cor: "crit" };
+      ? { valor: en ? "On" : "Ativo", detalhe: perfis || (en ? "Confirmed. Profile names unavailable." : "leitura confirmada; perfis não nomeados"), cor: "ok" }
+      : { valor: en ? "Off" : "Desligado", detalhe: perfis || (en ? "At least one profile is unprotected." : "pelo menos um perfil sem proteção"), cor: "crit" };
   }
   if (aVerificar) {
-    return { valor: "A verificar…", detalhe: "pedido em voo ao serviço de saúde do Windows" };
+    return { valor: en ? "Checking…" : "A verificar…", detalhe: en ? "Waiting for a Windows health reading." : "pedido em voo ao serviço de saúde do Windows" };
   }
   if (falhaDeLeitura) {
     return {
-      valor: "Não foi possível verificar",
-      detalhe: "a leitura falhou — isto não é uma afirmação sobre o firewall",
+      valor: en ? "Could not verify" : "Não foi possível verificar",
+      detalhe: en ? "The reading failed. Firewall status is unknown." : "a leitura falhou — isto não é uma afirmação sobre o firewall",
     };
   }
   return {
-    valor: "Não verificado",
-    detalhe: "sem leitura fiável — ausência de leitura não é firewall desligado",
+    valor: en ? "Unverified" : "Não verificado",
+    detalhe: en ? "A reliable firewall reading is unavailable." : "sem leitura fiável — ausência de leitura não é firewall desligado",
   };
 }
 
-function statusMeta(status: WindowsHealthStatus) {
+function statusMeta(status: WindowsHealthStatus, text: (pt: string, en: string) => string) {
   switch (status) {
     case "good":
-      return { label: "BOM", color: "text-cyber-green", bg: "bg-cyber-green/10", border: "border-cyber-green/30", Icon: ShieldCheck };
+      return { label: text("BOM", "GOOD"), color: "text-cyber-green", bg: "bg-cyber-green/10", border: "border-cyber-green/30", Icon: ShieldCheck };
     case "attention":
-      return { label: "ATENÇÃO", color: "text-cyber-yellow", bg: "bg-cyber-yellow/10", border: "border-cyber-yellow/30", Icon: ShieldAlert };
+      return { label: text("ATENÇÃO", "ATTENTION"), color: "text-cyber-yellow", bg: "bg-cyber-yellow/10", border: "border-cyber-yellow/30", Icon: ShieldAlert };
     case "critical":
-      return { label: "CRÍTICO", color: "text-cyber-red", bg: "bg-cyber-red/10", border: "border-cyber-red/30", Icon: ShieldAlert };
+      return { label: text("CRÍTICO", "CRITICAL"), color: "text-cyber-red", bg: "bg-cyber-red/10", border: "border-cyber-red/30", Icon: ShieldAlert };
     default:
-      return { label: "DESCONHECIDO", color: "text-muted-foreground", bg: "bg-secondary/50", border: "border-border", Icon: ShieldQuestion };
+      return { label: text("DESCONHECIDO", "UNKNOWN"), color: "text-muted-foreground", bg: "bg-secondary/50", border: "border-border", Icon: ShieldQuestion };
   }
 }
 
@@ -145,16 +149,17 @@ const FIREWALL_PROFILE_PT: Record<string, string> = {
 };
 
 function HealthAlertsSection({ alerts }: { alerts: HealthAlert[] }) {
+  const { text } = useAppLanguage();
   if (alerts.length === 0) {
     return (
       <div className="bg-card cyber-border rounded-xl p-6">
         <div className="flex items-center gap-2 mb-4">
           <ShieldCheck className="w-5 h-5 text-cyber-green" />
-          <h3 className="text-lg font-semibold">Alertas do Sistema</h3>
+          <h3 className="text-lg font-semibold">{text("Alertas do Sistema", "System alerts")}</h3>
         </div>
         <div className="flex items-center gap-3 p-4 rounded-lg bg-cyber-green/10 border border-cyber-green/30">
           <CheckCircle2 className="w-5 h-5 text-cyber-green flex-shrink-0" />
-          <p className="text-sm text-cyber-green font-mono">Nenhum alerta importante detetado.</p>
+          <p className="text-sm text-cyber-green font-mono">{text("Nenhum alerta importante detetado.", "No important alerts detected.")}</p>
         </div>
       </div>
     );
@@ -170,9 +175,9 @@ function HealthAlertsSection({ alerts }: { alerts: HealthAlert[] }) {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-5 h-5 text-cyber-yellow" />
-          <h3 className="text-lg font-semibold">Alertas do Sistema</h3>
+          <h3 className="text-lg font-semibold">{text("Alertas do Sistema", "System alerts")}</h3>
         </div>
-        <span className="text-xs text-muted-foreground font-mono">{alerts.length} alerta(s)</span>
+        <span className="text-xs text-muted-foreground font-mono">{text(`${alerts.length} ${alerts.length === 1 ? "alerta" : "alertas"}`, `${alerts.length} ${alerts.length === 1 ? "alert" : "alerts"}`)}</span>
       </div>
       <div className="space-y-2">
         {sorted.map((alert, i) => {
@@ -190,12 +195,12 @@ function HealthAlertsSection({ alerts }: { alerts: HealthAlert[] }) {
                   </div>
                   <p className="text-xs text-muted-foreground mt-1 leading-relaxed">{alert.description}</p>
                   <p className="text-xs text-foreground/80 mt-2 leading-relaxed">
-                    <span className="font-semibold text-foreground">O que significa: </span>
+                    <span className="font-semibold text-foreground">{text("O que significa: ", "What it means: ")}</span>
                     {alertMeaning(alert)}
                   </p>
                   {alert.evidence.length > 0 && (
                     <div className="mt-2">
-                      <span className="text-xs font-semibold text-foreground">Evidência:</span>
+                      <span className="text-xs font-semibold text-foreground">{text("Evidência:", "Evidence:")}</span>
                       <ul className="mt-1 space-y-1 px-1">
                         {alert.evidence.map((line, j) => (
                           <li key={j} className="text-xs text-muted-foreground font-mono flex items-start gap-2">
@@ -209,7 +214,7 @@ function HealthAlertsSection({ alerts }: { alerts: HealthAlert[] }) {
                   <div className="mt-2 flex items-start gap-2">
                     <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-primary" />
                     <p className="text-xs text-foreground/80 leading-relaxed">
-                      <span className="font-semibold text-foreground">O que fazer: </span>
+                      <span className="font-semibold text-foreground">{text("O que fazer: ", "What to do: ")}</span>
                       {alert.recommendedAction}
                     </p>
                   </div>
@@ -247,20 +252,21 @@ function ProcessTable({ processes, title, coloredBy }: {
   title: string;
   coloredBy: "cpu" | "ram";
 }) {
+  const { text } = useAppLanguage();
   return (
     <div className="bg-card cyber-border rounded-xl p-6">
       <div className="flex items-center gap-2 mb-4">
         <Cpu className="w-5 h-5 text-primary" />
-        <h3 className="text-lg font-semibold">Top Processos ({title})</h3>
+        <h3 className="text-lg font-semibold">{text(`Top processos (${title})`, `Top processes (${title})`)}</h3>
       </div>
       {processes.length === 0 ? (
-        <p className="text-sm text-muted-foreground font-mono">Nenhum processo disponível</p>
+        <p className="text-sm text-muted-foreground font-mono">{text("Nenhum processo disponível", "No processes available")}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="text-xs text-muted-foreground uppercase bg-secondary/50">
               <tr>
-                <th className="px-3 py-2 rounded-tl-lg">Nome</th>
+                <th className="px-3 py-2 rounded-tl-lg">{text("Nome", "Name")}</th>
                 <th className="px-3 py-2">PID</th>
                 <th className="px-3 py-2 rounded-tr-lg">{coloredBy === "cpu" ? "CPU %" : "RAM (MB)"}</th>
               </tr>
@@ -288,6 +294,7 @@ function ProcessTable({ processes, title, coloredBy }: {
 }
 
 export default function PCHealthSection() {
+  const { language, text } = useAppLanguage();
   const [health, setHealth] = useState<WindowsHealthSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -352,7 +359,7 @@ export default function PCHealthSection() {
   if (loading && !health) {
     return (
       <div className="w-full bg-card cyber-border rounded-xl p-6 flex items-center justify-center">
-        <span className="text-sm text-muted-foreground font-mono">A recolher dados de saúde do Windows...</span>
+        <span className="text-sm text-muted-foreground font-mono">{text("A recolher dados de saúde do Windows...", "Collecting Windows health data...")}</span>
       </div>
     );
   }
@@ -369,18 +376,18 @@ export default function PCHealthSection() {
           onClick={() => void fetchHealth()}
           className="px-4 py-2 text-sm font-mono bg-primary/10 text-primary hover:bg-primary/20 rounded-lg"
         >
-          Tentar novamente
+          {text("Tentar novamente", "Try again")}
         </button>
       </div>
     );
   }
 
-  const meta = statusMeta(health.overallStatus);
+  const meta = statusMeta(health.overallStatus, text);
   const StatusIcon = meta.Icon;
   const topDisk = [...health.disks].sort((a, b) => b.usagePercent - a.usagePercent)[0];
   /** Uma decisão por render, não três chamadas soltas no JSX: o estado do
       firewall é uma coisa só, com três origens diferentes de ignorância. */
-  const firewallPC = estadoFirewallPC(health.firewall, refreshing, readError !== null);
+  const firewallPC = estadoFirewallPC(health.firewall, refreshing, readError !== null, language);
 
   return (
     <section className="space-y-6">
@@ -389,10 +396,10 @@ export default function PCHealthSection() {
           {/* Terceiro domínio da página: `health.score` é uma avaliação derivada
               dos dados do Windows, não uma medição direta. Não é a proteção nem
               a carga instantânea; a etiqueta diz de onde vem. */}
-          <span className="mb-1 block font-mono text-xs uppercase tracking-[0.09em] text-muted-foreground">Avaliação com dados do Windows</span>
+          <span className="mb-1 block font-mono text-xs uppercase tracking-[0.09em] text-muted-foreground">{text("Avaliação com dados do Windows", "Assessment from Windows data")}</span>
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <ShieldCheck className="w-5 h-5 text-primary" />
-            Saúde e Segurança do PC
+            {text("Saúde e Segurança do PC", "PC health and security")}
           </h2>
         </div>
         <button
@@ -401,7 +408,7 @@ export default function PCHealthSection() {
           className="flex items-center gap-2 px-3 py-1.5 text-xs font-mono rounded bg-secondary/50 text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
         >
           <RefreshCw className={cn("w-3.5 h-3.5", refreshing && "animate-spin")} />
-          Atualizar
+          {text("Atualizar", "Refresh")}
         </button>
       </div>
 
@@ -417,7 +424,7 @@ export default function PCHealthSection() {
             </span>
             {health.errors.length > 0 && (
               <span className="block text-xs text-muted-foreground mt-1">
-                {health.errors.length} fonte(s) indisponível(is) (pode exigir privilégio)
+                {text(`${health.errors.length} ${health.errors.length === 1 ? "fonte indisponível" : "fontes indisponíveis"} (pode exigir privilégios)`, `${health.errors.length} ${health.errors.length === 1 ? "source" : "sources"} unavailable (may require elevated privileges)`)}
               </span>
             )}
           </div>
@@ -425,9 +432,9 @@ export default function PCHealthSection() {
         <div className="text-right">
           <span
             className="text-xs text-muted-foreground uppercase tracking-wider block"
-            title="Nota de saúde do computador, medida pelo motor de estado do Windows. Não é a nota de proteção do Painel: mede outra coisa, e os dois números não se somam."
+            title={text("Nota de saúde do computador, medida pelo motor de estado do Windows. Não é a nota de proteção do Painel: mede outra coisa, e os dois números não se somam.", "Computer health score, measured by the Windows status engine. It is not the Dashboard protection score: it measures something else, and the two numbers do not add up.")}
           >
-            Saúde do PC
+            {text("Saúde do PC", "PC health")}
           </span>
           <span className={cn("text-4xl font-mono font-bold", meta.color)}>{health.score}</span>
         </div>
@@ -439,25 +446,25 @@ export default function PCHealthSection() {
           icon={MemoryStick}
           label="RAM"
           value={health.system.available ? `${health.system.ramUsagePercent}%` : "—"}
-          sub={health.system.available ? `${health.system.availableRamGb.toFixed(1)} / ${health.system.totalRamGb.toFixed(1)} GB livres` : "indisponível"}
+          sub={health.system.available ? text(`${health.system.availableRamGb.toFixed(1)} / ${health.system.totalRamGb.toFixed(1)} GB livres`, `${health.system.availableRamGb.toFixed(1)} / ${health.system.totalRamGb.toFixed(1)} GB free`) : text("indisponível", "unavailable")}
           color={health.system.available ? classeDeUso("ram", health.system.ramUsagePercent) : "text-muted-foreground"}
         />
         <MetricTile
           icon={HardDrive}
-          label="Disco principal"
+          label={text("Disco principal", "Main disk")}
           value={topDisk ? `${topDisk.usagePercent}%` : "—"}
-          sub={topDisk ? `${topDisk.freeGb.toFixed(1)} GB livres` : "indisponível"}
+          sub={topDisk ? text(`${topDisk.freeGb.toFixed(1)} GB livres`, `${topDisk.freeGb.toFixed(1)} GB free`) : text("indisponível", "unavailable")}
           color={topDisk ? classeDeUso("disk", topDisk.usagePercent) : "text-muted-foreground"}
         />
         <MetricTile
           icon={Server}
-          label="Serviços"
+          label={text("Serviços", "Services")}
           value={`${health.services.filter((s) => s.running).length}/${health.services.length}`}
-          sub="ativos / total"
+          sub={text("ativos / total", "running / total")}
         />
         <MetricTile
           icon={Wifi}
-          label="Firewall do Windows"
+          label={text("Firewall do Windows", "Windows Firewall")}
           value={firewallPC.valor}
           sub={firewallPC.detalhe}
           color={firewallPC.cor === "ok" ? "text-cyber-green" : firewallPC.cor === "crit" ? "text-cyber-red" : undefined}
@@ -472,7 +479,7 @@ export default function PCHealthSection() {
         <div className="space-y-3">
           <h3 className="text-base font-semibold flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-cyber-yellow" />
-            Recomendações Locais
+            {text("Recomendações Locais", "Local recommendations")}
           </h3>
           <div className="grid gap-3">
             {health.recommendations.map((rec) => {
@@ -507,7 +514,7 @@ export default function PCHealthSection() {
         <div className="bg-card cyber-border rounded-xl p-6">
           <div className="flex items-center gap-2 mb-4">
             <Wifi className="w-5 h-5 text-primary" />
-            <h3 className="text-lg font-semibold">Conexões de Rede Ativas</h3>
+            <h3 className="text-lg font-semibold">{text("Conexões de Rede Ativas", "Active network connections")}</h3>
           </div>
           <div className="overflow-x-auto max-h-64 overflow-y-auto">
             <table className="w-full text-sm text-left">
@@ -518,10 +525,10 @@ export default function PCHealthSection() {
                   deixavam ver os cantos das linhas a passar. */}
               <thead className="connections-thead text-xs text-muted-foreground uppercase sticky top-0 z-10">
                 <tr>
-                  <th className="px-3 py-2">Processo</th>
-                  <th className="px-3 py-2">Local</th>
-                  <th className="px-3 py-2">Remoto</th>
-                  <th className="px-3 py-2">Estado</th>
+                  <th className="px-3 py-2">{text("Processo", "Process")}</th>
+                  <th className="px-3 py-2">{text("Local", "Local")}</th>
+                  <th className="px-3 py-2">{text("Remoto", "Remote")}</th>
+                  <th className="px-3 py-2">{text("Estado", "State")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -541,8 +548,8 @@ export default function PCHealthSection() {
                       <td className="px-3 py-2 font-mono text-muted-foreground tabular-nums">
                         {formatRemote(estado, c.remoteAddress, c.remotePort)}
                       </td>
-                      <td className="px-3 py-2 font-mono whitespace-nowrap" title={estadoTcpTitle(estado)}>
-                        {estado.label}
+                      <td className="px-3 py-2 font-mono whitespace-nowrap" title={estadoTcpTitle(estado, language)}>
+                        {tcpStatusLabel(estado, language)}
                       </td>
                     </tr>
                   );

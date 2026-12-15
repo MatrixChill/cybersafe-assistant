@@ -71,33 +71,36 @@ export function diskReadTone(disk: DiskSnapshot): DiskReadTone {
 }
 
 /** Etiqueta curta do estado da leitura. */
-export function diskReadLabel(disk: DiskSnapshot): string {
-  if (disk.readStatus === "ok") return "Medido agora";
-  if (disk.readStatus === "stale") return "Última leitura válida";
-  return "Indisponível";
+export function diskReadLabel(disk: DiskSnapshot, language: "pt-PT" | "en" = "pt-PT"): string {
+  const en = language === "en";
+  if (disk.readStatus === "ok") return en ? "Measured now" : "Medido agora";
+  if (disk.readStatus === "stale") return en ? "Last valid reading" : "Última leitura válida";
+  return en ? "Unavailable" : "Indisponível";
 }
 
 /** Idade de uma leitura em linguagem de pessoa: "há 12 s", "há 3 min", "há 1 h 5 min". */
-export function humanAge(ageMs: number): string | null {
+export function humanAge(ageMs: number, language: "pt-PT" | "en" = "pt-PT"): string | null {
   if (!Number.isFinite(ageMs) || ageMs < 0) return null;
+  const en = language === "en";
   const seconds = Math.round(ageMs / 1000);
-  if (seconds < 60) return `há ${seconds} s`;
+  if (seconds < 60) return en ? `${seconds} s ago` : `há ${seconds} s`;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `há ${minutes} min`;
+  if (minutes < 60) return en ? `${minutes} min ago` : `há ${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  return `há ${hours} h ${minutes % 60} min`;
+  return en ? `${hours} h ${minutes % 60} min ago` : `há ${hours} h ${minutes % 60} min`;
 }
 
 /**
  * Porque não há (ou não é atual) a leitura, em PT-PT — e, quando existe um valor
  * bom retido, a idade desse valor. `null` quando a leitura está boa.
  */
-export function diskUnavailableText(disk: DiskSnapshot, nowMs: number): string | null {
+export function diskUnavailableText(disk: DiskSnapshot, nowMs: number, language: "pt-PT" | "en" = "pt-PT"): string | null {
   if (disk.readStatus === "ok") return null;
-  const reason = disk.reason ?? "Sem leitura do volume.";
+  const en = language === "en";
+  const reason = disk.reason ?? (en ? "No reading for the volume." : "Sem leitura do volume.");
   if (disk.readStatus === "stale" && disk.lastGoodAt) {
-    const age = humanAge(nowMs - Date.parse(disk.lastGoodAt));
-    if (age) return `${reason} Valores ${age}.`;
+    const age = humanAge(nowMs - Date.parse(disk.lastGoodAt), language);
+    if (age) return en ? `${reason} Values from ${age}.` : `${reason} Valores ${age}.`;
   }
   return reason;
 }

@@ -5,7 +5,7 @@ import type {
   ProtectionStatus,
   WindowsFirewallState,
 } from "@cybersafe/shared-types";
-import { wfpHealth } from "@cybersafe/shared-types";
+import { languageText, wfpHealth, type AppLanguage } from "@cybersafe/shared-types";
 
 /**
  * Níveis apresentados no Dashboard.
@@ -46,20 +46,20 @@ export function deriveProtectionLevel(
  * como operacional seria a mesma mentira de dizer que o ClamAV analisar.
  * Um `degraded` que aparecesse como ACTIVE seria a UI a mentir sobre protecao.
  */
-export function engineStatusText(status: EngineSubsystemStatus): string {
+export function engineStatusText(status: EngineSubsystemStatus, language: AppLanguage = "pt-PT"): string {
   // PT-PT curto. Antes devolvia os tokens tecnicos crus em maiusculas
   // ("ACTIVE", "DEGRADED", "ERROR", "UNAVAILABLE"): o nome da funcao prometia
   // texto humano e nao cumpria, e o utilizador lia DEGRADED no ecra.
   //
   // A cor continua a ser a que a tabela de badges ja usava, portanto nao ha
   // colisao visual: a distincao passou a estar na PALAVRA, nao so na cor.
-  if (status === "active") return "Ativo";
-  if (status === "degraded") return "Degradado";
-  if (status === "error") return "Erro";
+  if (status === "active") return languageText(language, "Ativo", "Active");
+  if (status === "degraded") return languageText(language, "Degradado", "Degraded");
+  if (status === "error") return languageText(language, "Erro", "Error");
   // Estado desconhecido (nao e um dos quatro): "Indisponivel" seria uma
   // AFIRMACAO sobre o motor, e nao se sabe. Diz-se que nao se sabe.
-  if (status === "unavailable") return "Indisponível";
-  return "Estado desconhecido";
+  if (status === "unavailable") return languageText(language, "Indisponível", "Unavailable");
+  return languageText(language, "Estado desconhecido", "Status unknown");
 }
 
 /**
@@ -73,13 +73,13 @@ export function engineStatusText(status: EngineSubsystemStatus): string {
  * são as que o produto já usa (meta dos níveis do Dashboard), e "Degradado" é o
  * que o serviço reporta. Valor fora da união continua a dizer "desconhecido".
  */
-export function protectionStatusText(status: ProtectionStatus): string {
+export function protectionStatusText(status: ProtectionStatus, language: AppLanguage = "pt-PT"): string {
   switch (status) {
-    case "safe": return "Protegido";
-    case "attention": return "Atenção";
-    case "critical": return "Crítico";
-    case "degraded": return "Degradado";
-    default: return "Estado desconhecido";
+    case "safe": return languageText(language, "Protegido", "Protected");
+    case "attention": return languageText(language, "Atenção", "Attention");
+    case "critical": return languageText(language, "Crítico", "Critical");
+    case "degraded": return languageText(language, "Degradado", "Degraded");
+    default: return languageText(language, "Estado desconhecido", "Status unknown");
   }
 }
 
@@ -150,22 +150,24 @@ export interface WindowsFirewallDisplay {
  * uma leitura real (o `WindowsFirewallState` que o native-windows ja produz).
  * Sem essa leitura: desconhecido — nunca "desligado".
  */
-export function windowsFirewallDisplay(state?: WindowsFirewallState | null): WindowsFirewallDisplay {
+export function windowsFirewallDisplay(state?: WindowsFirewallState | null, language: AppLanguage = "pt-PT"): WindowsFirewallDisplay {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   if (!state || !state.available) {
-    return { status: "unknown", text: "Não verificado", detail: WINDOWS_FIREWALL_UNKNOWN_DETAIL };
+    return { status: "unknown", text: text("Não verificado", "Unverified"), detail: text(WINDOWS_FIREWALL_UNKNOWN_DETAIL, "CyberSafe has not verified Windows Firewall in this view.") };
   }
   if (state.enabled) {
     return {
       status: "active",
-      text: "ATIVO",
-      detail: `Todos os perfis ativos (${state.profiles.map((p) => p.name).join(", ")})`,
+      text: text("ATIVO", "ACTIVE"),
+      detail: text(`Todos os perfis ativos (${state.profiles.map((p) => p.name).join(", ")})`, `All profiles active (${state.profiles.map((p) => p.name).join(", ")})`),
     };
   }
   const off = state.profiles.filter((p) => !p.enabled).map((p) => p.name);
   return {
     status: "inactive",
-    text: "DESATIVADO",
-    detail: `Perfis desligados: ${off.join(", ") || "desconhecido"}`,
+    text: text("DESATIVADO", "DISABLED"),
+    // i18n-params-reviewed: o valor de recurso é traduzido ("desconhecido"/"unknown").
+    detail: text(`Perfis desligados: ${off.join(", ") || "desconhecido"}`, `Disabled profiles: ${off.join(", ") || "unknown"}`),
   };
 }
 
@@ -173,12 +175,13 @@ export function windowsFirewallDisplay(state?: WindowsFirewallState | null): Win
  * Estado do modulo WFP do CyberSafe — este sim vem do servico. Mantem o motivo
  * tecnico acionavel e NAO o transforma numa afirmacao sobre o Windows.
  */
-export function wfpModuleDisplay(sub?: EngineSubsystemHealth): { text: string; detail: string } {
-  if (!sub) return { text: engineStatusText("unavailable"), detail: "Sem telemetria do módulo WFP." };
+export function wfpModuleDisplay(sub?: EngineSubsystemHealth, language: AppLanguage = "pt-PT"): { text: string; detail: string } {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
+  if (!sub) return { text: engineStatusText("unavailable", language), detail: text("Sem telemetria do módulo WFP.", "The WFP module has not reported its status.") };
   const notStarted = /not started|not active|sem tentativa de ativação neste perfil/i.test(sub.detail ?? "");
   return {
-    text: sub.status === "unavailable" && /sem tentativa de ativação neste perfil/i.test(sub.detail ?? "") ? "Não ativado" : engineStatusText(sub.status),
-    detail: notStarted ? WFP_MODULE_NOT_STARTED_DETAIL : (sub.detail ?? ""),
+    text: sub.status === "unavailable" && /sem tentativa de ativação neste perfil/i.test(sub.detail ?? "") ? text("Não ativado", "Not enabled") : engineStatusText(sub.status, language),
+    detail: notStarted ? text(WFP_MODULE_NOT_STARTED_DETAIL, "CyberSafe's network filter is inactive. It operates independently of Windows Firewall.") : (sub.detail ?? ""),
   };
 }
 

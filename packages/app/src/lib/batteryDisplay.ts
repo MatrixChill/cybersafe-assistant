@@ -62,9 +62,10 @@ export interface BatteryDisplay {
 export const BATTERY_ESTIMATE_UNAVAILABLE = "Estimativa indisponível";
 
 /** Texto da origem da leitura. Só fontes reais e conhecidas; desconhecida → null. */
-export function batterySourceText(source: string | null | undefined): string | null {
-  if (source === "linux:sysfs-power_supply") return "Origem: kernel Linux (/sys/class/power_supply)";
-  if (source === "linux:upower") return "Origem: UPower";
+export function batterySourceText(source: string | null | undefined, language: "pt-PT" | "en" = "pt-PT"): string | null {
+  const prefix = language === "en" ? "Source" : "Origem";
+  if (source === "linux:sysfs-power_supply") return `${prefix}: ${language === "en" ? "Linux kernel" : "kernel Linux"} (/sys/class/power_supply)`;
+  if (source === "linux:upower") return `${prefix}: UPower`;
   return null;
 }
 
@@ -75,9 +76,13 @@ const NO_READ_HINT =
  * Nota honesta da origem. Não afirma que o ciclo periódico está por começar nem parado:
  * LIVE e CACHED já têm leitura do serviço. A idade só existe com `updatedAt` válido.
  */
-function originNote(origin: BatteryOrigin, updatedAt: string | null | undefined, nowMs: number): string | null {
+function originNote(origin: BatteryOrigin, updatedAt: string | null | undefined, nowMs: number, language: "pt-PT" | "en"): string | null {
   if (origin === "UNAVAILABLE") return null;
-  const age = snapshotAgeText(updatedAt, nowMs);
+  const age = snapshotAgeText(updatedAt, nowMs, language);
+  if (language === "en") {
+    if (origin === "LIVE") return age ? `Service data. Last reading ${age}.` : "Service data. Reading time unavailable.";
+    return age ? `Cached reading from ${age}.` : "Cached reading. Measurement time unavailable.";
+  }
   if (origin === "LIVE") return age ? `Dados do serviço; última leitura ${age}.` : "Dados do serviço; hora da última leitura indisponível.";
   return age ? `Última leitura guardada, medida ${age}.` : "Última leitura guardada; a hora da medição não está disponível.";
 }
@@ -100,19 +105,18 @@ export function pcCenterDataOrigin(opts: {
  * Antiguidade de um snapshot guardado (CACHED). Só existe com um `timestamp` ISO
  * válido e não futuro; sem isso devolve null (nunca inventa idade).
  */
-export function snapshotAgeText(timestamp: string | null | undefined, nowMs: number): string | null {
+export function snapshotAgeText(timestamp: string | null | undefined, nowMs: number, language: "pt-PT" | "en" = "pt-PT"): string | null {
   const t = typeof timestamp === "string" ? Date.parse(timestamp) : Number.NaN;
   if (!Number.isFinite(t) || t > nowMs + 5_000) return null;
   const s = Math.max(0, Math.round((nowMs - t) / 1000));
-  if (s < 60) return `há ${s} s`;
-  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
-  return `há ${Math.floor(s / 3600)} h`;
+  const v = s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h`;
+  return language === "en" ? `${v} ago` : `há ${v}`;
 }
 
-function formatTimeRemaining(minutes: number): string {
+function formatTimeRemaining(minutes: number, language: "pt-PT" | "en"): string {
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
-  return `~${h}h ${m}m restantes`;
+  return `~${h}h ${m}m ${language === "en" ? "remaining" : "restantes"}`;
 }
 
 function validPercentOf(p: unknown, allowZero: boolean): number | null {
@@ -123,9 +127,10 @@ function validPercentOf(p: unknown, allowZero: boolean): number | null {
 }
 
 /** Wh com uma casa decimal e vírgula PT; sem decimal quando é inteiro. */
-function formatWh(value: number): string {
+function formatWh(value: number, language: "pt-PT" | "en"): string {
   const text = value.toFixed(1);
-  return text.endsWith(".0") ? text.slice(0, -2).replace(".", ",") : text.replace(".", ",");
+  const trimmed = text.endsWith(".0") ? text.slice(0, -2) : text;
+  return language === "en" ? trimmed : trimmed.replace(".", ",");
 }
 
 const finitePositive = (v: unknown): number | null =>
@@ -136,7 +141,7 @@ const finitePositive = (v: unknown): number | null =>
  * caem no fim (`null`), sem inventar saúde. «Não aplicável» só com ausência
  * comprovada; «Indisponível» com o motivo real.
  */
-function healthDisplayOf(b: Battery): {
+function healthDisplayOf(b: Battery, language: "pt-PT" | "en"): {
   healthText: string | null;
   capacityText: string | null;
   cyclesText: string | null;
@@ -158,27 +163,29 @@ function healthDisplayOf(b: Battery): {
       ? b.cycleCount
       : null;
 
-  const capacityText = design !== null && max !== null ? `${formatWh(max)} Wh de ${formatWh(design)} Wh` : null;
-  const cyclesText = cycles !== null ? `${cycles} ciclos de carga` : null;
+  const en = language === "en";
+  const capacityText = design !== null && max !== null ? `${formatWh(max, language)} Wh ${en ? "of" : "de"} ${formatWh(design, language)} Wh` : null;
+  const cyclesText = cycles !== null ? (en ? `${cycles} charge ${cycles === 1 ? "cycle" : "cycles"}` : `${cycles} ciclos de carga`) : null;
   const detail =
     typeof b.healthDetail === "string" && b.healthDetail.trim() ? b.healthDetail.trim() : null;
 
   if (status === "absent") {
     return {
-      healthText: "Não aplicável",
+      healthText: en ? "Not applicable" : "Não aplicável",
       capacityText: null,
       cyclesText: null,
-      healthHint: "Este computador não tem bateria.",
+      healthHint: en ? "This computer has no battery." : "Este computador não tem bateria.",
     };
   }
 
   if (status === "invalid" || status === "unsupported") {
     return {
-      healthText: "Indisponível",
+      healthText: en ? "Unavailable" : "Indisponível",
       capacityText,
       cyclesText,
       healthHint:
-        detail ?? "O sistema não reportou capacidade suficiente para calcular a saúde da bateria.",
+        en ? "The system did not report enough capacity data to calculate battery health."
+          : detail ?? "O sistema não reportou capacidade suficiente para calcular a saúde da bateria.",
     };
   }
 
@@ -188,10 +195,12 @@ function healthDisplayOf(b: Battery): {
   }
 
   return {
-    healthText: `${healthPercent}% de saúde`,
+    healthText: en ? `${healthPercent}% health` : `${healthPercent}% de saúde`,
     capacityText,
     cyclesText,
-    healthHint: wearPercent === null ? null : wearPercent > 0 ? `Desgaste de ${wearPercent}%.` : "Sem desgaste medido.",
+    healthHint: wearPercent === null ? null
+      : en ? (wearPercent > 0 ? `${wearPercent}% wear.` : "No wear measured.")
+      : (wearPercent > 0 ? `Desgaste de ${wearPercent}%.` : "Sem desgaste medido."),
   };
 }
 
@@ -200,10 +209,12 @@ export function batteryDisplay(
   origin: BatteryOrigin,
   updatedAt?: string | null,
   nowMs: number = Date.now(),
+  language: "pt-PT" | "en" = "pt-PT",
 ): BatteryDisplay {
-  const originText = origin === "CACHED" ? "Última leitura" : null;
+  const en = language === "en";
+  const originText = origin === "CACHED" ? (en ? "Last reading" : "Última leitura") : null;
   // 1 linha de fallback: sem consumidor novo, a idade sai do proprio snapshot (C2).
-  const snapshotNote = originNote(origin, updatedAt ?? battery?.updatedAt, nowMs);
+  const snapshotNote = originNote(origin, updatedAt ?? battery?.updatedAt, nowMs, language);
   const base = {
     origin,
     originText,
@@ -220,7 +231,7 @@ export function batteryDisplay(
   };
 
   if (origin === "UNAVAILABLE" || !battery) {
-    return { ...base, label: "Indisponível", hint: "A leitura da bateria não está disponível." };
+    return { ...base, label: en ? "Unavailable" : "Indisponível", hint: en ? "A battery reading is unavailable." : "A leitura da bateria não está disponível." };
   }
 
   const b = battery;
@@ -229,18 +240,22 @@ export function batteryDisplay(
   if (b.status === "absent") {
     return {
       ...base,
-      label: "Sem bateria",
-      hint: "Ausência comprovada pelo sistema.",
-      healthText: "Não aplicável",
-      healthHint: "Este computador não tem bateria.",
+      label: en ? "No battery" : "Sem bateria",
+      hint: en ? "Confirmed by the system." : "Ausência comprovada pelo sistema.",
+      healthText: en ? "Not applicable" : "Não aplicável",
+      healthHint: en ? "This computer has no battery." : "Este computador não tem bateria.",
     };
   }
   if (b.status === "unavailable") {
-    return { ...base, label: "Bateria indisponível", hint: "Sem leitura atual da bateria (mais de 60 s)." };
+    return { ...base, label: en ? "Battery unavailable" : "Bateria indisponível", hint: en ? "No current battery reading (over 60 s)." : "Sem leitura atual da bateria (mais de 60 s)." };
   }
   if (b.status === "error") {
-    return { ...base, label: "Erro ao ler a bateria", hint: "O provider de bateria falhou sem leitura válida." };
+    return { ...base, label: en ? "Battery read error" : "Erro ao ler a bateria", hint: en ? "The battery provider failed to return a valid reading." : "O provider de bateria falhou sem leitura válida." };
   }
+  const missingPercent = en ? "Battery level unavailable" : "Percentagem indisponível";
+  const missingPercentHint = en ? "A battery is present, but its charge level is unavailable." : "A bateria existe, mas a percentagem não foi lida.";
+  const batteryLabel = en ? "Battery" : "Bateria";
+  const chargingText = b.isCharging ? (en ? "Charging" : "A carregar") : (en ? "Discharging" : "A descarregar");
   if (b.status === "present") {
     const percent = validPercentOf(b.percent, true);
     const minutes = plausibleBatteryMinutes({ minutes: b.timeRemaining, percent: b.percent, isCharging: b.isCharging });
@@ -248,20 +263,24 @@ export function batteryDisplay(
       origin,
       originText,
       snapshotNote,
-      sourceText: batterySourceText(b.source),
-      label: percent === null ? "Percentagem indisponível" : "Bateria",
-      hint: percent === null ? "A bateria existe, mas a percentagem não foi lida." : null,
+      sourceText: batterySourceText(b.source, language),
+      label: percent === null ? missingPercent : batteryLabel,
+      hint: percent === null ? missingPercentHint : null,
       percent,
       percentText: percent === null ? null : `${percent}%`,
-      chargingText: b.isCharging ? "A carregar" : "A descarregar",
-      timeText: b.isCharging ? null : minutes !== null ? formatTimeRemaining(minutes) : BATTERY_ESTIMATE_UNAVAILABLE,
-      ...healthDisplayOf(b),
+      chargingText,
+      timeText: b.isCharging ? null : minutes !== null ? formatTimeRemaining(minutes, language) : en ? "Estimate unavailable" : BATTERY_ESTIMATE_UNAVAILABLE,
+      ...healthDisplayOf(b, language),
     };
   }
 
   // Legado (sem status): hasBattery/percent não decidem sozinhos.
   if (b.hasBattery !== true) {
-    return { ...base, label: NO_READ_LABEL, hint: NO_READ_HINT };
+    return {
+      ...base,
+      label: en ? "No battery or no reading" : NO_READ_LABEL,
+      hint: en ? "The system returned no battery data. It may have no battery, or the reading may have failed." : NO_READ_HINT,
+    };
   }
 
   // 0 não é tratado como medição no legado: é o valor que o produtor usa em falha.
@@ -272,15 +291,15 @@ export function batteryDisplay(
     origin,
     originText,
     snapshotNote,
-    label: percent === null ? "Percentagem indisponível" : "Bateria",
-    hint: percent === null ? "A bateria existe, mas a percentagem não foi lida." : null,
+    label: percent === null ? missingPercent : batteryLabel,
+    hint: percent === null ? missingPercentHint : null,
     percent,
     percentText: percent === null ? null : `${percent}%`,
-    chargingText: b.isCharging ? "A carregar" : "A descarregar",
-    timeText: legacyMinutes !== null ? formatTimeRemaining(legacyMinutes) : null,
-    sourceText: batterySourceText(b.source),
+    chargingText,
+    timeText: legacyMinutes !== null ? formatTimeRemaining(legacyMinutes, language) : null,
+    sourceText: batterySourceText(b.source, language),
     // Legado: sem `healthStatus` não há saúde a afirmar; o helper devolve null
     // em vez de inventar um valor a partir de campos ausentes.
-    ...healthDisplayOf(b),
+    ...healthDisplayOf(b, language),
   };
 }

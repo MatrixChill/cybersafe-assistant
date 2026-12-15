@@ -1,5 +1,5 @@
 import type { DashboardSummary, EngineHealth } from "@cybersafe/shared-types";
-import { realtimeCoverage, realtimeCoverageFacts } from "@cybersafe/shared-types";
+import { languageText, realtimeCoverage, realtimeCoverageFacts, type AppLanguage } from "@cybersafe/shared-types";
 import { deriveProtectionLevel, type ProtectionLevel, type RealtimeProtectionInfo } from "./protectionHealth";
 
 /**
@@ -79,15 +79,20 @@ function networkFilterState(engine?: EngineHealth): NetworkFilterState {
   return "unknown";
 }
 
-function limitationText(reasons: string[]): string {
-  return reasons.length ? ` Limitações reportadas: ${reasons.slice(0, 2).join(" · ")}.` : "";
+function limitationText(reasons: string[], language: AppLanguage): string {
+  return reasons.length ? languageText(language,
+    ` Limitações reportadas: ${reasons.slice(0, 2).join(" · ")}.`,
+    ` Reported limitations: ${reasons.slice(0, 2).join(" · ")}.`,
+  ) : "";
 }
 
 export function protectionOverview(
   d: DashboardSummary,
   realtime: RealtimeProtectionInfo | undefined,
   connected: boolean | null | undefined,
+  language: AppLanguage = "pt-PT",
 ): ProtectionOverview {
+  const text = (pt: string, en: string) => languageText(language, pt, en);
   const engine = d.engineHealth;
   const reports = CORE_ENGINES.map((key) => engine?.[key]).filter(
     (sub): sub is NonNullable<typeof sub> => !!sub,
@@ -104,8 +109,8 @@ export function protectionOverview(
     return {
       ...base,
       kind: "unconfirmed",
-      title: "Ligação não confirmada",
-      description: "Sem leitura atual do serviço. Não é possível confirmar o estado de proteção.",
+      title: text("Ligação não confirmada", "Connection unconfirmed"),
+      description: text("Sem leitura atual do serviço. Não é possível confirmar o estado de proteção.", "No current service reading. Protection status could not be confirmed."),
       tone: "na",
     };
   }
@@ -114,10 +119,10 @@ export function protectionOverview(
     return {
       ...base,
       kind: "critical",
-      title: "Proteção com limitações",
+      title: text("Proteção com limitações", "Protection has limitations"),
       description:
-        "O relatório recebido contém erros ou sinais críticos." +
-        (reasons.length ? limitationText(reasons) : " Consulta o estado de cada motor."),
+        text("O relatório recebido contém erros ou sinais críticos.", "The service reported errors or critical signals.") +
+        (reasons.length ? limitationText(reasons, language) : text(" Consulta o estado de cada motor.", " Check the status of each engine.")),
       tone: "crit",
     };
   }
@@ -126,8 +131,8 @@ export function protectionOverview(
     return {
       ...base,
       kind: "monitoring-unverified",
-      title: "Monitorização indisponível",
-      description: "A leitura da monitorização está indisponível; consulta os detalhes da proteção.",
+      title: text("Monitorização indisponível", "Monitoring status unavailable"),
+      description: text("A leitura da monitorização está indisponível; consulta os detalhes da proteção.", "Monitoring status is unavailable. See the protection details."),
       tone: "warn",
     };
   }
@@ -135,8 +140,8 @@ export function protectionOverview(
     return {
       ...base,
       kind: "monitoring-paused",
-      title: "Monitorização em pausa",
-      description: "O serviço reportou uma pausa. Os motores mantêm estados independentes.",
+      title: text("Monitorização em pausa", "Monitoring paused"),
+      description: text("O serviço reportou uma pausa. Os motores mantêm estados independentes.", "The service reported a pause. Each engine has its own status."),
       tone: "warn",
     };
   }
@@ -144,8 +149,8 @@ export function protectionOverview(
     return {
       ...base,
       kind: "monitoring-off",
-      title: "Monitorização desligada",
-      description: "A análise contínua está desligada. As análises manuais continuam disponíveis.",
+      title: text("Monitorização desligada", "Monitoring off"),
+      description: text("A análise contínua está desligada. As análises manuais continuam disponíveis.", "Continuous scanning is off. Manual scans are still available."),
       tone: "warn",
     };
   }
@@ -153,8 +158,8 @@ export function protectionOverview(
     return {
       ...base,
       kind: "monitoring-unverified",
-      title: "Monitorização não verificada",
-      description: "O serviço ainda não confirmou se a análise contínua está ligada.",
+      title: text("Monitorização não verificada", "Monitoring unconfirmed"),
+      description: text("O serviço ainda não confirmou se a análise contínua está ligada.", "The service has not confirmed whether continuous scanning is on."),
       tone: "warn",
     };
   }
@@ -180,22 +185,22 @@ export function protectionOverview(
     return {
       ...base,
       kind: "operational-network-off",
-      title: "Motores de análise operacionais",
+      title: text("Motores de análise operacionais", "Scan engines operational"),
       description:
-        "Os quatro motores de análise estão ativos. A proteção de rede adicional do CyberSafe não está ativada neste perfil.",
+        text("Os quatro motores de análise estão ativos. A proteção de rede adicional do CyberSafe não está ativada neste perfil.", "All four scan engines are active. CyberSafe's additional network protection is not enabled for this profile."),
       tone: "ok",
     };
   }
 
   if (enginesHealthy && !coverageConfirmed && reasons.every((r) => isCoverageReason(r) || isOptionalNetworkReason(r))) {
-    const numbers = realtimeCoverageFacts(coverage);
+    const numbers = realtimeCoverageFacts(coverage, language).join("; ");
     return {
       ...base,
       kind: "coverage-unconfirmed",
-      title: coverage.state === "recovering" ? "Cobertura do tempo real em recuperação" : "Cobertura do tempo real não confirmada",
+      title: coverage.state === "recovering" ? text("Cobertura do tempo real em recuperação", "Recovering real-time coverage") : text("Cobertura do tempo real não confirmada", "Real-time coverage unconfirmed"),
       description: coverage.state === "recovering"
-        ? `${enginesActive} motores operacionais. A proteção em tempo real está a recuperar algumas análises pendentes: ${numbers.join("; ")}.`
-        : `${enginesActive} motores operacionais, mas a cobertura do tempo real tem lacunas por resolver: ${numbers.join("; ")}. Faz uma análise manual das pastas afetadas.`,
+        ? text(`${enginesActive} motores operacionais. A proteção em tempo real está a recuperar algumas análises pendentes: ${numbers}.`, `${enginesActive} engines are operational. CyberSafe is recovering pending scans: ${numbers}.`)
+        : text(`${enginesActive} motores operacionais, mas a cobertura do tempo real tem lacunas por resolver: ${numbers}. Faz uma análise manual das pastas afetadas.`, `${enginesActive} engines are operational. Real-time coverage still has gaps: ${numbers}. Run a manual scan of the affected folders.`),
       tone: "warn",
     };
   }
@@ -204,10 +209,10 @@ export function protectionOverview(
     return {
       ...base,
       kind: "limited",
-      title: "Proteção com limitações",
+      title: text("Proteção com limitações", "Protection has limitations"),
       description:
-        "Consulta a cobertura e os limites reportados antes de interpretar os resultados." +
-        limitationText(reasons),
+        text("Consulta a cobertura e os limites reportados antes de interpretar os resultados.", "Review coverage and the reported limits before interpreting scan results.") +
+        limitationText(reasons, language),
       tone: "warn",
     };
   }
@@ -215,8 +220,8 @@ export function protectionOverview(
   return {
     ...base,
     kind: "operational",
-    title: "Monitorização ligada",
-    description: "Estado reportado pelo serviço. Não confirma cobertura integral do Windows.",
+    title: text("Monitorização ligada", "Monitoring on"),
+    description: text("Estado reportado pelo serviço. Não confirma cobertura integral do Windows.", "The service reported this status. It does not confirm full Windows coverage."),
     tone: "ok",
   };
 }

@@ -104,25 +104,25 @@ describe("R7-L3-B 1 — PT-PT no documento de relatório, no simulador e no pain
   test("nenhum locale pt-BR em código de produto", () => {
     for (const [nome, fonte] of [["ReportsPage", reports], ["SimulatorPage", simulator], ["ScanHistoryPanel", painel]] as const) {
       assert.equal(/pt-BR/.test(fonte), false, `${nome}: ainda há locale pt-BR`);
-      assert.match(fonte, /"pt-PT"/, `${nome}: sem locale PT-PT explícito`);
+      if (nome === "SimulatorPage" || nome === "ReportsPage") assert.match(fonte, /const \{ language, text \} = useAppLanguage\(\)/);
+      else assert.match(fonte, /"pt-PT"/, `${nome}: sem locale PT-PT explícito`);
     }
   });
 
   test("o HTML A4 do relatório declara a língua certa, uma vez por documento", () => {
-    const lang = reports.match(/<html lang="pt-PT">/g) ?? [];
+    const lang = reports.match(/<html lang="\$\{language\}">/g) ?? [];
     assert.equal(lang.length, 1, `esperava um só <html lang=…>, obtive ${lang.length}`);
-    assert.equal(/<html lang="(?!pt-PT)/.test(reports), false, "o documento declara outra língua");
+    assert.equal(/<html lang="(?!\$\{language\})/.test(reports), false, "o documento não herda um locale fixo");
     // O A4 de UM registo do histórico é outro documento, e também se declara.
-    assert.match(painel, /<html lang="pt-PT">/);
-    assert.equal(/<html lang="(?!pt-PT)/.test(painel), false, "o A4 do histórico declara outra língua");
+    assert.equal((painel.match(/<html lang="\$\{language\}">/g) ?? []).length, 1, "o A4 do histórico declara a língua da aplicação, uma vez");
+    assert.equal(/<html lang="(?!\$\{language\})/.test(painel), false, "o A4 do histórico declara uma língua fixa");
   });
 
-  test("as datas formatadas lêem-se em PT-PT em todos os pontos", () => {
-    const chamadas = [...reports.matchAll(/toLocale(?:String|DateString|DateTimeFormat)\("([A-Za-z-]+)"/g)];
-    assert.ok(chamadas.length >= 4, `esperava as datas do relatório todas medidas, vi ${chamadas.length}`);
-    for (const m of chamadas) assert.equal(m[1], "pt-PT", `locale errado: ${m[0]}`);
-    assert.match(simulator, /toLocaleDateString\("pt-PT"\)/);
-    assert.match(painel, /toLocaleString\("pt-PT", \{ dateStyle: "short", timeStyle: "short" \}\)/);
+  test("datas do simulador, do relatório geral e do A4 individual seguem o idioma", () => {
+    const chamadas = [...reports.matchAll(/toLocale(?:String|DateString|DateTimeFormat)\(language/g)];
+    assert.ok(chamadas.length >= 4, `esperava as datas do relatório todas traduzidas, vi ${chamadas.length}`);
+    assert.match(simulator, /toLocaleDateString\(language\)/);
+    assert.match(painel, /toLocaleString\(language, \{ dateStyle: "short", timeStyle: "short" \}\)/);
   });
 
   test("sem tratamento pt-BR no simulador, nos jogos, no relatório e no painel", () => {
@@ -131,7 +131,7 @@ describe("R7-L3-B 1 — PT-PT no documento de relatório, no simulador e no pain
         assert.equal(fonte.includes(palavra), false, `${nome}: ${palavra}`);
       }
     }
-    assert.match(simulator, /Vais receber 6 URLs reais/);
+    assert.match(simulator, /Classifica seis endereços de exemplo/);
     assert.match(simulator, /Vê como te saíste no desafio de phishing/);
     assert.match(simulator, /Acertaste /);
   });
@@ -324,20 +324,20 @@ describe("R7-L3-FOLLOWUP 5 — o painel diz exatamente o que o serviço sabe", (
   test("campo ausente não é zero, e o que não é número diz «sem leitura»", () => {
     assert.match(corpoDe("numero"), /return typeof valor === "number" && Number\.isFinite\(valor\) \? valor : null;/);
     assert.match(corpoDe("contagem"), /const n = numero\(valor\);/);
-    assert.match(corpoDe("contagem"), /\$\{n === null \? "sem leitura" : esc\(n\)\}/);
+    assert.match(corpoDe("contagem"), /\$\{n === null \? languageText\(language, "sem leitura", "no reading"\) : esc\(n\)\}/);
     for (const campo of ["filesConsidered", "filesAnalyzed", "filesInconclusive", "filesExcluded", "filesFailed", "threatsFound"]) {
-      assert.ok(painel.includes(`numero(e.${campo}) ?? "sem leitura"`), `${campo} sem guarda de ausência`);
+      assert.ok(painel.includes(`numero(e.${campo}) ?? text("sem leitura", "no reading")`), `${campo} sem guarda de ausência`);
       assert.equal(painel.includes(`e.${campo} ?? 0`), false, `${campo} substituído por 0`);
     }
   });
 
   test("resultado inconclusivo aparece como parcial no histórico e no PDF", () => {
-    assert.match(painel, /describeScanHistoryOutcome\(e\.status, e\.filesInconclusive\)/);
+    assert.match(painel, /describeScanHistoryOutcome\(e\.status, e\.filesInconclusive, language\)/);
     assert.match(painel, /resultado\.partial \? "icon-tile icon-tile--warn"/);
     assert.match(painel, /resultado\.label && <span className="state-chip state-chip--na">/);
     const corpo = corpoDe("htmlDoRelatorio");
-    assert.match(corpo, /describeScanHistoryOutcome\(e\.status, e\.filesInconclusive\)/);
-    assert.match(corpo, /contagem\("Inconclusivos", e\.filesInconclusive\)/);
+    assert.match(corpo, /describeScanHistoryOutcome\(e\.status, e\.filesInconclusive, language\)/);
+    assert.match(corpo, /contagem\(text\("Inconclusivos", "Inconclusive"\), e\.filesInconclusive, language\)/);
     assert.match(corpo, /esc\(resultado\.label\)/);
   });
 
@@ -347,27 +347,32 @@ describe("R7-L3-FOLLOWUP 5 — o painel diz exatamente o que o serviço sabe", (
     // mostrá-la. As asserções mudaram de ficheiro, não de rigor — e ficam
     // acompanhadas da prova de que o painel já não tem uma segunda cópia.
     const corpo = corpoDe("formatDuration", relatorio);
-    assert.match(corpo, /if \(typeof ms !== "number" \|\| !Number\.isFinite\(ms\) \|\| ms < 0\) return SEM_LEITURA;/,
+    assert.match(corpo, /if \(typeof ms !== "number" \|\| !Number\.isFinite\(ms\) \|\| ms < 0\) return languageText\(language, SEM_LEITURA, "no reading"\);/,
       "número ausente ou negativo não pode aparecer como 0 ms");
     assert.match(corpo, /if \(ms < 1000\) return `\$\{Math\.round\(ms\)\} ms`;/);
     assert.match(corpo, /const segundos = ms \/ 1000;/);
-    assert.match(corpo, /segundos\.toFixed\(1\)\.replace\("\.", ","\)/,
-      "décimo de segundo tem de sair em vírgula (PT-PT)");
+    assert.match(corpo, /const decimal = segundos\.toFixed\(1\);/);
+    assert.match(corpo, /languageText\(language, decimal\.replace\("\.", ","\), decimal\)/,
+      "décimo de segundo sai em vírgula em PT-PT e em ponto em inglês");
     assert.match(corpo, /const minutos = Math\.floor\(segundos \/ 60\);/);
     assert.match(corpo, /if \(minutos < 60\) return `\$\{minutos\} min \$\{resto\} s`;/);
     assert.match(corpo, /return `\$\{horas\} h \$\{minutos % 60\} min`;/);
     assert.equal(painel.includes("function duracao("), false, "o painel voltou a ter a sua própria cópia");
-    assert.match(painel, /\{formatDuration\(e\.durationMs\)\}/);
+    assert.match(painel, /\{formatDuration\(e\.durationMs, language\)\}/);
   });
 
   test("dataHora: PT-PT com guarda para ISO ilegível", () => {
     const corpo = corpoDe("dataHora");
-    assert.match(corpo, /if \(Number\.isNaN\(d\.getTime\(\)\)\) return "data ilegível no registo";/,
+    assert.match(corpo, /if \(Number\.isNaN\(d\.getTime\(\)\)\) return languageText\(language, "data ilegível no registo", "invalid date in record"\);/,
       "ISO ilegível não pode chegar ao ecrã como Invalid Date");
   });
 
   test("âmbito e tipo com nomes próprios: Computador / Pasta escolhida", () => {
-    assert.match(painel, /default: "Computador",\n\s*custom: "Pasta escolhida",/);
+    // O âmbito passou para `describeScanTarget` (scanHistoryReport): um só sítio, nas duas línguas.
+    assert.match(relatorio, /export const TARGET_LABEL_COMPUTER = "Computador";/);
+    assert.match(relatorio, /export const TARGET_LABEL_FOLDER_UNKNOWN = "Pasta escolhida";/);
+    assert.match(relatorio, /languageText\(language, TARGET_LABEL_COMPUTER, "Computer"\)/);
+    assert.match(relatorio, /languageText\(language, TARGET_LABEL_FOLDER_UNKNOWN, "Selected folder"\)/);
     assert.match(painel, /quick: "Rápida",\n\s*full: "Profunda",\n\s*custom: "Pasta",/);
     // O registo nunca leva caminho de utilizador — nem para mostrar, nem para guardar.
     assert.equal(/e\.path|filePath|targetPath/.test(painel), false, "o painel tentou mostrar um caminho do utilizador");
@@ -379,12 +384,12 @@ describe("R7-L3-FOLLOWUP 5 — o painel diz exatamente o que o serviço sabe", (
     assert.match(painel, /setFase\("erro"\)/);
     assert.match(painel, /fase === "sem_ligacao" && \([\s\S]{0,1200}ausência de leitura não é «sem análises»/);
     assert.match(painel, /fase === "pronto" && total === 0 && \([\s\S]{0,1200}Ainda não há análises registadas/);
-    assert.match(painel, /fase === "erro" && \([\s\S]{0,900}\{erro\}/);
+    assert.match(painel, /fase === "erro" && \([\s\S]{0,900}\{erro === null \? null : notaHistorico\(erro, language\)\}/);
     // A tentativa de novo existe, mas é a ação do cabeçalho — não um botão por
     // ramo, e nunca um toast que desaparece sozinho.
     assert.match(painel, /onClick=\{\(\) => void consultar\("inicial"\)\}/);
     assert.match(painel, /disabled=\{fase === "a_consultar"\}/);
-    assert.match(painel, /\n\s*Recarregar\n/);
+    assert.match(painel, /\{text\("Recarregar", "Reload"\)\}/);
     // O texto do vazio só existe dentro do bloco que exige leitura bem-sucedida.
     const iniVazio = painel.indexOf("Ainda não há análises registadas");
     const portaVazio = painel.lastIndexOf('fase === "pronto" && total === 0', iniVazio);
@@ -394,20 +399,20 @@ describe("R7-L3-FOLLOWUP 5 — o painel diz exatamente o que o serviço sabe", (
   test("«Carregar mais» só existe com cursor, e o pedido leva exatamente o cursor", () => {
     assert.match(painel, /\{cursor !== null && \(/);
     assert.match(painel, /await api\(\{ cursor \}\)/);
-    assert.match(painel, /\{aCarregarMais \? "A carregar…" : "Carregar mais"\}/);
+    assert.match(painel, /\{aCarregarMais \? text\("A carregar…", "Loading…"\) : text\("Carregar mais", "Load more"\)\}/);
     assert.match(painel, /if \(cursor === null \|\| aCarregarMais\) return;/);
   });
 
   test("cada item tem «Ver detalhes» e «Exportar PDF», nomeados por data, não por índice", () => {
     assert.match(painel, /aria-expanded=\{expandido\}/);
-    assert.match(painel, /aria-label=\{`\$\{expandido \? "Ocultar" : "Ver"\} detalhes da análise de \$\{dataHora\(e\.startedAt\)\}`\}/);
-    assert.match(painel, /aria-label=\{`Exportar PDF da análise de \$\{dataHora\(e\.startedAt\)\}`\}/);
+    assert.match(painel, /aria-label=\{text\(`\$\{expandido \? "Ocultar" : "Ver"\} detalhes da análise de \$\{dataHora\(e\.startedAt, language\)\}`, `\$\{expandido \? "Hide" : "View"\} scan details for \$\{dataHora\(e\.startedAt, language\)\}`\)\}/);
+    assert.match(painel, /aria-label=\{text\(`Exportar PDF da análise de \$\{dataHora\(e\.startedAt, language\)\}`, `Export PDF for the scan from \$\{dataHora\(e\.startedAt, language\)\}`\)\}/);
     assert.match(painel, /disabled=\{!expandido \|\| estado\.tipo === "a_guardar"\}/);
   });
 
   test("limitações dos motores: só aparecem se o serviço as mediu", () => {
     assert.match(painel, /Array\.isArray\(e\.engineLimitations\) && e\.engineLimitations\.length > 0 && \(/);
-    assert.match(painel, /Limitações medidas:<\/b> \{e\.engineLimitations\.join\(" · "\)\}/);
+    assert.match(painel, /\{text\("Limitações medidas:", "Measured limitations:"\)\}<\/b> \{e\.engineLimitations\.join\(" · "\)\}/);
     // Ausente não é substituído por uma afirmação de «sem limitações».
     assert.equal(/sem limitaç/i.test(textoVisivel), false, "o painel afirma ausência de limitação");
   });
@@ -444,7 +449,7 @@ describe("R7-L3-FOLLOWUP 5 — o painel diz exatamente o que o serviço sabe", (
     assert.match(corpo, /\{ tipo: "inerte" \}/);
     assert.match(corpo, /result\.success && typeof result\.path === "string" && result\.path !== ""/);
     assert.match(corpo, /result\.error \?\? "A gravação não devolveu caminho nem razão/);
-    assert.match(painel, /PDF guardado em: \{estado\.caminho\}/);
+    assert.match(painel, /\{text\("PDF guardado em: ", "PDF saved to: "\)\}\{estado\.caminho\}/);
     assert.equal(/caminho: "C:\\|"C:\\|savePath/.test(painel), false, "caminho inventado no painel");
   });
 
@@ -482,8 +487,8 @@ describe("R7-L3-B 4 — o PDF do relatório liga-se ao caminho real", () => {
   test("canceled não é erro; sucesso só afirma o caminho devolvido", () => {
     assert.match(reports, /if \(result\.canceled === true\) \{\n\s*setPdfEstado\(\{ tipo: "inerte" \}\);/);
     assert.match(reports, /result\.success && typeof result\.path === "string" && result\.path !== ""/);
-    assert.match(reports, /PDF guardado em: \{pdfEstado\.caminho\}/);
-    assert.match(reports, /result\.error \?\? "A gravação não devolveu caminho nem razão/);
+    assert.match(reports, /text\("PDF guardado em:\s*", "PDF saved to:\s*"\)\}\s*\{pdfEstado\.caminho\}/);
+    assert.match(reports, /result\.error \?\? text\("A gravação não devolveu caminho nem razão/);
   });
 
   test("o caminho antigo de impressão continua disponível, como ação explícita", () => {

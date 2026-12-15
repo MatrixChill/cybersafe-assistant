@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../contexts/AppLanguageContext";
 import { activityEventsForDisplay, securityEventPresentation } from "@/lib/securityEventPresentation";
 /** Presentation structure from Design Lab src/SecurityPages.tsx Dashboard.
  * No service access or demo imports: the container supplies measured contracts.
@@ -77,19 +78,27 @@ const readingCopy: Record<ReadPhase, string> = {
   sem_ligacao: "Sem ligação ao serviço",
   erro: "Não foi possível consultar o serviço",
 };
+const readingCopyEn: Record<ReadPhase, string> = {
+  a_consultar: "Reading service status…",
+  pronto: "Service response confirmed",
+  sem_confirmacao: "Reading unconfirmed",
+  sem_ligacao: "No connection to the service",
+  erro: "Could not read the service status",
+};
 export default function LabDashboard(
   p: DashboardProps & { history: HistoryReading },
 ) {
+  const { language, text } = useAppLanguage();
   const { animate, effects } = useAppearance();
   const [details, setDetails] = useState(false),
     [control, setControl] = useState(false),
     [engine, setEngine] = useState<string | null>(null);
-  const engines = engineCards(p.dashboard.engineHealth, p.serviceConnected);
-  const verdict = dashboardVerdict(p.dashboard, p.realtime, p.serviceConnected);
+  const engines = engineCards(p.dashboard.engineHealth, p.serviceConnected, language);
+  const verdict = dashboardVerdict(p.dashboard, p.realtime, p.serviceConnected, language);
   const cpu = cpuUsageDisplay(
-      p.serviceConnected === true ? p.hardware?.cpu : null,
+      p.serviceConnected === true ? p.hardware?.cpu : null, language
     ),
-    ram = ramUsageDisplay(p.serviceConnected === true ? p.hardware?.ram : null);
+    ram = ramUsageDisplay(p.serviceConnected === true ? p.hardware?.ram : null, language);
   const samples = useTelemetryHistory("cpu", 2000);
   // GPU has the same measured-percentage/status contract; reuse the canonical
   // formatter without introducing another availability or percentage policy.
@@ -100,12 +109,12 @@ export default function LabDashboard(
           usageStatus: p.hardware.gpu.usageStatus,
           usageUpdatedAt: p.hardware.gpu.usageUpdatedAt,
         }
-      : null,
+      : null, language
   );
   const presence = gpuPresence(p.serviceConnected === true ? p.hardware?.gpu : null);
   const gpuText = presence === "absent"
-    ? GPU_ABSENT_LABEL
-    : presence === "pending" ? GPU_PENDING_LABEL : gpuUsage.text;
+    ? text(GPU_ABSENT_LABEL, "Not detected")
+    : presence === "pending" ? text(GPU_PENDING_LABEL, "No GPU reading") : gpuUsage.text;
   const current = p.history.phase === "pronto" ? p.history.entry : null;
   const eventPhase =
     p.serviceConnected === false
@@ -121,30 +130,31 @@ export default function LabDashboard(
   return (
     <div
       className="v2-dashboard"
+      lang={language}
       data-testid="v2-dashboard"
       data-reduced={!animate}
     >
       <PageHead
-        eyebrow="CENTRO DE SEGURANÇA"
-        title="O essencial, sob controlo."
-        description="Uma leitura clara da proteção e do desempenho do teu computador."
+        eyebrow={text("CENTRO DE SEGURANÇA", "SECURITY CENTRE")}
+        title={text("O essencial, sob controlo.", "Your security at a glance.")}
+        description={text("Uma leitura clara da proteção e do desempenho do teu computador.", "See the protection and performance of your computer.")}
       >
         <details className="scan-options">
-          <summary className="text-link">Outras análises</summary>
+          <summary className="text-link">{text("Outras análises", "Other scans")}</summary>
           <div className="inset">
             <Button
               data-testid="scan-quick"
               disabled={!p.onScan || p.serviceConnected !== true}
               onClick={() => p.onScan?.("quick")}
             >
-              Análise Rápida
+              {text("Análise Rápida ", "Quick scan ")}
             </Button>
             <Button
               data-testid="scan-full"
               disabled={!p.onScan || p.serviceConnected !== true}
               onClick={() => p.onScan?.("full")}
             >
-              Análise Profunda
+              {text("Análise Profunda ", "Deep scan ")}
             </Button>
             <Button
               data-testid="scan-custom"
@@ -166,7 +176,7 @@ export default function LabDashboard(
                 if (path) p.onScan("custom", path);
               }}
             >
-              Analisar uma Pasta
+              {text("Analisar uma Pasta ", "Scan a folder ")}
             </Button>
           </div>
         </details>
@@ -177,31 +187,31 @@ export default function LabDashboard(
             data-testid="dashboard-nova-analise"
           >
             <FileSearch size={16} />
-            Nova análise
+            {text("Nova análise ", "New scan ")}
           </Button>
         )}
       </PageHead>
       {p.protectionPending && (
         <p className="notice subtle" role="status">
           {p.protectionPending === "starting"
-            ? "A ativar…"
+            ? text("A ativar…", "Turning on…")
             : p.protectionPending === "stopping"
-              ? "A desligar…"
-              : "A pausar…"}{" "}
-          Pedido de proteção em curso.
+              ? text("A desligar…", "Turning off…")
+              : text("A pausar…", "Pausing…")}{" "}
+          {text("Pedido de proteção em curso. ", "Protection request in progress. ")}
         </p>
       )}
       {p.protectionError && (
         <div className="notice" role="alert">
-          <p>Não foi possível aplicar: {p.protectionError}</p>
+          <p>{text("Não foi possível aplicar: ", "Could not apply: ")}{p.protectionError}</p>
           {p.onSetProtection && p.onPauseProtection && (
             <Button onClick={() => setControl(true)}>
-              Ver controlo de proteção
+              {text("Ver controlo de proteção ", "View protection controls ")}
             </Button>
           )}
           {p.onDismissProtectionError && (
             <Button variant="ghost" onClick={p.onDismissProtectionError}>
-              Fechar aviso
+              {text("Fechar aviso ", "Dismiss notice ")}
             </Button>
           )}
         </div>
@@ -212,9 +222,9 @@ export default function LabDashboard(
           <div className="hero-copy">
             <div className="eyebrow">
               <span className="tiny-square" />
-              ESTADO DA PROTEÇÃO
+              {text("ESTADO DA PROTEÇÃO ", "PROTECTION STATUS ")}
             </div>
-            <h2>{p.isLoading ? "A consultar a proteção…" : verdict.title}</h2>
+            <h2>{p.isLoading ? text("A consultar a proteção…", "Checking protection…") : verdict.title}</h2>
             <p>{verdict.description}</p>
             <div className="hero-actions">
               <Button
@@ -226,18 +236,18 @@ export default function LabDashboard(
                   });
                 }}
               >
-                Ver estado dos motores
+                {text("Ver estado dos motores ", "View engine status ")}
                 <ArrowRight size={15} />
               </Button>
               {p.onSetProtection && p.onPauseProtection && (
                 <Button variant="ghost" onClick={() => setControl(true)}>
-                  Controlar proteção
+                  {text("Controlar proteção ", "Control protection ")}
                 </Button>
               )}
               <span className="caption">
                 {p.serviceConnected === true && p.dashboard.engineHealth
-                  ? `Relatório do serviço · ${active} de 4 motores ativos`
-                  : "Motores sem leitura"}
+                  ? text(`Relatório do serviço · ${active} de 4 motores ativos`, `Service report · ${active} of 4 engines active`)
+                  : text("Motores sem leitura", "No engine reading")}
               </span>
             </div>
           </div>
@@ -245,24 +255,24 @@ export default function LabDashboard(
         </Panel>
         <Panel className="last-scan">
           <div className="metric-label">
-            <span>ÚLTIMA ANÁLISE</span>
+            <span>{text("ÚLTIMA ANÁLISE", "LAST SCAN")}</span>
             <Clock3 size={16} />
           </div>
           {current ? (
             <>
               <h2>
                 {current.type === "quick"
-                  ? "Análise rápida"
+                  ? text("Análise rápida", "Quick scan")
                   : current.type === "full"
-                    ? "Análise completa"
-                    : "Análise personalizada"}
+                    ? text("Análise completa", "Full scan")
+                    : text("Análise personalizada", "Custom scan")}
               </h2>
-              <p>{new Date(current.endedAt).toLocaleString("pt-PT")}</p>
+              <p>{new Date(current.endedAt).toLocaleString(language === "en" ? "en-GB" : "pt-PT")}</p>
               <div className="scan-number">
                 {Number.isFinite(current.filesAnalyzed)
                   ? current.filesAnalyzed
                   : "—"}
-                <span>ficheiros analisados</span>
+                <span>{text("ficheiros analisados", "files scanned")}</span>
               </div>
               <Badge
                 tone={
@@ -276,40 +286,40 @@ export default function LabDashboard(
                 }
               >
                 {current.status === "failed"
-                  ? "Falhou"
+                  ? text("Falhou", "Failed")
                   : current.status === "cancelled"
-                    ? "Cancelada"
+                    ? text("Cancelada", "Cancelled")
                     : current.engineLimitations?.length
-                      ? "Cobertura parcial"
-                      : "Concluída"}
+                      ? text("Cobertura parcial", "Partial coverage")
+                      : text("Concluída", "Completed")}
               </Badge>
             </>
           ) : (
             <>
               <h2>
                 {p.history.phase === "pronto"
-                  ? "Ainda sem análises registadas"
-                  : readingCopy[p.history.phase]}
+                  ? text("Ainda sem análises registadas", "No scans recorded yet")
+                  : text(readingCopy[p.history.phase], readingCopyEn[p.history.phase])}
               </h2>
               <p>
                 {p.history.phase === "pronto"
-                  ? "O serviço confirmou uma lista vazia."
-                  : "A ausência de leitura não significa que o histórico esteja vazio."}
+                  ? text("O serviço confirmou uma lista vazia.", "The service confirmed an empty list.")
+                  : text("A ausência de leitura não significa que o histórico esteja vazio.", "The scan history could not be read, so its contents are unknown.")}
               </p>
               <div className="scan-number">
-                —<span>ficheiros</span>
+                —<span>{text("ficheiros", "files")}</span>
               </div>
             </>
           )}
           {p.onOpenScanner && (
             <button className="text-link" onClick={p.onOpenScanner}>
-              Consultar resultados
+              {text("Consultar resultados ", "View results ")}
               <ArrowUpRight size={14} />
             </button>
           )}
           {p.onOpenHistory && (
             <button className="text-link" onClick={p.onOpenHistory}>
-              Ver histórico completo
+              {text("Ver histórico completo ", "View full history ")}
               <ArrowRight size={14} />
             </button>
           )}
@@ -317,10 +327,10 @@ export default function LabDashboard(
       </div>
       <div id="dashboard-engines">
         <SectionTitle
-          title="Os teus motores de análise"
-          detail="Estados independentes. Nenhuma suposição de proteção."
+          title={text("Os teus motores de análise", "Your scan engines")}
+          detail={text("Estados independentes. Nenhuma suposição de proteção.", "Each engine reports its own status. Overall protection depends on the available readings.")}
           onLink={() => setDetails(true)}
-          linkLabel="Explorar motores"
+          linkLabel={text("Explorar motores", "Explore engines")}
         />
       </div>
       <div
@@ -359,9 +369,9 @@ export default function LabDashboard(
             <p>{e.kind}</p>
             <div className="engine-resource">{e.coverage}</div>
             <button className="engine-bottom" onClick={() => setEngine(e.key)}>
-              <span>Último relatório recebido</span>
+              <span>{text("Último relatório recebido", "Last report received")}</span>
               <ArrowUpRight size={15} />
-              <span className="sr-only">Detalhes de {e.name}</span>
+              <span className="sr-only">{text("Detalhes de ", "Details for ")}{e.name}</span>
             </button>
           </div>
         ))}
@@ -369,12 +379,12 @@ export default function LabDashboard(
       <div className="dashboard-bottom">
         <Panel>
           <SectionTitle
-            title="Atividade recente"
-            detail={readingCopy[eventPhase]}
+            title={text("Atividade recente", "Recent activity")}
+            detail={text(readingCopy[eventPhase], readingCopyEn[eventPhase])}
           />
           <div className="activity-list">
             {events.map((e) => {
-              const presentation = securityEventPresentation(e);
+              const presentation = securityEventPresentation(e, language);
               return (
               <div className="activity" key={e.id}>
                 <span
@@ -385,15 +395,15 @@ export default function LabDashboard(
                 <div className="activity-body">
                   <strong className="activity-message" tabIndex={0}>{presentation.text}</strong>
                   <p>{presentation.note}</p>
-                  {presentation.provenance !== "other" && e.summary && (
+                  {(presentation.provenance !== "other" || language === "en") && e.summary && (
                     <details className="activity-original">
-                      <summary>Ver registo original</summary>
-                      <pre tabIndex={0}>{e.summary}</pre>
+                      <summary>{text("Ver registo original", "View original record")}</summary>
+                      <pre lang="pt-PT" tabIndex={0}>{e.summary}</pre>
                     </details>
                   )}
                 </div>
                 <time>
-                  {new Date(e.timestamp).toLocaleTimeString("pt-PT", {
+                  {new Date(e.timestamp).toLocaleTimeString(language, {
                     hour: "2-digit",
                     minute: "2-digit",
                   })}
@@ -404,22 +414,22 @@ export default function LabDashboard(
             {!events.length && (
               <p>
                 {eventPhase === "pronto"
-                  ? "Sem eventos nesta consulta confirmada."
-                  : "Sem uma lista atual confirmada. Nenhum evento é inventado."}
+                  ? text("Sem eventos nesta consulta confirmada.", "No events in this confirmed reading.")
+                  : text("Sem uma lista atual confirmada. Nenhum evento é inventado.", "No current event list has been confirmed.")}
               </p>
             )}
           </div>
         </Panel>
         <Panel className="pc-summary">
           <SectionTitle
-            title="O teu computador"
+            title={text("O teu computador", "Your computer")}
             onLink={p.onOpenPC}
             linkLabel="PC Center"
           />
           <div className="mini-metrics">
             {[
               ["CPU", cpu.text],
-              ["Memória", ram.text],
+              [text("Memória", "Memory"), ram.text],
               ["GPU", gpuText],
             ].map(([label, value]) => (
               <div key={label}>
@@ -431,21 +441,21 @@ export default function LabDashboard(
           {cpu.state === "available" && p.serviceConnected === true ? (
             <Chart
               values={samples.map((s) => s.value)}
-              label="CPU: amostras medidas pelo serviço"
+              label={text("CPU: amostras medidas pelo serviço", "CPU samples measured by the service")}
             />
           ) : (
             <p>
               {cpu.state === "stale"
-                ? "Gráfico suspenso: última leitura de CPU."
-                : "Ainda sem série de telemetria confirmada."}
+                ? text("Gráfico suspenso: última leitura de CPU.", "Chart paused. Showing the last CPU reading.")
+                : text("Ainda sem série de telemetria confirmada.", "No confirmed telemetry series yet.")}
             </p>
           )}
           <div className="panel-foot">
-            <span>Telemetria do serviço</span>
+            <span>{text("Telemetria do serviço", "Service telemetry")}</span>
             <span>
               {cpu.updatedAt
                 ? new Date(cpu.updatedAt).toLocaleTimeString("pt-PT")
-                : "Instante não comunicado"}
+                : text("Instante não comunicado", "Time not reported")}
             </span>
           </div>
         </Panel>
@@ -455,7 +465,7 @@ export default function LabDashboard(
         <details className="dashboard-alerts">
           <summary>
             <AlertTriangle size={14} />
-            Alertas reportados ({p.dashboard.alerts.length})
+            {text(`Alertas reportados (${p.dashboard.alerts.length})`, `Reported alerts (${p.dashboard.alerts.length})`)}
           </summary>
           {p.dashboard.alerts.map((a) => (
             <p key={a.id}>
@@ -480,19 +490,22 @@ export default function LabDashboard(
             {selected.label}
           </Badge>
           <p className="dialog-copy">
-            {selected.coverage}. Este estado descreve o último relatório
-            recebido; a sua idade não é afirmada.
+            {selected.coverage}
+            {text(
+              ". Este estado descreve o último relatório recebido; a sua idade não é afirmada.",
+              ". This status describes the last report received; its age is not stated.",
+            )}
           </p>
           <div className="inset">
             {/* Frase curta normalizada na vista principal; o texto técnico do
                 provider (ENOENT, caminhos) só dentro do detalhe técnico. */}
             <p>
-              {selected.friendly?.texto ?? "Sem detalhe confirmado pelo serviço."}
+              {selected.friendly?.texto ?? text("Sem detalhe confirmado pelo serviço.", "No detail confirmed by the service.")}
             </p>
             {selected.friendly?.contexto && <p className="dialog-copy">{selected.friendly.contexto}</p>}
             {selected.report?.detail && (
               <details>
-                <summary>Detalhe técnico</summary>
+                <summary>{text("Detalhe técnico", "Technical detail")}</summary>
                 <p className="font-mono break-all">{selected.report.detail}</p>
               </details>
             )}
@@ -504,13 +517,13 @@ export default function LabDashboard(
                 setDetails(true);
               }}
             >
-              Ver diagnóstico completo
+              {text("Ver diagnóstico completo ", "View full diagnostics ")}
             </Button>
           </div>
         </Modal>
       )}
       {control && p.onSetProtection && p.onPauseProtection && (
-        <Modal title="Controlo de proteção" onClose={() => setControl(false)}>
+        <Modal title={text("Controlo de proteção", "Protection controls")} onClose={() => setControl(false)}>
           <ProtectionControl
             realtime={p.realtime}
             pending={p.protectionPending ?? null}

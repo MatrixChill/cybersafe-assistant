@@ -120,6 +120,6 @@ describe("Claro/Escuro em Configurações → Aparência", () => {
     // tradutor `setThemeMode`. A asserção continua a fixar o mesmo: o handler
     // passa o id DA opção, não um valor fixo.
     assert.match(settings, /onClick=\{\(\) => setThemeMode\(option\.id\)\}/, "o botão do modo não chama setThemeMode com o id da opção");
-    assert.match(settings, /const THEME_MODE_OPTIONS: \{ id: ThemeMode; label: string \}\[\]/, "as opções do modo têm de ser tipadas por ThemeMode");
+    assert.match(settings, /const THEME_MODE_OPTIONS: \{ id: ThemeMode; label: \[string, string\] \}\[\]/, "as opções do modo têm de ser tipadas por ThemeMode e ter dois rótulos");
   });
 });

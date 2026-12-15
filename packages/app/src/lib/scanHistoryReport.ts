@@ -20,7 +20,7 @@
  *     a lista de unidades, o rótulo fica EXATAMENTE como estava — nunca se
  *     adivinha que uma pasta é USB por causa da letra.
  */
-import type { UsbDeviceState } from "@cybersafe/shared-types";
+import { languageText, type AppLanguage, type UsbDeviceState } from "@cybersafe/shared-types";
 
 /** Tipos de alvo que o histórico/scanner consegue distinguir sem adivinhar. */
 export type ScanTargetKind = "default" | "custom" | "folder" | "file";
@@ -40,20 +40,20 @@ export interface ScanHistoryOutcome {
 }
 
 /** A conclusão do scan e a conclusão dos motores são estados diferentes. */
-export function describeScanHistoryOutcome(status: string, filesInconclusive: unknown): ScanHistoryOutcome {
+export function describeScanHistoryOutcome(status: string, filesInconclusive: unknown, language: AppLanguage = "pt-PT"): ScanHistoryOutcome {
   if (status !== "completed") return { label: null, partial: false };
   if (
     typeof filesInconclusive !== "number" ||
     !Number.isInteger(filesInconclusive) ||
     filesInconclusive < 0
   ) {
-    return { label: "Estado conclusivo dos motores não reportado", partial: true };
+    return { label: languageText(language, "Estado conclusivo dos motores não reportado", "Engine conclusiveness was not reported"), partial: true };
   }
   if (filesInconclusive === 0) return { label: null, partial: false };
   return {
     label: filesInconclusive === 1
-      ? "Parcial — 1 resultado inconclusivo"
-      : `Parcial — ${filesInconclusive} resultados inconclusivos`,
+      ? languageText(language, "Parcial — 1 resultado inconclusivo", "Partial — 1 inconclusive result")
+      : languageText(language, `Parcial — ${filesInconclusive} resultados inconclusivos`, `Partial — ${filesInconclusive} inconclusive results`),
     partial: true,
   };
 }
@@ -89,14 +89,15 @@ const SEM_LEITURA = "sem leitura";
  * Um valor ausente, não finito ou negativo devolve «sem leitura»: ausência não é
  * zero, e uma duração não medida não se apresenta como 0 ms.
  */
-export function formatDuration(ms: unknown): string {
-  if (typeof ms !== "number" || !Number.isFinite(ms) || ms < 0) return SEM_LEITURA;
+export function formatDuration(ms: unknown, language: AppLanguage = "pt-PT"): string {
+  if (typeof ms !== "number" || !Number.isFinite(ms) || ms < 0) return languageText(language, SEM_LEITURA, "no reading");
   if (ms < 1000) return `${Math.round(ms)} ms`;
   const segundos = ms / 1000;
   if (segundos < 60) {
     // Abaixo de 10 s mantém-se o décimo: 3,4 s diz mais do que 3 s. O separador
     // decimal é o de PT-PT (vírgula): `toFixed` devolveria «3.4 s».
-    return `${segundos < 10 ? segundos.toFixed(1).replace(".", ",") : Math.round(segundos)} s`;
+    const decimal = segundos.toFixed(1);
+    return `${segundos < 10 ? languageText(language, decimal.replace(".", ","), decimal) : Math.round(segundos)} s`;
   }
   const minutos = Math.floor(segundos / 60);
   const resto = Math.round(segundos % 60);
@@ -166,6 +167,7 @@ export function targetNameFromPath(path: unknown): string | null {
 export function describeScanTarget(
   target: ScanTargetInput | null | undefined,
   drivesSnapshot: readonly UsbDeviceState[] | null | undefined,
+  language: AppLanguage = "pt-PT",
 ): string {
   const alvo: ScanTargetInput =
     target && typeof target === "object" ? target : { kind: "custom" };
@@ -174,8 +176,8 @@ export function describeScanTarget(
   if (unidade) return usbTargetLabel(unidade);
 
   const nome = targetNameFromPath(alvo.path);
-  if (alvo.kind === "file" && nome) return `Ficheiro ${nome}`;
-  if (alvo.kind === "folder" && nome) return `Pasta ${nome}`;
-  if (alvo.kind === "default") return TARGET_LABEL_COMPUTER;
-  return TARGET_LABEL_FOLDER_UNKNOWN;
+  if (alvo.kind === "file" && nome) return languageText(language, `Ficheiro ${nome}`, `File ${nome}`);
+  if (alvo.kind === "folder" && nome) return languageText(language, `Pasta ${nome}`, `Folder ${nome}`);
+  if (alvo.kind === "default") return languageText(language, TARGET_LABEL_COMPUTER, "Computer");
+  return languageText(language, TARGET_LABEL_FOLDER_UNKNOWN, "Selected folder");
 }

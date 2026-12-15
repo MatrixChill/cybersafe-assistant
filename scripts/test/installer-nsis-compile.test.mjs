@@ -27,9 +27,10 @@ for (const mode of ['per-user','with-license','all-users']) {
   fs.mkdirSync(evidenceDir,{recursive:true});
   const dir=fs.mkdtempSync(path.join(evidenceDir,'compile-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-  const pkg=JSON.parse(fs.readFileSync(path.join(root,'packages/desktop/package.json'),'utf8'));
   const generator=new NsisScriptGenerator();
-  const config=new LangConfigurator(pkg.build.nsis);
+  // This fixture compiles the historical hook, whose LangStrings still cover
+  // all of the original languages. The active Orbital fixture uses package.json.
+  const config=new LangConfigurator({});
   generator.addIncludeDir(win(templates));
   generator.addIncludeDir(win(path.join(templates,'include')));
   generator.addPluginDir('x86-unicode',win(path.join(resources,'plugins/x86-unicode')));

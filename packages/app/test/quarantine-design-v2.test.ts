@@ -5,6 +5,7 @@ import * as React from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import QuarantinePage from "../src/pages/QuarantinePage";
+import { AppLanguageContext } from "../src/contexts/AppLanguageContext";
 import type { QuarantineEntry } from "@cybersafe/shared-types";
 
 /**
@@ -121,6 +122,16 @@ describe("TP QUARANTINE V2 — nomes acessíveis e disclosure ligada", () => {
     assert.ok(nomes.includes("Restaurar ameaca.dll para o local original"));
     assert.ok(nomes.includes("Eliminar outra.dll permanentemente"));
     assert.ok(!nomes.includes("Ver detalhes"), "o rótulo igual em todas as linhas voltou");
+  });
+
+  test("English labels describe the operation and preserve the original file name", () => {
+    const fileName = "relatório final.txt";
+    const html = renderToStaticMarkup(createElement(AppLanguageContext.Provider, {
+      value: { language: "en", setLanguage: () => {} },
+    }, createElement(QuarantinePage, { entries: [entrada({ fileName })], onChanged: () => {}, embedded: true })));
+    assert.match(html, /aria-label="View details for relatório final\.txt"/);
+    assert.match(html, /aria-label="Restore relatório final\.txt to its original location"/);
+    assert.match(html, /aria-label="Permanently delete relatório final\.txt"/);
   });
 
   test("o botão de detalhes declara estado e alvo", () => {
@@ -250,7 +261,7 @@ describe("TP QUARANTINE V2 — prova estática dos ramos que o SSR não clica", 
     assert.notEqual(lugarTexto, -1, "faltava o texto do resultado");
     assert.ok(lugarPapel < lugarTexto, "o papel vem depois do texto, não anuncia nada");
     portadorAntesDoTexto(ramo("{emCurso && ("), "status", "A comunicar com o serviço", "voo em curso");
-    assert.match(fontePagina, /aria-label=\{QUARENTENA_ATUALIZAR_ARIA\}/, "a recarga é anunciada por nome");
+    assert.match(fontePagina, /aria-label=\{text\(QUARENTENA_ATUALIZAR_ARIA, "Refresh quarantine from the service"\)\}/, "a recarga é anunciada por nome");
   });
 
   test("V4: nada do resultado fica dependente da linha existir", () => {
@@ -279,6 +290,6 @@ describe("TP QUARANTINE V2 — prova estática dos ramos que o SSR não clica", 
     for (const campo of ["detectionReason", "engine", "restoredAt"]) {
       assert.match(fontePagina, new RegExp(`entry\\.${campo} &&`), `${campo} passou a ser inventado`);
     }
-    assert.match(fontePagina, /entry\.sha256 \|\| "não disponível"/);
+    assert.match(fontePagina, /entry\.sha256 \|\| text\("não disponível", "unavailable"\)/);
   });
 });

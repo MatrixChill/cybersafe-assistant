@@ -109,8 +109,8 @@ test("o shell cede largura real à área principal (sem novo sistema de janelas)
 test("os três modos ficam alcançáveis: flutuante, lateral e minimizada", () => {
   assert.match(assistant, /Abrir painel lateral/, "falta a opção de painel no menu");
   assert.match(assistant, /persistLauncherMode\("panel"\)/, "o modo painel não é persistido");
-  assert.match(assistant, /aria-label="Voltar a flutuar"/, "não há caminho de volta ao flutuante");
-  assert.match(assistant, /aria-label="Minimizar a Matrix"/, "não há caminho para minimizada");
+  assert.match(assistant, /aria-label=\{translate\("Voltar a flutuar", "Float again"\)\}/, "não há caminho de volta ao flutuante");
+  assert.match(assistant, /aria-label=\{translate\("Minimizar a Matrix", "Minimise MATRIX"\)\}/, "não há caminho para minimizada");
   assert.match(assistant, /launcherMode === "panel"[\s\S]{0,200}persistLauncherMode\("floating"\)/, "fechar o painel não devolve o avatar");
 });
 

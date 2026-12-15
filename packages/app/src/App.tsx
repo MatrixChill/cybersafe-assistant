@@ -17,12 +17,15 @@ import type {
 } from "@cybersafe/shared-types";
 import { normalizeProcessListResult } from "@cybersafe/shared-types";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
+import { useAppLanguage } from "./contexts/AppLanguageContext";
 import { accountEntrySurface, type AccountPolicy } from "./lib/accountEntryPolicy";
 import { AppearanceProvider, useAppearance } from "./contexts/AppearanceContext";
 import { deriveProtectionLevel } from "./lib/protectionHealth";
+import { loadAppLanguage } from "./lib/appLanguage";
+import { languageText } from "@cybersafe/shared-types";
 import { protectionOverview } from "./lib/protectionOverview";
 import { deriveLoadingState, DEFAULT_STARTUP_TIMEOUT_MS } from "./lib/loadingStates";
-import { deriveBootReadiness, limitedSessionNowReady, BOOT_COPY, mostraAvisoDeModoLimitado, pendingReadings, type BootPhase } from "./lib/bootReadiness";
+import { bootCopy, deriveBootReadiness, limitedSessionNowReady, mostraAvisoDeModoLimitado, pendingReadings, type BootPhase } from "./lib/bootReadiness";
 import { classificarLeitura, resumoSync } from "./lib/serviceSyncStatus";
 import { instanteDeLeituraValida } from "./lib/processListState";
 import { buildMatrixContext } from "./lib/matrixContext";
@@ -57,6 +60,7 @@ import { BootScreen, type BootStep } from "./components/BootScreen";
 import { AppTitleBar } from "./components/AppTitleBar";
 import { hasSeenOnboarding } from "./lib/onboarding";
 import { toastTypeLabel } from "./lib/toastCopy";
+import { securityEventTypeLabel } from "./lib/securityEventPresentation";
 import { cpuUsageDisplay } from "./lib/cpuUsage";
 import { ramUsageDisplay } from "./lib/ramUsageDisplay";
 import { hardwarePollingPolicy } from "./lib/smartOptimization";
@@ -86,6 +90,8 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
   render() {
     if (this.state.error) {
       if (this.props.fallback) return this.props.fallback;
+      // Classe fora do contexto React de idioma: lê a preferência guardada.
+      const language = loadAppLanguage();
       return (
         <div className="auth-page">
           <div className="auth-bg-gradient" />
@@ -93,13 +99,13 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
             <div className="p-4 rounded-full bg-destructive/10 border border-destructive/30">
               <AlertCircle className="w-10 h-10 text-destructive" />
             </div>
-            <h1 className="text-xl font-bold font-mono text-foreground">Erro no renderer</h1>
+            <h1 className="text-xl font-bold font-mono text-foreground">{languageText(language, "Erro no renderer", "Interface error")}</h1>
             <p className="text-sm text-muted-foreground">
-              Não foi possível carregar esta área do CyberSafe.
+              {languageText(language, "Não foi possível carregar esta área do CyberSafe.", "This area of CyberSafe could not be loaded.")}
             </p>
             <details className="w-full text-left">
               <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors">
-                Detalhes técnicos
+                {languageText(language, "Detalhes técnicos", "Technical details")}
               </summary>
               <pre className="mt-2 text-[11px] font-mono text-destructive/80 bg-destructive/5 border border-destructive/20 rounded-lg p-3 overflow-auto max-h-48">
                 {this.state.error.message}
@@ -111,7 +117,7 @@ class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNod
               onClick={() => { this.setState({ error: null }); window.location.reload(); }}
               className="mt-2 px-6 py-2.5 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all"
             >
-              Tentar novamente
+              {languageText(language, "Tentar novamente", "Try again")}
             </button>
           </div>
         </div>
@@ -170,6 +176,7 @@ function buildDashboard(protection: ProtectionState | null, threats: ThreatEvent
 
 function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}) {
   const { user, logout } = useAuth();
+  const { language, messages, text } = useAppLanguage();
   const { identity, effects } = useAppearance();
   const [page, setPage] = useState<Page>("dashboard");
   const [protection, setProtection] = useState<ProtectionState | null>(null);
@@ -749,7 +756,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
     syncRecusas,
     elapsedMs: Date.now() - startedAtRef.current,
     timeoutMs: DEFAULT_STARTUP_TIMEOUT_MS,
-  });
+  }, language);
 
   /**
    * Uma avaria REAL de qualquer uma das sete leituras tem de ser visível mesmo
@@ -775,7 +782,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
     syncError: error,
     syncRecusas,
     pastDeadline: bootPastDeadline,
-  });
+  }, language);
+  const bootMessages = bootCopy(language);
 
   // Um facto confirmado abre a moldura sem esperar pelo relógio; UNKNOWN nunca
   // abre sozinho — a entrada em modo limitado é o clique explícito do ecrã.
@@ -793,14 +801,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
    * Um passo só fica «activo» enquanto houver uma espera a decorrer.
    */
   const bootSteps: BootStep[] = [
-    { label: "A verificar estado da proteção", status: bootReadiness.confirmed.protection ? "done" : "active" },
-    { label: "A ligar ao serviço", status: bootReadiness.confirmed.service ? "done" : "pending" },
+    { label: text("A verificar estado da proteção", "Checking protection status"), status: bootReadiness.confirmed.protection ? "done" : "active" },
+    { label: text("A ligar ao serviço", "Connecting to the service"), status: bootReadiness.confirmed.service ? "done" : "pending" },
     {
-      label: "A verificar estado do computador",
+      label: text("A verificar estado do computador", "Checking computer status"),
       status: bootReadiness.confirmed.pcState ? "done" : bootReadiness.confirmed.service ? "active" : "pending",
     },
     {
-      label: "A carregar sensores",
+      label: text("A carregar sensores", "Reading sensors"),
       status: bootReadiness.confirmed.hardware ? "done" : bootReadiness.confirmed.pcState ? "active" : "pending",
     },
   ];
@@ -946,14 +954,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                   Business Security Center
                 </h1>
                 <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                  Esta funcionalidade está disponível para contas Business.
+                  {text("Esta funcionalidade está disponível para contas Business.", "This feature is available for Business accounts.")}
                 </p>
                 <div className="flex justify-center">
                   <button
                     onClick={() => setPage("dashboard")}
                     className="px-5 py-2.5 bg-primary text-primary-foreground font-mono text-sm rounded-lg hover:bg-primary/90 transition-all"
                   >
-                    Voltar ao Painel
+                    {text("Voltar ao Painel", "Back to Dashboard")}
                   </button>
                 </div>
               </div>
@@ -982,31 +990,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   // largura. O App.tsx só integra conteúdo + sidebar em layout único e
   // nunca duplica a faixa. O contexto da página é comunicado na faixa quando
   // a rota o permite, nunca pela barra de navegação.
-  const activePageTitle: TitlebarPageLabel = (
-    page === "dashboard"
-      ? "Painel"
-      : page === "pccenter"
-        ? "PC Center"
-        : page === "threats" || page === "quarantine"
-          ? "Ameaças"
-          : page === "scanner"
-            ? "Análise de Segurança"
-            : page === "monitor"
-              ? "Monitor em Tempo Real"
-              : page === "taskmanager"
-                ? "Gestor de Tarefas"
-                : page === "otimizar"
-                  ? "Otimizar"
-                  : page === "simulator"
-                    ? "Simulador"
-                    : page === "reports"
-                      ? "Relatórios"
-                      : page === "settings"
-                        ? "Configurações"
-                        : page === "business"
-                          ? "Business Center"
-                          : ""
-  ) as TitlebarPageLabel;
+  const activePageTitle: TitlebarPageLabel = messages.navigation[page];
 
   // Sincroniza o contexto da página com a faixa: o rótulo derivado da rota chega
   // à barra sem duplicar marca, arrasto ou IPC. Apenas para o estado atual da faixa;
@@ -1025,24 +1009,27 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   // o utilizador sem saber se falta o serviço, o PC ou os sensores. Quando o
   // DEGRADED vem de um componente limitado (e não de uma leitura em falta),
   // diz-se isso — nunca se inventa uma leitura ausente.
-  const leiturasEmFalta = pendingReadings(bootReadiness.confirmed);
+  const leiturasEmFalta = pendingReadings(bootReadiness.confirmed, language);
+  const leiturasCompletas = Object.values(bootReadiness.confirmed).every(Boolean);
   // A mesma decisao do Dashboard/modal. Nunca uma comparacao de texto: a
   // copia muda e o estado nao.
-  const protecaoVisao = protectionOverview(dashboard, realtimeInfo, serviceConnected);
+  const protecaoVisao = protectionOverview(dashboard, realtimeInfo, serviceConnected, language);
   const motoresOperacionais = protecaoVisao.kind === "operational-network-off";
   const faixaSessao =
     serviceConnected === null
-      ? "Estado do serviço ainda não lido"
+      ? text("Estado do serviço ainda não lido", "Service status not read yet")
       : serviceConnected === false
-        ? "Serviço de proteção indisponível"
+        ? text("Serviço de proteção indisponível", "Protection service unavailable")
         : loadingState.state === "READY"
-          ? "Serviço ligado — leituras confirmadas"
+          ? text("Serviço ligado — leituras confirmadas", "Service connected — readings confirmed")
           : loadingState.state === "DEGRADED"
-            ? leiturasEmFalta === "nenhuma leitura em falta"
-              ? motoresOperacionais ? "4 de 4 motores ativos · Proteção de rede avançada não ativada" : "Serviço ligado com componentes limitados"
-              : `Serviço ligado com leituras incompletas: ${leiturasEmFalta}`
+            ? leiturasCompletas
+              ? motoresOperacionais
+                ? text("4 de 4 motores ativos · Proteção de rede avançada não ativada", "4 of 4 engines active · Advanced network protection not enabled")
+                : text("Serviço ligado com componentes limitados", "Service connected with limited components")
+              : text(`Serviço ligado com leituras incompletas: ${leiturasEmFalta}`, `Service connected with incomplete readings: ${leiturasEmFalta}`)
             : loadingState.state === "REFUSED"
-              ? `Leituras recusadas pelo gate: ${syncRecusas}`
+              ? text(`Leituras recusadas pelo gate: ${syncRecusas}`, `Readings refused by session policy: ${syncRecusas}`)
               : loadingState.text;
 
   return (
@@ -1050,14 +1037,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
       "cs-v2 cs-v2-shell titlebar-offset bg-background cs-shell text-foreground overflow-hidden font-sans selection:bg-primary/30 relative"
     )}>
       {/* Conteúdo principal: barra única já montada acima + sidebar + página. */}
-        <div className="state-ribbon" role="region" aria-label="Estado da sessão">
+        <div className="state-ribbon" lang={language} role="region" aria-label={text("Estado da sessão", "Session status")}>
           <span>
             <ShieldCheck size={12} aria-hidden />
             CYBERSAFE ASSISTANT
           </span>
           <span>
             {faixaSessao}
-            {bootPhase === "limited" ? " · sessão em modo limitado" : ""}
+            {bootPhase === "limited" ? text(" · sessão em modo limitado", " · limited session") : ""}
           </span>
         </div>
 
@@ -1080,8 +1067,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             ameaças, e diz-lo com essa palavra para ninguém ler «zero» como
             «nunca aconteceu nada». O avatar usa o nome da conta. */}
         <div className="topbar">
-          <div className="breadcrumbs">
-            Workspace
+          <div className="breadcrumbs" lang={language}>
+            {messages.shell.workspace}
             <ChevronRight size={12} aria-hidden />
             <strong>{activePageTitle}</strong>
           </div>
@@ -1090,10 +1077,11 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             <button
               type="button"
               className="icon-button"
+              lang={language}
               aria-label={
                 toasts.length === 0
-                  ? "Sem avisos activos nesta janela"
-                  : `Ver os ${toasts.length} ${toasts.length === 1 ? "aviso activo" : "avisos activos"} nesta janela`
+                  ? messages.shell.noAlerts
+                  : messages.shell.activeAlerts(toasts.length)
               }
               onClick={() => setPage("threats")}
             >
@@ -1101,9 +1089,9 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               {toasts.length > 0 && <i aria-hidden />}
             </button>
             {!user && onOpenAccount ? (
-              <button type="button" className="rounded-md border border-border px-3 py-1 text-sm" onClick={onOpenAccount}>Iniciar sessão</button>
+              <button type="button" lang={language} className="rounded-md border border-border px-3 py-1 text-sm" onClick={onOpenAccount}>{messages.shell.signIn}</button>
             ) : (
-              <span className="user-avatar" title={user?.name ?? "Sem sessão"} aria-hidden>
+              <span lang={language} className="user-avatar" title={user?.name ?? messages.shell.signedOut} aria-hidden>
                 {(user?.name ?? "?").trim().charAt(0).toUpperCase()}
               </span>
             )}
@@ -1117,14 +1105,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               )} data-cs-page={page} data-presentation={page==="dashboard"?"lab-v2":"legacy"}
           >
             {mostraAvisoDeModoLimitado(bootPhase, bootReadiness) && (
-              <div className="m-4 p-3 bg-secondary/40 border border-border text-muted-foreground text-xs font-mono rounded flex items-start gap-2">
+              <div lang={language} className="m-4 p-3 bg-secondary/40 border border-border text-muted-foreground text-xs font-mono rounded flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold">{BOOT_COPY.limitedBannerTitle}</p>
+                  <p className="font-bold">{bootMessages.limitedBannerTitle}</p>
                   {/* O texto vem da prontidão: com o serviço ligado mas leituras
                       em falta, dizer «sem confirmação do serviço» seria falso. */}
                   <p className="mt-0.5 opacity-90 leading-snug">
-                    {bootReadiness.limitation ?? BOOT_COPY.limitedBannerDetail}
+                    {bootReadiness.limitation ?? bootMessages.limitedBannerDetail}
                   </p>
                   <p className="mt-0.5 opacity-80 leading-snug">{bootReadiness.detail}</p>
                 </div>
@@ -1132,10 +1120,10 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             )}
 
             {(loadingState.state === "UNAVAILABLE" || loadingState.state === "ERROR" || falhaSyncVisivel) && (
-              <div role="alert" className="m-4 p-3 bg-destructive/10 border border-destructive/50 text-destructive text-xs font-mono rounded flex items-start gap-2">
+              <div lang={language} role="alert" className="m-4 p-3 bg-destructive/10 border border-destructive/50 text-destructive text-xs font-mono rounded flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold">{falhaSyncVisivel ? error : loadingState.text}</p>
+                  <p className="font-bold" lang={falhaSyncVisivel ? "pt-PT" : language}>{falhaSyncVisivel ? error : loadingState.text}</p>
                   {!falhaSyncVisivel && (
                     <p className="mt-0.5 opacity-90 leading-snug">{loadingState.detail}</p>
                   )}
@@ -1146,14 +1134,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                     onClick={() => { void fetchSnapshot(true); }}
                     className="shrink-0 px-2.5 py-1 rounded border border-destructive/50 hover:bg-destructive/10 transition-colors"
                   >
-                    Tentar novamente
+                    {text("Tentar novamente", "Try again")}
                   </button>
                 )}
               </div>
             )}
 
             {loadingState.state === "REFUSED" && (
-              <div className="m-4 p-3 bg-secondary/40 border border-border text-muted-foreground text-xs font-mono rounded flex items-start gap-2">
+              <div lang={language} className="m-4 p-3 bg-secondary/40 border border-border text-muted-foreground text-xs font-mono rounded flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
                   <p className="font-bold">{loadingState.text}</p>
@@ -1178,7 +1166,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
           </main>
 
         {/* Notificações: posicionadas absolutamente em cima do conteúdo, nunca dentro da faixa estrutural. */}
-        <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 w-80">
+        <div lang={language} className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 w-80">
           <AnimatePresence>
             {toasts.map(({ id, event }) => (
               <motion.div
@@ -1193,8 +1181,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-mono text-cyber-red uppercase tracking-widest font-bold">{event.type === "process.exited" ? "Saída observada" : event.type === "process.killed" ? "Evento de processo" : toastTypeLabel(event.type)}</span>
+                    <span className="text-[10px] font-mono text-cyber-red uppercase tracking-widest font-bold">
+                      {event.type === "process.exited" ? text("Saída observada", "Exit observed")
+                        : event.type === "process.killed" ? text("Evento de processo", "Process event")
+                          : language === "en" ? securityEventTypeLabel(event.type, language) : toastTypeLabel(event.type)}
+                    </span>
                     <button
+                      type="button"
+                      aria-label={text("Fechar aviso", "Dismiss alert")}
                       onClick={() => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
                       className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
                     >
@@ -1202,7 +1196,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                     </button>
                   </div>
                   <SecurityEventMessage event={event} />
-                  <p className="text-[10px] text-muted-foreground mt-1 leading-tight">{new Date(event.timestamp).toLocaleString("pt-PT")}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1 leading-tight">{new Date(event.timestamp).toLocaleString(language)}</p>
                 </div>
               </motion.div>
             ))}
@@ -1235,11 +1229,12 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
 }
 
 function AuthLoadingScreen() {
+  const { language, text } = useAppLanguage();
   // Mesma moldura do BootScreen (auth-page, logo, título, subtítulo): a
   // verificação de sessão e o arranque lêem-se como um único ecrã, não como
   // dois painéis diferentes em sequência.
   return (
-    <div className="auth-page relative overflow-hidden">
+    <div lang={language} className="auth-page relative overflow-hidden">
       <div className="auth-bg-gradient" />
       <div className="absolute inset-0 cyber-grid opacity-20 pointer-events-none" />
       <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/8 rounded-full blur-[150px] pointer-events-none" />
@@ -1250,11 +1245,11 @@ function AuthLoadingScreen() {
         </div>
         <div className="text-center">
           <h1 className="text-2xl font-bold font-mono tracking-tight text-foreground">CyberSafe</h1>
-          <p className="text-[11px] text-muted-foreground font-mono mt-1 tracking-wide">Centro Inteligente de Segurança e Saúde do PC</p>
+          <p className="text-[11px] text-muted-foreground font-mono mt-1 tracking-wide">{text("Centro Inteligente de Segurança e Saúde do PC", "Computer security and health centre")}</p>
         </div>
         <div className="flex items-center gap-2">
           <Loader2 className="w-4 h-4 text-primary animate-spin" />
-          <p className="text-xs text-muted-foreground font-mono">A verificar a sua sessão...</p>
+          <p className="text-xs text-muted-foreground font-mono">{text("A verificar a sua sessão...", "Checking your session…")}</p>
         </div>
       </div>
     </div>

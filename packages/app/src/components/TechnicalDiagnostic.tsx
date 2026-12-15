@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 /** Display/copy boundary only: never changes the source diagnostic or logs. */
 export function redactDiagnostic(text: string): string {
@@ -13,6 +14,7 @@ export function redactDiagnostic(text: string): string {
 }
 
 export function TechnicalDiagnostic({ summary, details }: { summary: string; details?: string | null }) {
+  const { text } = useAppLanguage();
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const safeDetails = details ? redactDiagnostic(details) : null;
   async function copy() {
@@ -29,13 +31,13 @@ export function TechnicalDiagnostic({ summary, details }: { summary: string; det
       <p className="text-muted-foreground">{redactDiagnostic(summary)}</p>
       {safeDetails && (
         <details data-testid="technical-diagnostic" className="mt-2 min-w-0 max-w-full">
-          <summary className="cursor-pointer text-primary font-medium">Ver mais detalhes</summary>
+          <summary className="cursor-pointer text-primary font-medium">{text("Ver mais detalhes", "Show more details")}</summary>
           <div className="mt-2 min-w-0 max-w-full rounded-md border border-border bg-secondary/40 p-3">
-            <pre tabIndex={0} aria-label="Detalhes técnicos" className="max-h-48 min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[11px] text-muted-foreground">{safeDetails}</pre>
+            <pre tabIndex={0} aria-label={text("Detalhes técnicos", "Technical details")} className="max-h-48 min-w-0 max-w-full overflow-y-auto whitespace-pre-wrap [overflow-wrap:anywhere] font-mono text-[11px] text-muted-foreground">{safeDetails}</pre>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={() => { void copy(); }}>Copiar detalhes</Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => { void copy(); }}>{text("Copiar detalhes", "Copy details")}</Button>
               <span role="status" className="text-xs text-muted-foreground">
-                {copyState === "copied" ? "Detalhes copiados." : copyState === "failed" ? "Não foi possível copiar. Selecione o texto para o copiar manualmente." : ""}
+                {copyState === "copied" ? text("Detalhes copiados.", "Details copied.") : copyState === "failed" ? text("Não foi possível copiar. Selecione o texto para o copiar manualmente.", "Could not copy. Select the text to copy it manually.") : ""}
               </span>
             </div>
           </div>

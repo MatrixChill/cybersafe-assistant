@@ -13,6 +13,7 @@ import {
   type ExitConfirmAction,
 } from "../lib/exitConfirm";
 import { beginAppShutdown } from "../lib/shutdownState";
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 
 export interface ExitConfirmDialogProps {
   open: boolean;
@@ -29,6 +30,7 @@ export interface ExitConfirmDialogProps {
  * foco inicial em "Cancelar" (opção segura) e ESC a cancelar.
  */
 export function ExitConfirmDialog({ open, onRespond, busy = false }: ExitConfirmDialogProps) {
+  const { language, text } = useAppLanguage();
   const cancelRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -77,6 +79,7 @@ export function ExitConfirmDialog({ open, onRespond, busy = false }: ExitConfirm
           <motion.div
             role="dialog"
             aria-modal="true"
+            lang={language}
             aria-labelledby="cybersafe-exit-confirm-title"
             aria-describedby="cybersafe-exit-confirm-description"
             initial={{ opacity: 0, y: 16, scale: 0.98 }}
@@ -94,13 +97,13 @@ export function ExitConfirmDialog({ open, onRespond, busy = false }: ExitConfirm
                   id="cybersafe-exit-confirm-title"
                   className="font-mono text-lg font-bold text-foreground"
                 >
-                  {EXIT_CONFIRM_TITLE}
+                  {text(EXIT_CONFIRM_TITLE, "Quit CyberSafe?")}
                 </h2>
                 <p
                   id="cybersafe-exit-confirm-description"
                   className="mt-1 text-sm leading-relaxed text-muted-foreground"
                 >
-                  {EXIT_CONFIRM_DESCRIPTION}
+                  {text(EXIT_CONFIRM_DESCRIPTION, "Real-time protection will stop on this computer.")}
                 </p>
               </div>
             </div>
@@ -117,7 +120,7 @@ export function ExitConfirmDialog({ open, onRespond, busy = false }: ExitConfirm
                   "disabled:opacity-50",
                 )}
               >
-                {EXIT_CONFIRM_CANCEL_LABEL}
+                {text(EXIT_CONFIRM_CANCEL_LABEL, "Cancel")}
               </button>
               <button
                 type="button"
@@ -129,7 +132,7 @@ export function ExitConfirmDialog({ open, onRespond, busy = false }: ExitConfirm
                   "disabled:opacity-60",
                 )}
               >
-                {busy ? "A encerrar..." : EXIT_CONFIRM_CONFIRM_LABEL}
+                {busy ? text("A encerrar...", "Quitting…") : text(EXIT_CONFIRM_CONFIRM_LABEL, "Quit")}
               </button>
             </div>
           </motion.div>

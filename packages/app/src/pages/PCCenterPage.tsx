@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { useState, useEffect } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -54,6 +55,11 @@ import {
   GPU_NO_SENSOR_LABEL,
   GPU_PENDING_HINT,
   GPU_PENDING_LABEL,
+  GPU_ABSENT_HINT_EN,
+  GPU_ABSENT_LABEL_EN,
+  GPU_NO_SENSOR_LABEL_EN,
+  GPU_PENDING_HINT_EN,
+  GPU_PENDING_LABEL_EN,
   gpuPresence,
 } from "@/lib/gpuDisplay";
 import {
@@ -202,6 +208,7 @@ export function StorageCard({
   platform?: string | null;
   onAnalisarVolume?: (mount: string) => void;
 }) {
+  const { language, text } = useAppLanguage();
   const primary = disk.primary;
   const rows = diskVolumeRows(disk);
   // As ações são a MESMA lista de volumes na MESMA ordem: ambas vêm de
@@ -217,10 +224,10 @@ export function StorageCard({
   const nowMs = useNow();
   const problem = diskUnavailableText(disk, nowMs) ? diskReadProvenance(disk, nowMs, platform) : null;
   const readSummary = disk.readStatus === "ok"
-    ? "Volumes medidos agora pelo serviço."
+    ? text("Volumes medidos agora pelo serviço.", "Volumes measured by the service in the latest reading.")
     : disk.readStatus === "stale"
       ? `Última leitura válida${snapshotAgeText(disk.lastGoodAt, nowMs) ? ` ${snapshotAgeText(disk.lastGoodAt, nowMs)}` : ""}. Sem medição nova do armazenamento.`
-      : "Leitura do armazenamento indisponível.";
+      : text("Leitura do armazenamento indisponível.", "Storage reading unavailable.");
 
   // A saúde física chega no contrato (`disk.physical`), lida no processo do
   // serviço. O renderer só apresenta: não faz shell-out nem inventa contadores.
@@ -232,7 +239,7 @@ export function StorageCard({
         <div>
           <div className="flex items-center gap-2 mb-3">
             <HardDrive className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Armazenamento</h2>
+            <h2 className="text-lg font-semibold">{text("Armazenamento", "Storage")}</h2>
           </div>
 
           {primary ? (
@@ -262,11 +269,11 @@ export function StorageCard({
 
         <div className="flex flex-wrap justify-between gap-3 text-sm font-mono tabular-nums">
           <div>
-            <span className="text-xs text-muted-foreground uppercase block mb-1">Usado</span>
+            <span className="text-xs text-muted-foreground uppercase block mb-1">{text("Usado", "Used")}</span>
             <span className="font-medium text-foreground">{primary ? formatGb(primary.usedGb) : "—"}</span>
           </div>
           <div className="text-right">
-            <span className="text-xs text-muted-foreground uppercase block mb-1">Livre / Total</span>
+            <span className="text-xs text-muted-foreground uppercase block mb-1">{text("Livre / Total", "Free / total")}</span>
             <span className="font-medium">
               {primary ? `${formatGb(primary.freeGb)} / ${formatGb(primary.totalGb)}` : "—"}
             </span>
@@ -277,9 +284,9 @@ export function StorageCard({
           <div className="mt-4 pt-3 border-t border-border space-y-1.5">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
-                Unidades {disk.readStatus === "ok" ? "medidas agora" : diskReadLabel(disk)}
+                {text("Unidades ", "Drives ")}{disk.readStatus === "ok" ? text("medidas agora", "measured now") : diskReadLabel(disk, language)}
               </span>
-              <span className="text-[11px] font-mono text-muted-foreground">Livre</span>
+              <span className="text-[11px] font-mono text-muted-foreground">{text("Livre", "Free")}</span>
             </div>
             {rows.map((row, i) => {
               const acao = acoes[i];
@@ -307,7 +314,7 @@ export function StorageCard({
                       className="flex items-center gap-1 rounded-md border border-border bg-secondary/50 px-2 py-0.5 text-[11px] text-foreground transition-colors hover:border-primary/50 hover:bg-primary/15"
                     >
                       <FileSearch className="w-3 h-3" />
-                      Analisar
+                      {text("Analisar ", "Scan ")}
                     </button>
                   )}
                 </span>
@@ -320,9 +327,9 @@ export function StorageCard({
           <div data-testid="disk-activity" className="mt-3 pt-3 border-t border-border space-y-1">
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
-                Atividade medida
+                {text("Atividade medida ", "Measured activity ")}
               </span>
-              <span className="text-[11px] font-mono text-muted-foreground">Leitura / Escrita</span>
+              <span className="text-[11px] font-mono text-muted-foreground">{text("Leitura / Escrita", "Read / write")}</span>
             </div>
             {atividade.map((linha) => (
               <div
@@ -335,11 +342,11 @@ export function StorageCard({
                   {linha.agregado ? linha.rotulo : redactDiagnostic(linha.rotulo)}
                 </span>
                 <span className="flex items-center gap-3 whitespace-nowrap">
-                  <span className="flex items-center gap-1 text-muted-foreground" title="Bytes lidos por segundo">
+                  <span className="flex items-center gap-1 text-muted-foreground" title={text("Bytes lidos por segundo", "Bytes read per second")}>
                     <ChevronDown className="w-3 h-3" />
                     <span className="text-foreground">{linha.leituraTexto}</span>
                   </span>
-                  <span className="flex items-center gap-1 text-muted-foreground" title="Bytes escritos por segundo">
+                  <span className="flex items-center gap-1 text-muted-foreground" title={text("Bytes escritos por segundo", "Bytes written per second")}>
                     <ChevronUp className="w-3 h-3" />
                     <span className="text-foreground">{linha.escritaTexto}</span>
                   </span>
@@ -387,7 +394,7 @@ export function StorageCard({
 // O veredicto geral vem do PcState (Findings Engine) — a UI não cria uma
 // segunda opinião sobre a saúde do sistema. stressScore continua a mostrado
 // como métrica de telemetria, mas sem decidir o título do estado.
-function overallStatusMeta(overall: PcStateLevel): {
+function overallStatusMeta(overall: PcStateLevel, text: (pt: string, en: string) => string): {
   title: string;
   message: string;
   colorClass: string;
@@ -398,8 +405,8 @@ function overallStatusMeta(overall: PcStateLevel): {
   switch (overall) {
     case "good":
       return {
-        title: "Sistema Saudável",
-        message: "Não encontrámos problemas que exijam atenção neste momento.",
+        title: text("Sistema Saudável", "System healthy"),
+        message: text("Não encontrámos problemas que exijam atenção neste momento.", "No issues requiring attention were found."),
         colorClass: "text-cyber-green",
         bgClass: "bg-cyber-green/10",
         borderClass: "border-cyber-green/30",
@@ -407,8 +414,8 @@ function overallStatusMeta(overall: PcStateLevel): {
       };
     case "attention":
       return {
-        title: "Sistema precisa de atenção",
-        message: "Há componentes do sistema que não estão totalmente saudáveis.",
+        title: text("Sistema precisa de atenção", "System needs attention"),
+        message: text("Há componentes do sistema que não estão totalmente saudáveis.", "Some system components are reporting issues."),
         colorClass: "text-cyber-yellow",
         bgClass: "bg-cyber-yellow/10",
         borderClass: "border-cyber-yellow/30",
@@ -416,8 +423,8 @@ function overallStatusMeta(overall: PcStateLevel): {
       };
     case "critical":
       return {
-        title: "Problema crítico",
-        message: "Existem problemas que precisam da tua intervenção.",
+        title: text("Problema crítico", "Critical issue"),
+        message: text("Existem problemas que precisam da tua intervenção.", "Some issues require your attention."),
         colorClass: "text-cyber-red",
         bgClass: "bg-cyber-red/10",
         borderClass: "border-cyber-red/30",
@@ -426,8 +433,8 @@ function overallStatusMeta(overall: PcStateLevel): {
     case "unknown":
     default:
       return {
-        title: "Estado parcialmente desconhecido",
-        message: "Alguns dados ainda não estão disponíveis por completo.",
+        title: text("Estado parcialmente desconhecido", "Status partly unknown"),
+        message: text("Alguns dados ainda não estão disponíveis por completo.", "Some readings are still unavailable."),
         colorClass: "text-cyber-cyan",
         bgClass: "bg-cyber-cyan/10",
         borderClass: "border-cyber-cyan/30",
@@ -493,12 +500,13 @@ function LoadingSkeleton() {
 
 
 function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSnapshot; pcState?: PcState | null; batteryOrigin: BatteryOrigin }) {
-  const cpuUsage = cpuUsageDisplay(hardware.cpu);
-  const ramUsage = ramUsageDisplay(hardware.ram);
-  const netReading = networkReadingDisplay(hardware.network);
-  const battery = batteryDisplay(hardware.battery, batteryOrigin);
+  const { language, text } = useAppLanguage();
+  const cpuUsage = cpuUsageDisplay(hardware.cpu, language);
+  const ramUsage = ramUsageDisplay(hardware.ram, language);
+  const netReading = networkReadingDisplay(hardware.network, language);
+  const battery = batteryDisplay(hardware.battery, batteryOrigin, undefined, undefined, language);
   const nowMs = useNow();
-  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
+  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs, language) : null;
   const ramCardText = ramAgeText ? `${ramUsage.text} · ${ramAgeText}` : ramUsage.text;
   const batteryColor =
     battery.percent === null ? "text-muted-foreground" :
@@ -517,9 +525,9 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
     ? cpuUsage.state === "available" || ramUsage.state === "available" || temperatureMeasured
     : hardware.stressScore > 0;
   const stressBreakdown: Array<{ label: string; value: number; max: number; unmeasured?: boolean }> = [
-    { label: hardware.cpu?.usageStatus === "available" ? "CPU" : "CPU (s/ leitura)", value: hardware.stressContributions?.cpu ?? 0, max: 35, unmeasured: hardware.cpu?.usageStatus !== "available" },
-    { label: ramUsage.state === "available" ? "RAM" : "RAM (s/ leitura)", value: hardware.stressContributions?.ram ?? 0, max: 30, unmeasured: ramUsage.state !== "available" },
-    { label: "Temperatura", value: hardware.stressContributions?.temperature ?? 0, max: 25, unmeasured: !temperatureMeasured },
+    { label: hardware.cpu?.usageStatus === "available" ? "CPU" : text("CPU (s/ leitura)", "CPU (no reading)"), value: hardware.stressContributions?.cpu ?? 0, max: 35, unmeasured: hardware.cpu?.usageStatus !== "available" },
+    { label: ramUsage.state === "available" ? "RAM" : text("RAM (s/ leitura)", "RAM (no reading)"), value: hardware.stressContributions?.ram ?? 0, max: 30, unmeasured: ramUsage.state !== "available" },
+    { label: text("Temperatura", "Temperature"), value: hardware.stressContributions?.temperature ?? 0, max: 25, unmeasured: !temperatureMeasured },
     { label: "GPU", value: hardware.stressContributions?.gpu ?? 0, max: 0 },
   ].filter((c) => c.max > 0);
 
@@ -527,16 +535,34 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
   // NUNCA o stress. Antes, sem PcState, o valor por omissão era «Sistema
   // Saudável» e o stress (0 por falta de leitura) confirmava-o: a ausência de
   // dados era pintada como boa notícia. Sem leitura, diz-se que não há leitura.
-  const metaDoEstado = pcState?.overall ? overallStatusMeta(pcState.overall) : null;
-  const statusTitle = metaDoEstado?.title ?? "Estado dos achados indisponível";
+  const metaDoEstado = pcState?.overall ? overallStatusMeta(pcState.overall, text) : null;
+  const statusTitle = metaDoEstado?.title ?? text("Estado dos achados indisponível", "System findings unavailable");
   const statusColor = metaDoEstado?.colorClass ?? "text-cyber-cyan";
   const statusBg = metaDoEstado?.bgClass ?? "bg-cyber-cyan/10";
   const statusBorder = metaDoEstado?.borderClass ?? "border-cyber-cyan/30";
   const StatusIcon = metaDoEstado?.StatusIcon ?? HelpCircle;
-  const statusMessage = metaDoEstado?.message
-    ?? "O serviço ainda não devolveu uma avaliação dos achados do sistema. A carga abaixo é telemetria, não um veredicto.";
+  const statusMessage = metaDoEstado?.message ?? text(
+    "O serviço ainda não devolveu uma avaliação dos achados do sistema. A carga abaixo é telemetria, não um veredicto.",
+    "The service has yet to assess the system findings. The figures below show current resource usage.",
+  );
   const principalFinding = pcState?.principalFinding ?? null;
   const principalGuidance = principalFinding ? buildFindingGuidance(principalFinding) : null;
+  const realtimeOffInEnglish = language === "en" && principalFinding?.id === "security:realtime-off";
+  const principalCopy = realtimeOffInEnglish
+    ? {
+      title: "Real-time protection disabled",
+      priority: "Now",
+      summary: "Real-time file monitoring is off. On-demand scanning is still available.",
+      guidance: "CyberSafe reports this setting and leaves it for you to change.",
+      language: "en",
+    }
+    : {
+      title: principalFinding?.title,
+      priority: principalGuidance?.prioridade ?? principalFinding?.severity,
+      summary: principalFinding?.summary,
+      guidance: principalGuidance?.orientacao,
+      language: "pt-PT",
+    };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
@@ -549,44 +575,44 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
         </div>
         {/* Domínio explícito: este título é o veredicto dos achados, não a carga
             instantânea nem a avaliação derivada dos dados do Windows. */}
-        <span className="mb-1 block font-mono text-xs uppercase tracking-[0.09em] text-muted-foreground">Achados do sistema</span>
+        <span className="mb-1 block font-mono text-xs uppercase tracking-[0.09em] text-muted-foreground">{text("Achados do sistema", "System findings")}</span>
         <h2 className={cn("text-3xl font-bold mb-2", statusColor)}>{statusTitle}</h2>
         <p className="text-muted-foreground max-w-lg mx-auto">{statusMessage}</p>
         {/* AG-08: Diagnóstico e orientação concreta quando há achados relevantes (ex: ClamAV degradado ou serviço parado) */}
         {principalFinding && (
-          <div data-testid="principal-finding-guidance" className="mt-4 max-w-lg mx-auto p-3.5 rounded-lg bg-secondary/50 border border-border text-left space-y-1.5 font-sans">
+          <div data-testid="principal-finding-guidance" lang={principalCopy.language} className="mt-4 max-w-lg mx-auto p-3.5 rounded-lg bg-secondary/50 border border-border text-left space-y-1.5 font-sans">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-xs uppercase tracking-wide text-foreground">
-                {principalFinding.title}
+                {principalCopy.title}
               </span>
               <span className={cn("text-[10px] font-mono uppercase px-1.5 py-0.5 rounded",
                 principalFinding.severity === "urgent" ? "bg-cyber-red/20 text-cyber-red font-bold" : "bg-cyber-yellow/20 text-cyber-yellow"
               )}>
-                {principalGuidance?.prioridade ?? principalFinding.severity}
+                {principalCopy.priority}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">{principalFinding.summary}</p>
-            {principalGuidance?.orientacao && (
-              <p className="text-xs text-primary font-medium">{principalGuidance.orientacao}</p>
+            <p className="text-xs text-muted-foreground">{principalCopy.summary}</p>
+            {principalCopy.guidance && (
+              <p className="text-xs text-primary font-medium">{principalCopy.guidance}</p>
             )}
           </div>
         )}
 
         <div className="mt-8 flex w-full flex-col items-center border-t border-border pt-4">
-          <span className="mb-1 block font-mono text-xs uppercase tracking-[0.09em] text-muted-foreground">Carga de desempenho</span>
-          <span className="mt-1 mb-2 text-xs uppercase tracking-wider text-muted-foreground">Índice de Stress</span>
+          <span className="mb-1 block font-mono text-xs uppercase tracking-[0.09em] text-muted-foreground">{text("Carga de desempenho", "Performance load")}</span>
+          <span className="mt-1 mb-2 text-xs uppercase tracking-wider text-muted-foreground">{text("Índice de Stress", "Load index")}</span>
           <div className="flex items-center gap-2">
             <Gauge className={cn("w-6 h-6", stressMeasured ? getUsageColor("stress", hardware.stressScore) : "text-muted-foreground")} />
             <span
               className={cn("text-3xl font-mono font-bold", stressMeasured ? getUsageColor("stress", hardware.stressScore) : "text-muted-foreground")}
-              title={stressMeasured ? undefined : "Sem CPU, RAM ou temperatura medidos nesta leitura: o índice não pode ser calculado."}
+              title={stressMeasured ? undefined : text("Sem CPU, RAM ou temperatura medidos nesta leitura: o índice não pode ser calculado.", "CPU, RAM and temperature readings are unavailable, so the index cannot be calculated.")}
             >
               {stressMeasured ? <>{hardware.stressScore}/100</> : "—/100"}
             </span>
           </div>
           {!stressMeasured && (
             <p className="mt-1 max-w-md text-center text-[11px] leading-relaxed text-muted-foreground">
-              Sem CPU, RAM ou temperatura medidos nesta leitura; o índice de stress não é 0, é desconhecido.
+              {text("Sem CPU, RAM ou temperatura medidos nesta leitura; o índice de stress não é 0, é desconhecido. ", "CPU, RAM and temperature readings are unavailable. The load index is unknown. ")}
             </p>
           )}
 
@@ -595,17 +621,17 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
               numero dito de tres maneiras — e nao sao: uma e um veredicto, outra
               e carga instantanea e a terceira e uma leitura do Windows. */}
           <p className="mt-3 max-w-md text-[11px] leading-relaxed text-muted-foreground">
-            São três medidas diferentes e não se somam: o título acima é o veredicto dos achados do
-            sistema (se há problemas a precisar de intervenção); este «Índice de Stress» é a carga
-            instantânea deste momento (CPU, RAM e temperatura, quando é medida); e a «Saúde do PC»,
-            mais abaixo, é a nota lida ao Windows.
+            {text(
+              "São três medidas diferentes e não se somam: o título acima é o veredicto dos achados do sistema (se há problemas a precisar de intervenção); este «Índice de Stress» é a carga instantânea deste momento (CPU, RAM e temperatura, quando é medida); e a «Saúde do PC», mais abaixo, é a nota lida ao Windows.",
+              "These are three different measures and they do not add up: the heading above is the verdict on the system's findings (whether anything needs action); this \"Stress index\" is the current load (CPU, RAM and temperature, when measured); and \"PC health\", further down, is the score read from Windows.",
+            )}
           </p>
 
           {/* Stress breakdown */}
           {hardware.stressContributions && (
             <div className="mt-4 w-full max-w-xs space-y-2">
               <div className="text-[10px] text-muted-foreground uppercase tracking-wider text-center mb-1">
-                Contribuições (0–100)
+                {text("Contribuições (0–100) ", "Contributions (0–100) ")}
               </div>
               {stressBreakdown.map((c) => (
                 <div key={c.label} className="flex items-center gap-2 text-xs">
@@ -619,16 +645,16 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
                   {/* Sem sensor seguro não há medição térmica: "0" dizer-se-ia medido. */}
                   <span
                     className="w-14 text-right font-mono text-muted-foreground"
-                    title={c.unmeasured ? "Temperatura não medida — não conta para o índice" : undefined}
+                    title={c.unmeasured ? text("Temperatura não medida — não conta para o índice", "Temperature was not measured and is excluded from the index") : undefined}
                   >
-                    {c.unmeasured ? "s/ leitura" : c.value}
+                    {c.unmeasured ? text("s/ leitura", "no reading") : c.value}
                   </span>
                 </div>
               ))}
               <p className="text-[10px] text-muted-foreground text-center mt-2">
                 {temperatureMeasured
-                  ? "Stress = carga instantânea (CPU + RAM + Temperatura). Capacidade de disco é tratada separadamente."
-                  : "Stress = carga instantânea (CPU + RAM). A temperatura não é medida neste PC, por isso não entra no índice."}
+                  ? text("Stress = carga instantânea (CPU + RAM + Temperatura). Capacidade de disco é tratada separadamente.", "The load index combines instantaneous CPU, RAM and temperature readings. Disk capacity is assessed separately.")
+                  : text("Stress = carga instantânea (CPU + RAM). A temperatura não é medida neste PC, por isso não entra no índice.", "The load index combines instantaneous CPU and RAM readings. This computer does not report temperature, so it is excluded.")}
               </p>
             </div>
           )}
@@ -640,16 +666,16 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <div className="bg-card cyber-border rounded-xl p-6 flex flex-col items-center text-center group hover:border-primary/50 transition-all">
           <Cpu className={cn("w-8 h-8 mb-4", cpuUsage.value != null ? getUsageColor("cpu", cpuUsage.value) : "text-muted-foreground")} />
-          <h3 className="font-semibold mb-1">Processador</h3>
+          <h3 className="font-semibold mb-1">{text("Processador", "Processor")}</h3>
           <span className={cn("text-2xl font-mono font-bold mb-2", cpuUsage.value != null ? getUsageColor("cpu", cpuUsage.value) : "text-muted-foreground")} title={cpuUsage.hint ?? undefined}>
             {cpuUsage.text}
           </span>
-          <span className="text-xs text-muted-foreground">Utilização atual</span>
+          <span className="text-xs text-muted-foreground">{text("Utilização atual", "Current usage")}</span>
         </div>
 
         <div className="bg-card cyber-border rounded-xl p-6 flex flex-col items-center text-center group hover:border-primary/50 transition-all">
           <MemoryStick className={cn("w-8 h-8 mb-4", getUsageColor("ram", ramUsage.value))} />
-          <h3 className="font-semibold mb-1">Memória RAM</h3>
+          <h3 className="font-semibold mb-1">{text("Memória RAM", "RAM")}</h3>
           <span className={cn("text-2xl font-mono font-bold mb-2", getUsageColor("ram", ramUsage.value))}>
             {ramCardText}
           </span>
@@ -663,7 +689,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
               hardware.disk.usagePercent === null ? "text-muted-foreground" : getUsageColor("disk", hardware.disk.usagePercent),
             )}
           />
-          <h3 className="font-semibold mb-1">Armazenamento</h3>
+          <h3 className="font-semibold mb-1">{text("Armazenamento", "Storage")}</h3>
           <span
             className={cn(
               "text-2xl font-mono font-bold mb-2",
@@ -675,8 +701,8 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
           </span>
           <span className="text-xs text-muted-foreground">
             {hardware.disk.primary
-              ? `Capacidade usada em ${hardware.disk.primary.mount}`
-              : diskReadLabel(hardware.disk)}
+              ? text(`Capacidade usada em ${hardware.disk.primary.mount}`, `Space used on ${hardware.disk.primary.mount}`)
+              : diskReadLabel(hardware.disk, language)}
           </span>
         </div>
 
@@ -685,7 +711,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-card cyber-border rounded-xl p-6 flex flex-col items-center text-center group hover:border-primary/50 transition-all">
           <Wifi className="w-8 h-8 text-primary mb-4" />
-          <h3 className="font-semibold mb-1">Rede Local</h3>
+          <h3 className="font-semibold mb-1">{text("Rede Local", "Local network")}</h3>
           {netReading.rxSec != null || netReading.txSec != null ? (
             <>
               <div className="flex items-center justify-center gap-4 mb-2">
@@ -698,7 +724,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
                   <span className="text-sm font-mono font-bold text-primary">{netReading.txSec != null ? formatBytes(netReading.txSec) : "—"}</span>
                 </div>
               </div>
-              <span className="text-xs text-muted-foreground mt-1" title={netReading.hint ?? undefined}>{netReading.state === "available" ? "Tráfego atual" : netReading.label}</span>
+              <span className="text-xs text-muted-foreground mt-1" title={netReading.hint ?? undefined}>{netReading.state === "available" ? text("Tráfego atual", "Current traffic") : netReading.label}</span>
             </>
           ) : (
             <span className="text-sm text-muted-foreground" title={netReading.hint ?? undefined}>{netReading.label}</span>
@@ -708,7 +734,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
         {/* Bateria: contrato real; sem leitura nunca é 0%, e a origem é sempre marcada. */}
         <div data-testid="simple-battery" className="bg-card cyber-border rounded-xl p-6 flex flex-col items-center text-center group hover:border-primary/50 transition-all">
           <Battery className={cn("w-8 h-8 mb-4", batteryColor)} />
-          <h3 className="font-semibold mb-1">Bateria</h3>
+          <h3 className="font-semibold mb-1">{text("Bateria", "Battery")}</h3>
           <span className={cn("text-2xl font-mono font-bold mb-2", batteryColor)}>{battery.percentText ?? "—"}</span>
           <span className="text-xs text-muted-foreground">{battery.label}</span>
           {battery.chargingText && (
@@ -717,7 +743,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
             </span>
           )}
           {hardware.battery.status === "present" && snapshotAgeText(hardware.battery.updatedAt, nowMs) && (
-            <span className="text-[10px] text-muted-foreground/70 mt-1 font-mono">Lida {snapshotAgeText(hardware.battery.updatedAt, nowMs)}</span>
+            <span className="text-[10px] text-muted-foreground/70 mt-1 font-mono">{text("Lida ", "Read ")}{snapshotAgeText(hardware.battery.updatedAt, nowMs)}</span>
           )}
           {battery.originText && <span className="text-[10px] text-muted-foreground/70 mt-1 font-mono">{battery.originText}</span>}
           {battery.sourceText && <span data-testid="simple-battery-source" className="text-[10px] text-muted-foreground/70 mt-1 font-mono">{battery.sourceText}</span>}
@@ -740,10 +766,11 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
  * atual. A idade so aparece com timestamp valido.
  */
 export function CachedSnapshotNotice({ origin, ageText }: { origin: BatteryOrigin; ageText: string | null }) {
+  const { text } = useAppLanguage();
   if (origin !== "CACHED") return null;
   return (
     <div role="status" className="rounded-xl border border-cyber-yellow/30 bg-cyber-yellow/10 p-3 text-center text-xs font-mono text-cyber-yellow">
-      Última leitura guardada{ageText ? ` · ${ageText}` : " · idade desconhecida"}. Sem ligação ao serviço: estes valores não são atuais.
+      {text("Última leitura guardada", "Last saved reading")}{ageText ? ` · ${ageText}` : text(" · idade desconhecida", " · age unknown")}{text(". Sem ligação ao serviço: estes valores não são atuais. ", ". The service is disconnected. These values are not current. ")}
     </div>
   );
 }
@@ -756,18 +783,19 @@ export function AdvancedView({
   batteryOrigin: BatteryOrigin;
   onAnalisarVolume?: (mount: string) => void;
 }) {
-  const ramUsage = ramUsageDisplay(hardware.ram);
+  const { language, text } = useAppLanguage();
+  const ramUsage = ramUsageDisplay(hardware.ram, language);
   const nowMs = useNow();
-  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
+  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs, language) : null;
   const ramCardText = ramAgeText ? `${ramUsage.text} · ${ramAgeText}` : ramUsage.text;
   // Hooks antes de qualquer return antecipado. Canal por sensor: o prazo de
   // "indisponível" da CPU não é reiniciado pelo da GPU (e vice-versa).
-  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu" });
-  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu" });
-  const cpuUsage = cpuUsageDisplay(hardware?.cpu);
-  const netReading = networkReadingDisplay(hardware?.network);
+  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu", language });
+  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu", language });
+  const cpuUsage = cpuUsageDisplay(hardware?.cpu, language);
+  const netReading = networkReadingDisplay(hardware?.network, language);
   // Bateria: decide pelo status (C2). Sem status, só o legado hasBattery.
-  const batteryDisp = batteryDisplay(hardware?.battery, batteryOrigin);
+  const batteryDisp = batteryDisplay(hardware?.battery, batteryOrigin, undefined, undefined, language);
   const temperatureHint = temperatureUnavailableHint(hardware?.system?.platform, TEMPERATURE_UNAVAILABLE_HINT);
   const batteryCardVisible = hardware?.battery?.status !== undefined || hardware?.battery?.hasBattery === true;
   // Sem percentagem lida não há barra nem «— %»: só o texto do estado.
@@ -797,7 +825,7 @@ export function AdvancedView({
         <div className="space-y-4">
           <h2 className="text-lg font-semibold flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-cyber-yellow" />
-            Alertas de Sistema
+            {text("Alertas de Sistema ", "System alerts ")}
           </h2>
           <div className="grid gap-4">
             {hardware.alerts.map((alert, idx) => {
@@ -817,14 +845,14 @@ export function AdvancedView({
                     <div className="mt-3 flex items-start gap-2 bg-black/20 p-3 rounded-lg border border-border">
                       <Zap className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
                       <div>
-                        <span className="text-xs font-semibold text-primary uppercase block mb-1">Recomendação</span>
+                        <span className="text-xs font-semibold text-primary uppercase block mb-1">{text("Recomendação", "Recommendation")}</span>
                         <p className="text-sm text-muted-foreground">{alert.recommendation}</p>
                       </div>
                     </div>
                   </div>
                   {alert.process && (
                     <div className="flex-shrink-0 min-w-[200px] bg-black/20 rounded-lg p-3 border border-border h-fit">
-                      <span className="text-xs text-muted-foreground uppercase block mb-1">Processo Afetado</span>
+                      <span className="text-xs text-muted-foreground uppercase block mb-1">{text("Processo Afetado", "Affected process")}</span>
                       <div className="font-mono text-sm text-foreground truncate" title={alert.process.name}>
                         {alert.process.name}
                       </div>
@@ -850,27 +878,27 @@ export function AdvancedView({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           <div className="flex items-center gap-2 mb-6">
             <Cpu className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Processador (CPU)</h2>
+            <h2 className="text-lg font-semibold">{text("Processador (CPU)", "Processor (CPU)")}</h2>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <CircularGauge value={cpuUsage.value ?? 0} metric="cpu" label={cpuUsage.value == null ? "N/A" : cpuUsage.state === "stale" ? "Última" : "Uso"} showFallback={cpuUsage.value == null} />
+            <CircularGauge value={cpuUsage.value ?? 0} metric="cpu" label={cpuUsage.value == null ? "N/A" : cpuUsage.state === "stale" ? text("Última", "Last") : text("Uso", "Usage")} showFallback={cpuUsage.value == null} />
             <div className="flex flex-col gap-3 text-right min-w-0">
               <div>
-                <span className="text-xs text-muted-foreground uppercase block">Modelo</span>
+                <span className="text-xs text-muted-foreground uppercase block">{text("Modelo", "Model")}</span>
                 <span className="text-sm font-medium font-mono text-foreground break-words max-w-[18rem]" title={hardware.cpu.model}>
                   {hardware.cpu.model}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase block">Velocidade & Cores</span>
-                <span className="text-sm font-medium font-mono">{hardware.cpu.speed} GHz / {hardware.cpu.cores} Cores</span>
+                <span className="text-xs text-muted-foreground uppercase block">{text("Velocidade & Cores", "Speed and cores")}</span>
+                <span className="text-sm font-medium font-mono">{hardware.cpu.speed} GHz / {hardware.cpu.cores}{text(" núcleos", " cores")}</span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase block">Temperatura</span>
+                <span className="text-xs text-muted-foreground uppercase block">{text("Temperatura", "Temperature")}</span>
                 <span className={cn("text-sm font-medium font-mono flex items-center justify-end gap-1",
                   cpuTemperature.value != null ? classeTermica("cpu", cpuTemperature.value) : "text-muted-foreground"
                 )}
-                  title={cpuTemperature.value != null ? motivoTermico("cpu", cpuTemperature.value) : temperatureHint}
+                  title={cpuTemperature.value != null ? motivoTermico("cpu", cpuTemperature.value, language) : temperatureHint}
                 >
                   <Thermometer className="w-3 h-3" />
                   {cpuTemperature.value != null
@@ -885,7 +913,7 @@ export function AdvancedView({
             <div data-testid="cpu-trends" className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-3">
               <TelemetrySparkline
                 samples={cpuUseHistory}
-                label="Uso"
+                label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
                 width={216}
@@ -916,25 +944,25 @@ export function AdvancedView({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           <div className="flex items-center gap-2 mb-6">
             <MemoryStick className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Memória (RAM)</h2>
+            <h2 className="text-lg font-semibold">{text("Memória (RAM)", "Memory (RAM)")}</h2>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            {ramUsage.value !== null ? <CircularGauge value={ramUsage.value} metric="ram" label="Uso" /> : <span className="text-sm text-muted-foreground">{ramCardText}</span>}
+            {ramUsage.value !== null ? <CircularGauge value={ramUsage.value} metric="ram" label={text("Uso", "Usage")} /> : <span className="text-sm text-muted-foreground">{ramCardText}</span>}
             <div className="flex flex-col gap-3 text-right min-w-0">
               <div>
-                <span className="text-xs text-muted-foreground uppercase block">Em Uso</span>
+                <span className="text-xs text-muted-foreground uppercase block">{text("Em Uso", "In use")}</span>
                 <span className={cn("text-lg font-bold font-mono", getUsageColor("ram", ramUsage.value))}>
                   {ramUsage.usedText}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase block">Disponível</span>
+                <span className="text-xs text-muted-foreground uppercase block">{text("Disponível", "Available")}</span>
                 <span className="text-sm font-medium font-mono">
                   {ramUsage.freeText}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground uppercase block">Total</span>
+                <span className="text-xs text-muted-foreground uppercase block">{text("Total", "Total")}</span>
                 <span className="text-sm font-medium font-mono">{ramUsage.totalText}</span>
               </div>
             </div>
@@ -943,7 +971,7 @@ export function AdvancedView({
             <div data-testid="ram-trend" className="mt-4 border-t border-border pt-3">
               <TelemetrySparkline
                 samples={ramUseHistory}
-                label="Uso"
+                label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
                 width={216}
@@ -961,7 +989,7 @@ export function AdvancedView({
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Wifi className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-semibold">Rede</h2>
+                <h2 className="text-lg font-semibold">{text("Rede", "Network")}</h2>
               </div>
               <span className="text-xs font-mono bg-secondary px-2 py-1 rounded text-muted-foreground">
                 {netReading.interfaceName ? `${netReading.interfaceName}${netReading.label ? ` · ${netReading.label}` : ""}` : netReading.label}
@@ -1013,32 +1041,32 @@ export function AdvancedView({
           <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
           <div className="flex items-center gap-2 mb-6">
             <Monitor className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Gráficos (GPU)</h2>
+            <h2 className="text-lg font-semibold">{text("Gráficos (GPU)", "Graphics (GPU)")}</h2>
           </div>
 
           {hardware.gpu && gpu !== "absent" ? (
             <>
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <CircularGauge value={hardware.gpu.usagePercent ?? 0} metric="workload" label={hardware.gpu.usagePercent != null ? "Uso" : "N/A"} showFallback={hardware.gpu.usagePercent == null} />
+              <CircularGauge value={hardware.gpu.usagePercent ?? 0} metric="workload" label={hardware.gpu.usagePercent != null ? text("Uso", "Usage") : "N/A"} showFallback={hardware.gpu.usagePercent == null} />
               <div className="flex flex-col gap-3 text-right min-w-0">
                 <div>
-                  <span className="text-xs text-muted-foreground uppercase block">Modelo</span>
+                  <span className="text-xs text-muted-foreground uppercase block">{text("Modelo", "Model")}</span>
                   <span className="text-sm font-medium font-mono text-foreground break-words max-w-[18rem]" title={hardware.gpu.model}>
                     {hardware.gpu.model}
                   </span>
                 </div>
                 <div>
                   <span className="text-xs text-muted-foreground uppercase block">VRAM</span>
-                  <span data-testid="gpu-vram" className="text-sm font-medium font-mono" title={vramCard.percent != null ? `${vramCard.percent}% da VRAM em uso` : "Sem leitura de VRAM"}>
+                  <span data-testid="gpu-vram" className="text-sm font-medium font-mono" title={vramCard.percent != null ? `${vramCard.percent}% da VRAM em uso` : text("Sem leitura de VRAM", "No VRAM reading")}>
                     {vramReadout(hardware.gpu).text}
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs text-muted-foreground uppercase block">Temperatura</span>
+                  <span className="text-xs text-muted-foreground uppercase block">{text("Temperatura", "Temperature")}</span>
                   <span className={cn("text-sm font-medium font-mono flex items-center justify-end gap-1",
                     gpuTemperature.value != null ? classeTermica("gpu", gpuTemperature.value) : "text-muted-foreground"
                   )}
-                    title={gpuTemperature.value != null ? motivoTermico("gpu", gpuTemperature.value) : temperatureHint}
+                    title={gpuTemperature.value != null ? motivoTermico("gpu", gpuTemperature.value, language) : temperatureHint}
                   >
                     <Thermometer className="w-3 h-3" />
                     {gpuTemperature.value != null
@@ -1056,7 +1084,7 @@ export function AdvancedView({
             <div data-testid="gpu-trends" className="mt-3 flex flex-wrap items-end gap-4 border-t border-border pt-2">
               <TelemetrySparkline
                 samples={gpuUseHistory}
-                label="Uso"
+                label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
                 width={216}
@@ -1086,9 +1114,9 @@ export function AdvancedView({
             )}
             {(hardware.gpu.gpus?.length ?? 0) > 1 && (
               <details data-testid="gpu-detected-list" className="mt-3 space-y-2 border-t border-border pt-3">
-                <summary className="cursor-pointer text-sm font-medium">Adaptadores gráficos ({hardware.gpu.gpus?.length})</summary>
+                <summary className="cursor-pointer text-sm font-medium">{text("Adaptadores gráficos (", "Graphics adapters (")}{hardware.gpu.gpus?.length})</summary>
                 <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                  GPUs detetadas ({hardware.gpu.gpus?.length})
+                  {text("GPUs detetadas (", "GPUs detected (")}{hardware.gpu.gpus?.length})
                 </span>
                 {(hardware.gpu.gpus ?? []).map((placa, idx) => (
                   <div key={`${placa.model}-${idx}`} className="flex items-center justify-between gap-2 font-mono text-sm">
@@ -1106,9 +1134,9 @@ export function AdvancedView({
               <Monitor className="w-8 h-8 mb-2 opacity-20" />
               <span
                 className="text-sm font-medium cursor-help"
-                title={gpu === "absent" ? GPU_ABSENT_HINT : GPU_PENDING_HINT}
+                title={gpu === "absent" ? text(GPU_ABSENT_HINT, GPU_ABSENT_HINT_EN) : text(GPU_PENDING_HINT, GPU_PENDING_HINT_EN)}
               >
-                {gpu === "absent" ? GPU_ABSENT_LABEL : GPU_PENDING_LABEL}
+                {gpu === "absent" ? text(GPU_ABSENT_LABEL, GPU_ABSENT_LABEL_EN) : text(GPU_PENDING_LABEL, GPU_PENDING_LABEL_EN)}
               </span>
             </div>
           )}
@@ -1118,7 +1146,7 @@ export function AdvancedView({
         {batteryCardVisible && hardware.battery.status === "absent" ? (
           <div data-testid="battery-compact" className="bg-card cyber-border rounded-xl p-4 flex items-center gap-3">
             <Battery className="w-5 h-5 text-muted-foreground shrink-0" />
-            <div><h2 className="font-semibold">Energia · Não aplicável</h2><p className="text-sm text-muted-foreground">{batteryDisp.label}</p></div>
+            <div><h2 className="font-semibold">{text("Energia · Não aplicável", "Power · Not applicable")}</h2><p className="text-sm text-muted-foreground">{batteryDisp.label}</p></div>
           </div>
         ) : batteryCardVisible && (
           <div className="bg-card cyber-border rounded-xl p-6 relative overflow-hidden group hover:border-primary/50 transition-colors">
@@ -1127,7 +1155,7 @@ export function AdvancedView({
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Battery className="w-5 h-5 text-primary" />
-                  <h2 className="text-lg font-semibold">Bateria</h2>
+                  <h2 className="text-lg font-semibold">{text("Bateria", "Battery")}</h2>
                 </div>
                 {hardware.battery.isCharging && (
                   <BatteryCharging className="w-5 h-5 text-cyber-green animate-pulse" />
@@ -1161,7 +1189,7 @@ export function AdvancedView({
               </div>
 
               <div className="text-center mt-4">
-                <span className="text-xs text-muted-foreground uppercase block mb-1">Status</span>
+                <span className="text-xs text-muted-foreground uppercase block mb-1">{text("Estado", "Status")}</span>
                 <span className="font-mono text-sm text-foreground">
                   {batteryDisp.chargingText ?? batteryDisp.label}
                   {batteryDisp.timeText && (
@@ -1203,7 +1231,7 @@ export function AdvancedView({
           adaptadores e energia. Fica expansível para não esticar a grelha. */}
       <details data-testid="hardware-detail-surface" className="mt-6 min-w-0 max-w-full bg-card cyber-border rounded-xl p-4 [overflow-wrap:anywhere]">
         <summary className="cursor-pointer text-sm font-semibold">
-          Detalhe medido — núcleos, frequência, memória, adaptadores e energia
+          {text("Detalhe medido — núcleos, frequência, memória, adaptadores e energia ", "Measured details — cores, frequency, memory, adapters and power ")}
         </summary>
         <div className="mt-3">
           <HardwareDetailPanel hardware={hardware} mostrarBateria={batteryCardVisible} />
@@ -1212,7 +1240,7 @@ export function AdvancedView({
 
       <details data-testid="storage-health-surface" className="mt-6 min-w-0 max-w-full bg-card cyber-border rounded-xl p-4 [overflow-wrap:anywhere]">
         <summary className="cursor-pointer font-mono text-xs text-muted-foreground">
-          Saúde física dos discos · detalhes por disco
+          {text("Saúde física dos discos · detalhes por disco ", "Drive health · details by drive ")}
         </summary>
         <div className="mt-3 max-h-96 overflow-y-auto min-w-0 max-w-full pr-1">
           <StorageHealthPanel disk={hardware.disk} nowMs={nowMs} mode="details" />
@@ -1226,13 +1254,13 @@ export function AdvancedView({
         <div className="bg-card cyber-border rounded-xl p-6">
           <div className="flex items-center gap-2 mb-6">
             <Cpu className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Top 5 Processos (CPU)</h2>
+            <h2 className="text-lg font-semibold">{text("Top 5 Processos (CPU)", "Top 5 processes (CPU)")}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-muted-foreground uppercase bg-secondary/50">
                 <tr>
-                  <th className="px-4 py-3 rounded-tl-lg">Nome</th>
+                  <th className="px-4 py-3 rounded-tl-lg">{text("Nome", "Name")}</th>
                   <th className="px-4 py-3">PID</th>
                   <th className="px-4 py-3">CPU %</th>
                   <th className="px-4 py-3 rounded-tr-lg">RAM (MB)</th>
@@ -1254,7 +1282,7 @@ export function AdvancedView({
                 {hardware.topProcessesByCpu.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground font-mono">
-                      Nenhum processo encontrado
+                      {text("Nenhum processo encontrado ", "No processes found ")}
                     </td>
                   </tr>
                 )}
@@ -1267,13 +1295,13 @@ export function AdvancedView({
         <div className="bg-card cyber-border rounded-xl p-6">
           <div className="flex items-center gap-2 mb-6">
             <MemoryStick className="w-5 h-5 text-primary" />
-            <h2 className="text-lg font-semibold">Top 5 Processos (RAM)</h2>
+            <h2 className="text-lg font-semibold">{text("Top 5 Processos (RAM)", "Top 5 processes (RAM)")}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-muted-foreground uppercase bg-secondary/50">
                 <tr>
-                  <th className="px-4 py-3 rounded-tl-lg">Nome</th>
+                  <th className="px-4 py-3 rounded-tl-lg">{text("Nome", "Name")}</th>
                   <th className="px-4 py-3">PID</th>
                   <th className="px-4 py-3">RAM (MB)</th>
                   <th className="px-4 py-3 rounded-tr-lg">CPU %</th>
@@ -1295,7 +1323,7 @@ export function AdvancedView({
                 {hardware.topProcessesByRam.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground font-mono">
-                      Nenhum processo encontrado
+                      {text("Nenhum processo encontrado ", "No processes found ")}
                     </td>
                   </tr>
                 )}
@@ -1311,6 +1339,7 @@ export function AdvancedView({
 
 
 export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceConnection, onAnalisarVolume }: PCCenterPageProps) {
+  const { language, text } = useAppLanguage();
   const [viewMode, setViewMode] = useState<"simple" | "advanced">("simple");
   // AG-07: Exatamente duas vistas. Se existia preferência antiga de "lab", migra de forma segura para "advanced".
   useEffect(() => {
@@ -1325,12 +1354,20 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
     }
   }, []);
   // Hooks antes de qualquer return antecipado.
-  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu" });
-  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu" });
+  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu", language });
+  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu", language });
   const nowMs = useNow();
-  const snapshotAge = snapshotAgeText(hardware?.timestamp, nowMs);
+  const snapshotAge = snapshotAgeText(hardware?.timestamp, nowMs, language);
 
   if (!hardware) {
+    if (dataOrigin === "UNAVAILABLE") {
+      return <section className="w-full p-6 space-y-3" lang={language}>
+        <h1 className="text-2xl font-bold text-foreground">PC Center</h1>
+        <p role="status" className="text-sm text-muted-foreground">
+          {text("Nenhuma leitura de hardware foi confirmada.", "No hardware reading has been confirmed.")}
+        </p>
+      </section>;
+    }
     return <LoadingSkeleton />;
   }
 
@@ -1350,7 +1387,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
   });
 
   return (
-    <div className="w-full p-6 space-y-6 animate-in fade-in slide-in-from-bottom-4" {...devTraceAttrs}>
+    <div className="w-full p-6 space-y-6 animate-in fade-in slide-in-from-bottom-4" lang={language} {...devTraceAttrs}>
       {/* Header com Toggle */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center bg-card cyber-border rounded-xl p-6 relative overflow-hidden group">
         <div className="absolute inset-0 bg-gradient-to-r from-primary/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
@@ -1360,7 +1397,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground">PC Center</h1>
-            <p className="text-sm text-muted-foreground">Monitorização inteligente do seu sistema</p>
+            <p className="text-sm text-muted-foreground">{text("Monitorização inteligente do seu sistema", "System health and resource monitoring")}</p>
           </div>
         </div>
 
@@ -1371,7 +1408,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
               viewMode === "simple" ? "bg-primary text-primary-foreground" : "hover:bg-secondary/50 text-muted-foreground")}
           >
             <LayoutGrid className="w-4 h-4" />
-            Visão Simples
+            {text("Visão Simples ", "Basic view ")}
           </button>
           <button
             onClick={() => setViewMode("advanced")}
@@ -1379,7 +1416,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
               viewMode === "advanced" ? "bg-primary text-primary-foreground" : "hover:bg-secondary/50 text-muted-foreground")}
           >
             <Settings className="w-4 h-4" />
-            Visão Avançada
+            {text("Visão Avançada ", "Advanced view ")}
           </button>
 
         </div>
@@ -1396,7 +1433,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
             onAnalisarVolume={onAnalisarVolume}
           />
           <details className="cyber-border rounded-xl p-4">
-            <summary className="cursor-pointer font-medium">Resumo de recursos, sensores e proveniência</summary>
+            <summary className="cursor-pointer font-medium">{text("Resumo de recursos, sensores e proveniência", "Resources, sensors and data sources")}</summary>
             <PcCenterVisual hardware={hardware} pcState={pcState} dataOrigin={dataOrigin ?? "LIVE"} modo="avancado" />
           </details>
         </>
@@ -1407,10 +1444,10 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
         <div className="flex items-center gap-2 mb-6">
           <Thermometer className="w-5 h-5 text-primary" />
-          <h2 className="text-lg font-semibold">Temperaturas e Sensores</h2>
+          <h2 className="text-lg font-semibold">{text("Temperaturas e Sensores", "Temperatures and sensors")}</h2>
         </div>
         <p data-testid="thermal-band-note" className="mb-4 text-[11px] font-mono text-muted-foreground/70">
-          {notaTermica}
+          {language === "en" ? "Generic display band. The sensor does not expose the limit specified for this chip." : notaTermica}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-secondary/30 rounded-lg p-4 border border-border">
@@ -1420,7 +1457,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
             </div>
             {cpuTemperature.value != null ? (
               <>
-                <span title={motivoTermico("cpu", cpuTemperature.value)} className={cn("text-2xl font-mono font-bold", classeTermica("cpu", cpuTemperature.value))}>{cpuTemperature.value}°C</span>
+                <span title={motivoTermico("cpu", cpuTemperature.value, language)} className={cn("text-2xl font-mono font-bold", classeTermica("cpu", cpuTemperature.value))}>{cpuTemperature.value}°C</span>
                 <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={hardware.cpu.model}>{hardware.cpu.model}</p>
                 <p data-testid="cpu-temp-provenance" className="text-[10px] text-muted-foreground/60 mt-0.5 font-mono">
                   {cpuTemperatureProvenance(hardware.system?.platform, hardware.cpu.temperatureStatus === "stale")}
@@ -1439,7 +1476,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
               </div>
               {gpuTemperature.value != null ? (
                 <>
-                  <span title={motivoTermico("gpu", gpuTemperature.value)} className={cn("text-2xl font-mono font-bold", classeTermica("gpu", gpuTemperature.value))}>{gpuTemperature.value}°C</span>
+                  <span title={motivoTermico("gpu", gpuTemperature.value, language)} className={cn("text-2xl font-mono font-bold", classeTermica("gpu", gpuTemperature.value))}>{gpuTemperature.value}°C</span>
                   <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={hardware.gpu.model}>{hardware.gpu.model}</p>
                   <p
                     data-testid="gpu-sensor-source"
@@ -1464,7 +1501,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
                   {/* A placa ESTÁ detetada: sem o modelo aqui, a falta de
                       temperatura lia-se como falta de placa gráfica. */}
                   <p className="text-xs text-muted-foreground mt-1 font-mono truncate" title={hardware.gpu.model}>{hardware.gpu.model}</p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-0.5 font-mono">{GPU_NO_SENSOR_LABEL}</p>
+                  <p className="text-[10px] text-muted-foreground/60 mt-0.5 font-mono">{text(GPU_NO_SENSOR_LABEL, GPU_NO_SENSOR_LABEL_EN)}</p>
                 </>
               )}
             </div>
@@ -1476,9 +1513,9 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
               </div>
               <span
                 className="text-lg font-mono text-muted-foreground cursor-help"
-                title={gpu === "absent" ? GPU_ABSENT_HINT : GPU_PENDING_HINT}
+                title={gpu === "absent" ? text(GPU_ABSENT_HINT, GPU_ABSENT_HINT_EN) : text(GPU_PENDING_HINT, GPU_PENDING_HINT_EN)}
               >
-                {gpu === "absent" ? GPU_ABSENT_LABEL : GPU_PENDING_LABEL}
+                {gpu === "absent" ? text(GPU_ABSENT_LABEL, GPU_ABSENT_LABEL_EN) : text(GPU_PENDING_LABEL, GPU_PENDING_LABEL_EN)}
               </span>
             </div>
           )}
@@ -1491,19 +1528,19 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
             <span className="text-lg font-mono text-muted-foreground">—</span>
             <p data-testid="disk-sensor-state" className="mt-1 text-xs leading-snug text-muted-foreground">
               {hardware.disk.physical && hardware.disk.physical.length > 0
-                ? "Temperatura, desgaste e horas por disco estão no cartão Armazenamento, em «Saúde física»."
-                : "Ainda sem leitura física dos discos; o motivo está no cartão Armazenamento."}
+                ? text("Temperatura, desgaste e horas por disco estão no cartão Armazenamento, em «Saúde física».", "See each drive's temperature, wear and operating hours under Storage → Physical health.")
+                : text("Ainda sem leitura física dos discos; o motivo está no cartão Armazenamento.", "No physical drive readings yet. See Storage for the reason.")}
             </p>
           </div>
 
           <div className="bg-secondary/30 rounded-lg p-4 border border-border opacity-50">
             <div className="flex items-center gap-2 mb-2">
               <Server className="w-4 h-4 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground uppercase font-mono">Motherboard</span>
+              <span className="text-xs text-muted-foreground uppercase font-mono">{text("Motherboard", "Motherboard")}</span>
             </div>
             <span className="text-lg font-mono text-muted-foreground">—</span>
             <p data-testid="board-sensor-state" className="mt-1 text-xs leading-snug text-muted-foreground">
-              Não lido: o contrato atual não expõe sensor da placa-mãe.
+              {text("Não lido: o contrato atual não expõe sensor da placa-mãe. ", "No reading. The service does not currently expose a motherboard sensor. ")}
             </p>
           </div>
         </div>

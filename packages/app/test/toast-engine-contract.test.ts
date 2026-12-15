@@ -223,8 +223,8 @@ describe("contrato service -> app: o summary do evento ja chega em PT-PT", () =>
     );
     assert.match(
       apresentacaoSrc,
-      /return\s*\{\s*text:\s*original\s*\|\|/,
-      "fora dos registos de processo, o título do toast tem de ser o summary cru",
+      /text:\s*language === "pt-PT" && original \? original : securityEventTypeLabel\(event\.type, language\)/,
+      "em português, os eventos comuns preservam o resumo do serviço. Em inglês, a etiqueta depende do tipo do evento",
     );
 
     // A camada removida nao pode voltar a aparecer no App.tsx — nem em mais

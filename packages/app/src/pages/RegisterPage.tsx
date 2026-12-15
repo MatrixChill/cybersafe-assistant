@@ -1,5 +1,6 @@
+import { useAppLanguage } from "../contexts/AppLanguageContext";
 import { useRef, useState } from "react";
-import { isValidEmailFormat } from "@cybersafe/shared-types";
+import { isValidEmailFormat, languageText, type AppLanguage } from "@cybersafe/shared-types";
 import { useAuth, type CampoDeErro } from "../contexts/AuthContext";
 import type { AccountType } from "../lib/featureControl";
 import {
@@ -42,36 +43,38 @@ const ORDEM_CAMPOS: CampoDeErro[] = ["name", "email", "password", "company", "ty
  *    aceitar o que ele havia de recusar.
  */
 // eslint-disable-next-line react-refresh/only-export-components
-export function validarRegisto(dados: DadosDeRegisto): Partial<Record<CampoDeErro, string>> {
+export function validarRegisto(dados: DadosDeRegisto, language: AppLanguage = "pt-PT"): Partial<Record<CampoDeErro, string>> {
   const erros: Partial<Record<CampoDeErro, string>> = {};
+  const text = (pt: string, en: string) => languageText(language, pt, en);
 
   if (!dados.name.trim()) {
-    erros.name = "Indica o nome que queres ver na conta.";
+    erros.name = text("Indica o nome que queres ver na conta.", "Enter the name you want to use on the account.");
   }
 
   const email = dados.email.trim();
   if (!email) {
-    erros.email = "O email é obrigatório: é com ele que inicias sessão.";
+    erros.email = text("O email é obrigatório: é com ele que inicias sessão.", "Enter the email address you will use to sign in.");
   } else if (!isValidEmailFormat(email)) {
-    erros.email = "O formato do email não é válido.";
+    erros.email = text("O formato do email não é válido.", "Enter a valid email address.");
   }
 
   if (!dados.password) {
-    erros.password = "A palavra-passe é obrigatória.";
+    erros.password = text("A palavra-passe é obrigatória.", "Enter a password.");
   } else if (dados.password.length < 6) {
-    erros.password = "A palavra-passe tem de ter pelo menos 6 caracteres.";
+    erros.password = text("A palavra-passe tem de ter pelo menos 6 caracteres.", "The password must contain at least 6 characters.");
   }
 
   if (dados.confirmPassword !== dados.password) {
+    const mismatch = text("As duas palavras-passe não coincidem.", "The passwords do not match.");
     erros.password = erros.password
-      ? `${erros.password} As duas palavras-passe não coincidem.`
-      : "As duas palavras-passe não coincidem.";
+      ? `${erros.password} ${mismatch}`
+      : mismatch;
   }
 
   if (!dados.accountType) {
-    erros.type = "Escolhe o tipo de conta.";
+    erros.type = text("Escolhe o tipo de conta.", "Choose an account type.");
   } else if (dados.accountType === "business" && !dados.companyName.trim()) {
-    erros.company = "O nome da empresa é obrigatório numa conta de empresa.";
+    erros.company = text("O nome da empresa é obrigatório numa conta de empresa.", "A company name is required for a business account.");
   }
 
   return erros;
@@ -138,8 +141,9 @@ export function atributosDeCampo(
 export function revalidarAoEditar(
   dados: DadosDeRegisto,
   jaSubmetido: boolean,
+  language: AppLanguage = "pt-PT",
 ): Partial<Record<CampoDeErro, string>> {
-  return jaSubmetido ? validarRegisto(dados) : {};
+  return jaSubmetido ? validarRegisto(dados, language) : {};
 }
 
 /** A linha de erro de um campo: ícone + texto + id, anunciada. Exportada para
@@ -158,6 +162,7 @@ export function MensagemDeErro({ campo, erros }: { campo: CampoDeErro; erros: Pa
 }
 
 export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthenticated }: RegisterPageProps) {
+  const { language, text } = useAppLanguage();
   const { register } = useAuth();
   // Pessoal é o estado por defeito: uma conta de uso individual é o que este
   // produto é para quem o instala numa máquina. Antes começava em `null`, e o
@@ -202,7 +207,7 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
     if ("password" in novos) setPassword(dados.password);
     if ("confirmPassword" in novos) setConfirmPassword(dados.confirmPassword);
     if ("companyName" in novos) setCompanyName(dados.companyName);
-    if (jaSubmetido) setErros(revalidarAoEditar(dados, true));
+    if (jaSubmetido) setErros(revalidarAoEditar(dados, true, language));
     // A resposta do servidor falava do valor anterior deste campo: ao escrever
     // nele, a resposta antiga deixa de ser verdade.
     const CORPO_para_CAMPO: Partial<Record<keyof DadosDeRegisto, CampoDeErro>> = {
@@ -252,10 +257,10 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
     if (/[0-9]/.test(password)) score++;
     if (/[^A-Za-z0-9]/.test(password)) score++;
 
-    if (score <= 1) return { level: 1, label: "Fraca", color: "bg-cyber-red/70" };
-    if (score <= 2) return { level: 2, label: "Razoável", color: "bg-cyber-yellow/70" };
-    if (score <= 3) return { level: 3, label: "Boa", color: "bg-cyber-cyan/70" };
-    return { level: 4, label: "Forte", color: "bg-cyber-green/70" };
+    if (score <= 1) return { level: 1, label: text("Fraca", "Weak"), color: "bg-cyber-red/70" };
+    if (score <= 2) return { level: 2, label: text("Razoável", "Fair"), color: "bg-cyber-yellow/70" };
+    if (score <= 3) return { level: 3, label: text("Boa", "Good"), color: "bg-cyber-cyan/70" };
+    return { level: 4, label: text("Forte", "Strong"), color: "bg-cyber-green/70" };
   })();
 
   const numeroDeErros = Object.keys(errosVisiveis).length;
@@ -270,7 +275,7 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
 
     const novosErros = validarRegisto({
       name, email, password, confirmPassword, accountType, companyName,
-    });
+    }, language);
     setErros(novosErros);
     if (primeiroCampoInvalido(novosErros)) {
       focarPrimeiroInvalido(novosErros);
@@ -286,7 +291,7 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
       company: accountType === "business"
         ? { name: companyName.trim(), size: companySize || undefined }
         : undefined,
-    });
+    }, language);
     setIsLoading(false);
     if (result.success) onAuthenticated?.();
 
@@ -300,13 +305,13 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
         setErrosServico({ [campo]: result.error });
         focarPrimeiroInvalido(noCampo);
       } else {
-        setErroDeServico(result.error ?? "Não foi possível criar a conta.");
+        setErroDeServico(result.error ?? text("Não foi possível criar a conta.", "Could not create the account."));
       }
     }
   }
 
   return (
-    <div className="auth-page">
+    <div className="auth-page" lang={language}>
       <div className="auth-bg-gradient" />
       <div className="auth-bg-orb auth-bg-orb-1" />
       <div className="auth-bg-orb auth-bg-orb-2" />
@@ -326,9 +331,9 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
           </div>
 
           <div>
-            <h1 className="auth-title">Criar conta</h1>
+            <h1 className="auth-title">{text("Criar conta", "Create an account")}</h1>
             <p className="auth-subtitle">
-              Uma conta pessoal para esta máquina, ou uma conta de empresa.
+              {text("Uma conta pessoal para esta máquina, ou uma conta de empresa. ", "Set up a personal account for this device or a business account. ")}
             </p>
           </div>
         </div>
@@ -339,12 +344,13 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
           <div role="status" aria-live="polite">
           {(isLoading || Boolean(erroDeServico?.trim()) || numeroDeErros > 0) && (
           <div className="auth-error">
-            {isLoading && <span>A criar a conta…</span>}
+            {isLoading && <span>{text("A criar a conta…", "Creating your account…")}</span>}
             {!isLoading && erroDeServico && <span>{erroDeServico}</span>}
             {!isLoading && !erroDeServico && numeroDeErros > 0 && (
               <span>
-                {numeroDeErros === 1 ? "1 campo precisa de atenção" : `${numeroDeErros} campos precisam de atenção`} —
-                estão assinalados em baixo.
+                {numeroDeErros === 1
+                  ? text("1 campo precisa de atenção — está assinalado em baixo.", "One field needs attention. It is marked below.")
+                  : text(`${numeroDeErros} campos precisam de atenção — estão assinalados em baixo.`, `${numeroDeErros} fields need attention. They are marked below.`)}
               </span>
             )}
           </div>
@@ -354,7 +360,7 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
 
           {/* Tipo de conta */}
           <div className="auth-field">
-            <span className="auth-label" id="register-type-label">Tipo de conta</span>
+            <span className="auth-label" id="register-type-label">{text("Tipo de conta", "Account type")}</span>
             <div
                 className="auth-type-grid"
                 role="group"
@@ -372,8 +378,8 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
                   <User className="w-6 h-6" />
                 </div>
                 <div className="auth-type-card-content">
-                  <span className="auth-type-card-title">Pessoal</span>
-                  <span className="auth-type-card-desc">Uso individual</span>
+                  <span className="auth-type-card-title">{text("Pessoal", "Personal")}</span>
+                  <span className="auth-type-card-desc">{text("Uso individual", "Individual use")}</span>
                 </div>
                 {accountType === "personal" && (
                   <div className="auth-type-card-check">
@@ -392,8 +398,8 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
                   <Building2 className="w-6 h-6" />
                 </div>
                 <div className="auth-type-card-content">
-                  <span className="auth-type-card-title">Empresa</span>
-                  <span className="auth-type-card-desc">Abre o Centro de Segurança de Empresa</span>
+                  <span className="auth-type-card-title">{text("Empresa", "Business")}</span>
+                  <span className="auth-type-card-desc">{text("Abre o Centro de Segurança de Empresa", "Opens the Business Security Center")}</span>
                 </div>
                 {accountType === "business" && (
                   <div className="auth-type-card-check">
@@ -415,25 +421,21 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
             <div className="mt-1 flex items-start gap-2 rounded-lg border border-border bg-secondary/30 p-3">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
               <p className="row-note">
-                Contas novas nascem sempre no plano <b className="font-semibold">Free</b> e o
-                registo é gratuito: esta app não tem pagamentos, checkout nem subscrições. O
-                plano de uma conta é atribuído por quem administra o produto — contas a que já
-                foi atribuído <b className="font-semibold">Pro</b> ou <b className="font-semibold">Premium</b> continuam a ter
-                o que têm, e entram normalmente.
+                {text("Contas novas nascem sempre no plano ", "New accounts start on the ")}<b className="font-semibold">Free</b>{text(" e o registo é gratuito: esta app não tem pagamentos, checkout nem subscrições. O plano de uma conta é atribuído por quem administra o produto — contas a que já foi atribuído ", " plan and registration is free. The app has no checkout, paid plans or subscriptions. The product administrator assigns plans. Accounts with ")}<b className="font-semibold">Pro</b>{text(" ou ", " or ")}<b className="font-semibold">Premium</b>{text(" continuam a ter o que têm, e entram normalmente. ", " keep their existing access and sign in as usual. ")}
               </p>
             </div>
           </div>
 
           {/* Nome */}
           <div className="auth-field">
-            <label className="auth-label" htmlFor="register-name">Nome</label>
+            <label className="auth-label" htmlFor="register-name">{text("Nome", "Name")}</label>
             <div className="auth-input-wrapper">
               <User className="auth-input-icon" />
               <input
                 id="register-name"
                 ref={registarCampo("name")}
                 type="text"
-                placeholder="O teu nome"
+                placeholder={text("O teu nome", "Your name")}
                 value={name}
                 onChange={(e) => mudar({ name: e.target.value })}
                 className="auth-input"
@@ -454,7 +456,7 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
                 id="register-email"
                 ref={registarCampo("email")}
                 type="email"
-                placeholder="o.teu@email.com"
+                placeholder="name@example.com"
                 value={email}
                 onChange={(e) => mudar({ email: e.target.value })}
                 className="auth-input"
@@ -468,14 +470,14 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
 
           {/* Palavra-passe */}
           <div className="auth-field">
-            <label className="auth-label" htmlFor="register-password">Palavra-passe</label>
+            <label className="auth-label" htmlFor="register-password">{text("Palavra-passe", "Password")}</label>
             <div className="auth-input-wrapper">
               <Lock className="auth-input-icon" />
               <input
                 id="register-password"
                 ref={registarCampo("password")}
                 type={showPassword ? "text" : "password"}
-                placeholder="Mínimo 6 caracteres"
+                placeholder={text("Mínimo 6 caracteres", "At least 6 characters")}
                 value={password}
                 onChange={(e) => mudar({ password: e.target.value })}
                 className="auth-input"
@@ -488,7 +490,7 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="auth-input-action"
-                aria-label={showPassword ? "Esconder a palavra-passe" : "Mostrar a palavra-passe"}
+                aria-label={showPassword ? text("Esconder a palavra-passe", "Hide password") : text("Mostrar a palavra-passe", "Show password")}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -505,18 +507,18 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
             )}
             {errosVisiveis.password
               ? <MensagemDeErro campo="password" erros={errosVisiveis} />
-              : <p id="register-password-dica" className="row-note mt-1">Pelo menos 6 caracteres.</p>}
+              : <p id="register-password-dica" className="row-note mt-1">{text("Pelo menos 6 caracteres.", "At least 6 characters.")}</p>}
           </div>
 
           {/* Confirmar palavra-passe */}
           <div className="auth-field">
-            <label className="auth-label" htmlFor="register-confirm-password">Confirmar palavra-passe</label>
+            <label className="auth-label" htmlFor="register-confirm-password">{text("Confirmar palavra-passe", "Confirm password")}</label>
             <div className="auth-input-wrapper">
               <Lock className="auth-input-icon" />
               <input
                 id="register-confirm-password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Repete a palavra-passe"
+                placeholder={text("Repete a palavra-passe", "Repeat the password")}
                 value={confirmPassword}
                 onChange={(e) => mudar({ confirmPassword: e.target.value })}
                 className="auth-input"
@@ -533,17 +535,17 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
             <div className="auth-business-fields">
               <div className="auth-business-divider">
                 <Building2 className="w-4 h-4 text-primary" aria-hidden />
-                <span>Dados da empresa</span>
+                <span>{text("Dados da empresa", "Company details")}</span>
               </div>
               <div className="auth-field">
-                <label className="auth-label" htmlFor="register-company">Nome da empresa</label>
+                <label className="auth-label" htmlFor="register-company">{text("Nome da empresa", "Company name")}</label>
                 <div className="auth-input-wrapper">
                   <Building2 className="auth-input-icon" />
                   <input
                     id="register-company"
                     ref={registarCampo("company")}
                     type="text"
-                    placeholder="Nome real da empresa"
+                    placeholder={text("Nome real da empresa", "Company name")}
                     value={companyName}
                     onChange={(e) => mudar({ companyName: e.target.value })}
                     className="auth-input"
@@ -554,11 +556,11 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
                 <MensagemDeErro campo="company" erros={errosVisiveis} />
               </div>
               <div className="auth-field">
-                <label className="auth-label" htmlFor="register-company-size">Nº de colaboradores (opcional)</label>
+                <label className="auth-label" htmlFor="register-company-size">{text("Nº de colaboradores (opcional)", "Number of employees (optional)")}</label>
                 <div className="auth-input-wrapper">
                   <Users className="auth-input-icon" />
                   <select id="register-company-size" value={companySize} onChange={(e) => setCompanySize(e.target.value)} className="auth-input auth-select">
-                    <option value="">Selecionar…</option>
+                    <option value="">{text("Selecionar…", "Select…")}</option>
                     <option value="1-10">1-10</option>
                     <option value="11-50">11-50</option>
                     <option value="51-200">51-200</option>
@@ -574,22 +576,22 @@ export default function RegisterPage({ onSwitchToLogin, onUseLocal, onAuthentica
               pronto e submete (a validação trata do resto). */}
           <button type="submit" disabled={isLoading} className="auth-submit">
             {isLoading
-              ? <><Loader2 className="w-5 h-5 animate-spin" /> A criar a conta…</>
-              : <>Criar conta <ArrowRight className="w-4 h-4" /></>}
+              ? <><Loader2 className="w-5 h-5 animate-spin" />{text(" A criar a conta…", " Creating your account…")}</>
+              : <>{text("Criar conta ", "Create an account ")}<ArrowRight className="w-4 h-4" /></>}
           </button>
         </form>
 
         <div className="auth-footer">
-          <span>Já tens uma conta?</span>
-          <button onClick={onSwitchToLogin} className="auth-link">Iniciar sessão</button>
+          <span>{text("Já tens uma conta?", "Already have an account?")}</span>
+          <button onClick={onSwitchToLogin} className="auth-link">{text("Iniciar sessão", "Sign in")}</button>
         </div>
-        {onUseLocal && <button type="button" disabled={isLoading} onClick={onUseLocal} className="auth-link">Continuar sem conta</button>}
+        {onUseLocal && <button type="button" disabled={isLoading} onClick={onUseLocal} className="auth-link">{text("Continuar sem conta", "Continue without an account")}</button>}
         <div className="auth-card-line" />
       </div>
 
       <div className="auth-branding">
         <Shield className="w-3.5 h-3.5 text-primary/50" aria-hidden />
-        <span>Proteção local — o estado real aparece no Painel</span>
+        <span>{text("Proteção local — o estado real aparece no Painel", "Local protection — see the current status on the Dashboard")}</span>
       </div>
     </div>
   );

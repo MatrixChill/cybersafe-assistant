@@ -100,7 +100,7 @@ describe("Material — pré-visualização da Settings", () => {
 
   test("a comparação é anunciada como grupo e o material em uso é marcado", () => {
     assert.match(settings, /role="group"/);
-    assert.match(settings, /aria-label="Pré-visualização dos três materiais/);
+    assert.match(settings, /aria-label=\{text\("Pré-visualização dos três materiais/);
     assert.match(settings, /aria-current=\{ativo \? "true" : undefined\}/);
   });
 });
