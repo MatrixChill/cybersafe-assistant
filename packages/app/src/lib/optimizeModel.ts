@@ -507,6 +507,7 @@ export interface OptimizeBotaoAuditado {
   real: "verificação real" | "ação real" | "abertura de ferramenta externa" | "recomendação educativa";
   chamada: string;
   passa: string;
+  passaEn: string;
 }
 
 export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
@@ -516,6 +517,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "verificação real",
     chamada: "getWindowsHealth().firewall",
     passa: "Deixa de contar como concluído: fica verificado e a classificação vem da leitura (perfis ativos, ou falha real).",
+    passaEn: "Reads Windows Firewall profiles and reports the measured state, including any query failure.",
   },
   {
     original: "Atualizar (Atualizar Definições de Ameaças)",
@@ -523,6 +525,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "ação real",
     chamada: "updateDefinitions()",
     passa: "Corrigido só com `success`; a data devolvida vai para a evidência.",
+    passaEn: "Records a successful update and its reported date after the service confirms completion.",
   },
   {
     original: "Iniciar (Análise Profunda do Computador)",
@@ -530,6 +533,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "ação real",
     chamada: "startScan(\"full\", undefined, \"optimize-page\")",
     passa: "Inicia; não corrige nada. Passa a «Corrigido» seria mentira, por isso fica em curso e o resultado vê-se no Scanner.",
+    passaEn: "Starts a scan. Progress and the final result appear in Scanner.",
   },
   {
     original: "Verificar (Atualizar Navegador)",
@@ -537,6 +541,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "recomendação educativa",
     chamada: "nenhuma",
     passa: "O rótulo «Verificar» era falso: nada era verificado. Passa a «Marcar como revista».",
+    passaEn: "Marks the recommendation as reviewed. Check for browser updates in the browser settings.",
   },
   {
     original: "Gerar (Revisar Senhas)",
@@ -544,6 +549,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "recomendação educativa",
     chamada: "nenhuma",
     passa: "«Gerar» não gerava nada — o botão só fazia toggle. Rótulo mentiu; corrigido.",
+    passaEn: "Marks the password recommendation as reviewed.",
   },
   {
     original: "Revisar (Revisar Extensões do Navegador)",
@@ -551,6 +557,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "recomendação educativa",
     chamada: "nenhuma",
     passa: "Não abre o navegador: não existe ponte para abrir ferramentas externas.",
+    passaEn: "Review extensions using the browser's own settings.",
   },
   {
     original: "Revisar (Otimizar Programas de Inicialização)",
@@ -558,6 +565,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "recomendação educativa",
     chamada: "nenhuma",
     passa: "Sem escrita para a lista de arranque no bridge; a instrução diz onde o fazes tu.",
+    passaEn: "The instructions show where to review startup applications.",
   },
   {
     original: "Configurar (Backup dos Dados Importantes)",
@@ -565,6 +573,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "recomendação educativa",
     chamada: "nenhuma",
     passa: "«Configurar» não abria nada; passou a marcar, com a instrução escrita.",
+    passaEn: "Shows instructions for configuring backups and lets you mark them as reviewed.",
   },
   {
     original: "Atualizar (Atualizar a Base de Dados de Segurança)",
@@ -572,6 +581,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "ação real",
     chamada: "updateDefinitions()",
     passa: "A MESMA chamada do cartão «Atualizar definições»: fundido com `update`, porque oferecer duas vezes a mesma operação com títulos quase iguais era a repetição de que a pessoa se queixou.",
+    passaEn: "The Update definitions card handles this operation.",
   },
   {
     original: "Verificar (Verificar Saúde do Windows)",
@@ -579,6 +589,7 @@ export const AUDITORIA_BOTOES: OptimizeBotaoAuditado[] = [
     real: "verificação real",
     chamada: "getWindowsHealth()",
     passa: "Mostrava `overallStatus` cru (token interno) e um score; agora traduz o estado e usa-o como severidade medida.",
+    passaEn: "Uses the health status reported by Windows to classify the result.",
   },
 ];
 

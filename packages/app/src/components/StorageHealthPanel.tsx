@@ -103,7 +103,10 @@ export function StorageHealthPanel({
       )}
       {view.errorText && (
         <p data-testid="storage-health-error" role="status" className="mt-1 text-xs text-cyber-yellow">
-          A última tentativa de leitura falhou. Os valores anteriores, quando existentes, não são uma leitura nova.
+          {text(
+            "A última tentativa de leitura falhou. Os valores apresentados, se existirem, são de uma leitura anterior.",
+            "The latest read attempt failed. Any values shown are from an earlier reading.",
+          )}
         </p>
       )}
       {mostrarDetalhes && diagnostic && (

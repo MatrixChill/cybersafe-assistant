@@ -588,8 +588,14 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-secondary/30 p-2.5">
           <p role="alert" className="row-note min-w-0 flex-1 text-foreground">
             {lote.acao === "delete"
-              ? "Eliminar permanentemente " + selecionados.size + (selecionados.size === 1 ? " ficheiro" : " ficheiros") + "? Esta ação é irreversível."
-              : "Restaurar " + selecionados.size + (selecionados.size === 1 ? " ficheiro" : " ficheiros") + " para os locais originais?"}
+              ? text(
+                `Eliminar permanentemente ${selecionados.size} ${selecionados.size === 1 ? "ficheiro" : "ficheiros"}? Esta ação é irreversível.`,
+                `Permanently delete ${selecionados.size} ${selecionados.size === 1 ? "file" : "files"}? This action is irreversible.`,
+              )
+              : text(
+                `Restaurar ${selecionados.size} ${selecionados.size === 1 ? "ficheiro para o local original" : "ficheiros para os locais originais"}?`,
+                `Restore ${selecionados.size} ${selecionados.size === 1 ? "file to its original location" : "files to their original locations"}?`,
+              )}
           </p>
           <div className="flex shrink-0 items-center gap-1.5">
             <button type="button" onClick={() => setLote(null)} className={BOTAO_NEUTRO}>{text("Cancelar", "Cancel")}</button>
@@ -673,7 +679,10 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       aria-expanded={expandido}
                       aria-controls={idDetalhes}
                       className={BOTAO_LIGADO}
-                      aria-label={`${expandido ? "Ocultar" : "Ver"} detalhes de ${entry.fileName}`}
+                      aria-label={text(
+                        `${expandido ? "Ocultar" : "Ver"} detalhes de ${entry.fileName}`,
+                        `${expandido ? "Hide" : "View"} details for ${entry.fileName}`,
+                      )}
                     >
                       {expandido ? <ChevronDown className="h-3.5 w-3.5" aria-hidden /> : <ChevronRight className="h-3.5 w-3.5" aria-hidden />}
                       {text("Detalhes ", "Details ")}
@@ -684,7 +693,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       onClick={() => { setBandeira(null); if (aConfirmar === "restore") setPending(null); else setPending({ id: entry.id, action: "restore" }); }}
                       aria-expanded={aConfirmar === "restore"}
                       className={aConfirmar === "restore" ? BOTAO_LIGADO : BOTAO_NEUTRO}
-                      aria-label={`Restaurar ${entry.fileName} para o local original`}
+                      aria-label={text(`Restaurar ${entry.fileName} para o local original`, `Restore ${entry.fileName} to its original location`)}
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden />{text(" Restaurar ", " Restore ")}
                     </button>
@@ -694,7 +703,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       onClick={() => { setBandeira(null); if (aConfirmar === "delete") setPending(null); else setPending({ id: entry.id, action: "delete" }); }}
                       aria-expanded={aConfirmar === "delete"}
                       className={BOTAO_DESTRUTIVO}
-                      aria-label={`Eliminar ${entry.fileName} permanentemente`}
+                      aria-label={text(`Eliminar ${entry.fileName} permanentemente`, `Permanently delete ${entry.fileName}`)}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />{text(" Eliminar ", " Delete ")}
                     </button>
@@ -726,14 +735,14 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                         )}
                         <div className="min-w-0 sm:col-span-2">
                           <dt className="eyebrow-label">SHA-256</dt>
-                          <dd className="evidence-line mt-1">{entry.sha256 || "não disponível"}</dd>
+                          <dd className="evidence-line mt-1">{entry.sha256 || text("não disponível", "unavailable")}</dd>
                         </div>
                         {entry.restoredAt && (
                           <div className="min-w-0">
                             <dt className="eyebrow-label">{text("Restaurado", "Restored")}</dt>
                             <dd className="row-note mt-1">
                               {formatDate(entry.restoredAt)}
-                              {entry.restoredBy ? ` por ${entry.restoredBy}` : ""}
+                              {entry.restoredBy ? text(` por ${entry.restoredBy}`, ` by ${entry.restoredBy}`) : ""}
                             </dd>
                           </div>
                         )}
@@ -755,14 +764,14 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       >
                         {aConfirmar === "delete"
                           ? text("Eliminar permanentemente? Esta ação é irreversível.", "Permanently delete this item? This action is irreversible.")
-                          : `Restaurar «${entry.fileName}» para ${entry.originalPath}?`}
+                          : text(`Restaurar «${entry.fileName}» para ${entry.originalPath}?`, `Restore “${entry.fileName}” to ${entry.originalPath}?`)}
                       </p>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setPending(null)}
                           className={BOTAO_NEUTRO}
-                          aria-label={`Cancelar a confirmação para ${entry.fileName}`}
+                          aria-label={text(`Cancelar a confirmação para ${entry.fileName}`, `Cancel confirmation for ${entry.fileName}`)}
                         >
                           {text("Cancelar ", "Cancel ")}
                         </button>
@@ -773,8 +782,8 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                           className={aConfirmar === "delete" ? BOTAO_DESTRUTIVO : BOTAO_LIGADO}
                           aria-label={
                             aConfirmar === "delete"
-                              ? `Confirmar eliminação de ${entry.fileName}`
-                              : `Confirmar restauro de ${entry.fileName}`
+                              ? text(`Confirmar eliminação de ${entry.fileName}`, `Confirm deletion of ${entry.fileName}`)
+                              : text(`Confirmar restauro de ${entry.fileName}`, `Confirm restoration of ${entry.fileName}`)
                           }
                         >
                           {aConfirmar === "delete" ? text("Confirmar eliminação", "Confirm deletion") : text("Confirmar restauro", "Confirm restoration")}

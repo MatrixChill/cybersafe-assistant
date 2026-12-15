@@ -32,7 +32,7 @@ export function engineHealthPresentation(event: HealthEvent, language: AppLangua
     return {label:text("Fila de análise cheia", "Scan queue full"),tone,description: count === null
       ? text("A fila de análise atingiu o limite. A quantidade de tentativas rejeitadas está indisponível.", "The scan queue reached its limit. The number of rejected attempts is unavailable.")
       : text(
-        `${count} tentativas de análise rejeitadas pela fila${paths === null ? '' : `, em ${data.capped === true ? 'pelo menos ' : ''}${paths} caminhos distintos`}. Alguns ficheiros podem precisar de análise manual.`,
+        `${count} ${count === 1 ? "tentativa de análise rejeitada" : "tentativas de análise rejeitadas"} pela fila${paths === null ? "" : ` em ${data.capped === true ? "pelo menos " : ""}${paths} ${paths === 1 ? "caminho" : "caminhos distintos"}`}. Alguns ficheiros podem precisar de análise manual.`,
         `The queue rejected ${count} scan ${count === 1 ? "attempt" : "attempts"}${paths === null ? "" : ` across ${data.capped === true ? "at least " : ""}${paths} distinct ${paths === 1 ? "path" : "paths"}`}. Some files may need to be scanned manually.`,
       )};
   }

@@ -782,18 +782,24 @@ export default function OtimizarPage({
         </summary>
         <div className="mt-2 space-y-3 rounded-lg border border-border bg-secondary/30 p-3">
           <p className="row-note">
-            {AUDITORIA_BOTOES.filter((b) => b.real === "verificação real").length} linhas verificam,{" "}
-            {AUDITORIA_BOTOES.filter((b) => b.real === "ação real").length} executam operações,{" "}
-            {AUDITORIA_BOTOES.filter((b) => b.real === "recomendação educativa").length} são hábitos
-            que marcas tu. Nenhuma linha abre uma ferramenta externa: o bridge do CyberSafe não tem
-            essa ponte, e um botão a dizê-lo seria falso.
+            {AUDITORIA_BOTOES.filter((b) => b.real === "verificação real").length}{text(" verificações, ", " checks, ")}
+            {AUDITORIA_BOTOES.filter((b) => b.real === "ação real").length}{text(" operações e ", " operations and ")}
+            {AUDITORIA_BOTOES.filter((b) => b.real === "recomendação educativa").length}{text(" recomendações para rever.", " recommendations to review.")}
           </p>
           <ul className="space-y-2">
             {AUDITORIA_BOTOES.map((b) => (
               <li key={b.original} className="row-note border-b border-border pb-2 last:border-0">
                 <b className="row-title">{b.id}</b>
-                <span className="row-meta"> · {b.real} · chama {b.chamada}</span>
-                <span className="mt-0.5 block">{b.passa}</span>
+                <span className="row-meta">
+                  {" · "}{text(b.real, {
+                    "verificação real": "system check",
+                    "ação real": "operation",
+                    "abertura de ferramenta externa": "opens an external tool",
+                    "recomendação educativa": "recommendation",
+                  }[b.real])}
+                  {b.chamada !== "nenhuma" && <>{text(" · chama ", " · calls ")}<code>{b.chamada}</code></>}
+                </span>
+                <span className="mt-0.5 block">{text(b.passa, b.passaEn)}</span>
               </li>
             ))}
           </ul>
