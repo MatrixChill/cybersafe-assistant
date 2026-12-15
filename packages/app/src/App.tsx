@@ -1066,7 +1066,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             onNavigate={setPage}
             user={user}
             onLogout={logout}
-            level={protectionLevel}
+            level={protection ? protectionLevel : undefined}
+            serviceUnavailable={serviceConnected === false}
             analysisOperational={motoresOperacionais}
           />
 

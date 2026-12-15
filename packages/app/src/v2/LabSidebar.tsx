@@ -20,6 +20,7 @@ interface Props {
   user?: AuthUser | null;
   onLogout?: () => void;
   level?: ProtectionLevel;
+  serviceUnavailable?: boolean;
   analysisOperational?: boolean;
   defaultCollapsed?: boolean;
 }
@@ -29,10 +30,11 @@ export default function LabSidebar({
   user,
   onLogout,
   level,
+  serviceUnavailable = false,
   analysisOperational = false,
   defaultCollapsed = false,
 }: Props) {
-  const { language, messages } = useAppLanguage();
+  const { language, messages, text } = useAppLanguage();
   const transitions = useOptionalAppearance()?.effects.transitions ?? false;
   const { shell } = messages;
   const [collapsed, setCollapsed] = useState(
@@ -119,12 +121,14 @@ export default function LabSidebar({
       <div className="sidebar-bottom" data-cs-reserve="matrix">
         <div
           className="isolation"
-          title={analysisOperational ? shell.engineDetail : undefined}
+          data-unavailable={serviceUnavailable ? "true" : undefined}
+          title={!serviceUnavailable && analysisOperational ? shell.engineDetail : undefined}
         >
           <span className="isolation-dot" />
           <span>
-            {analysisOperational ? shell.engines : level ? messages.protection[level] : shell.checking}
-            <small>{shell.reportedStatus}</small>
+            {serviceUnavailable ? text("Serviço indisponível", "Service unavailable")
+              : analysisOperational ? shell.engines : level ? messages.protection[level] : shell.checking}
+            <small>{serviceUnavailable ? text("Sem leitura da proteção", "No protection reading") : shell.reportedStatus}</small>
           </span>
         </div>
         <button

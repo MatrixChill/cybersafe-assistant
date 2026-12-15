@@ -130,6 +130,11 @@
   inset-inline-start: 2px;
   pointer-events: none;
 }
+.cs-v2.cs-v2-shell .lab-sidebar .isolation[data-unavailable="true"] .isolation-dot {
+  border-color: var(--v2-subtle);
+  background: var(--v2-subtle);
+  box-shadow: none;
+}
 .cs-v2.cs-v2-shell .lab-sidebar .nav-group button.active > svg {
   color: var(--v2-accent);
 }
