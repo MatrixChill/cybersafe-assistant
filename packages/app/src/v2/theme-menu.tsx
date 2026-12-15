@@ -14,7 +14,7 @@ import { V2_THEME_META, V2_THEME_ORDER } from "./theme";
 import { useAppLanguage } from "../contexts/AppLanguageContext";
 
 export function ThemeMenu() {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const { prefs, setTheme } = useAppearance();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -69,7 +69,10 @@ export function ThemeMenu() {
   };
 
   const currentTheme = prefs.theme;
-  const currentMeta = V2_THEME_META[currentTheme];
+  const themeName = (theme: keyof typeof V2_THEME_META) => {
+    const { name, nameEn } = V2_THEME_META[theme];
+    return language === "en" ? nameEn ?? name : name;
+  };
 
   return (
     <div className="theme-select" ref={containerRef} onKeyDown={handleKeyDown}>
@@ -87,7 +90,7 @@ export function ThemeMenu() {
         onClick={() => setIsOpen((prev) => !prev)}
       >
         <span className={`theme-dot ${currentTheme}`} aria-hidden="true" />
-        <span className="theme-select-label">{currentMeta.name}</span>
+        <span className="theme-select-label">{themeName(currentTheme)}</span>
         <svg
           className={`theme-select-caret ${isOpen ? "open" : ""}`}
           width="12"
@@ -130,7 +133,7 @@ export function ThemeMenu() {
               >
                 <span className={`theme-dot ${tema}`} aria-hidden="true" />
                 <span className="theme-select-option-text">
-                  <span className="theme-select-option-name">{V2_THEME_META[tema].name}</span>
+                  <span className="theme-select-option-name">{themeName(tema)}</span>
                 </span>
                 {isSelected && (
                   <svg
