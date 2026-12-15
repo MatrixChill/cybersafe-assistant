@@ -166,6 +166,9 @@ const SUGGESTIONS: Record<Page, { label: string }[]> = {
     { label: "Explica os modos do Scanner" },
     { label: "O que significa análise inconclusiva?" },
     { label: "O que é o EICAR?" },
+    { label: "O que verifica o Archive Inspector?" },
+    { label: "O que verifica o Script Analyzer?" },
+    { label: "O que verifica o Developer Shield?" },
   ],
   monitor: [
     { label: "Como funciona a proteção em tempo real?" },

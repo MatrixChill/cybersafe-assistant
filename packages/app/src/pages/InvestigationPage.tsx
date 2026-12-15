@@ -5,9 +5,11 @@ import {
   type EngineHealth, type InvIncident, type InvSeverity, type InvSource, type InvStatus,
 } from "@cybersafe/shared-types";
 import { cn } from "@/lib/utils";
+import MatrixContextExplanation from "@/components/MatrixContextExplanation";
 import { getAuthToken } from "@/lib/authSession";
+import type { RealtimeProtectionInfo } from "@/lib/protectionHealth";
 import {
-  KIND_LABEL, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, coverageItems, fetchStatuses, incidentsFrom, saveStatus, simpleExplanation,
+  KIND_LABEL, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, coverageItems, fetchStatuses, incidentsFrom, localIncidentExplanation, saveStatus, simpleExplanation,
   type CoverageState, type InvestigationInputs,
 } from "@/lib/investigationPresentation";
 
@@ -26,7 +28,11 @@ const ALL_SOURCES: InvSource[] = ["realtime", "scan", "quarantine", "anti-steale
 
 const fmt = (t: number) => (t ? new Date(t).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" }) : "—");
 
-export default function InvestigationPage({ serviceConnected, engine }: { serviceConnected: boolean | null; engine?: EngineHealth | null }) {
+export default function InvestigationPage({ serviceConnected, engine, realtime }: {
+  serviceConnected: boolean | null;
+  engine?: EngineHealth | null;
+  realtime?: RealtimeProtectionInfo;
+}) {
   const [mode, setMode] = useState<"simple" | "advanced">(() => (globalThis.localStorage?.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple"));
   const [inputs, setInputs] = useState<InvestigationInputs>({});
   const [loading, setLoading] = useState(true);
@@ -65,7 +71,7 @@ export default function InvestigationPage({ serviceConnected, engine }: { servic
   }, statusOf), [incidents, text, sources, minSeverity, statusFilter, from, to, onlyInconclusive, statusOf]);
   const open = useMemo(() => incidents.filter((i) => statusOf(i.key) === "new" || statusOf(i.key) === "investigating"), [incidents, statusOf]);
   const current = incidents.find((i) => i.key === selected) ?? null;
-  const coverage = coverageItems(engine, inputs.antiStealer, inputs.network, serviceConnected);
+  const coverage = coverageItems(engine, inputs.antiStealer, inputs.network, serviceConnected, realtime);
 
   async function setStatus(i: InvIncident, s: InvStatus) {
     setSaveError(null);
@@ -241,6 +247,23 @@ function StatusButtons({ i, status, onStatus }: { i: InvIncident; status: InvSta
   );
 }
 
+export function MatrixIncidentExplanation({ incident }: { incident: InvIncident }) {
+  const explanation = localIncidentExplanation(incident);
+  return (
+    <MatrixContextExplanation>
+      <p className="font-medium text-foreground">{explanation.verdict}</p>
+      <p>{explanation.sources} {explanation.evidence}</p>
+      {explanation.moduleFindings.length > 0 && (
+        <ul className="list-disc space-y-0.5 pl-5">
+          {explanation.moduleFindings.map((finding) => <li key={finding}>{finding}</li>)}
+        </ul>
+      )}
+      <p>{explanation.coverage}</p>
+      <p>{explanation.nextStep}</p>
+    </MatrixContextExplanation>
+  );
+}
+
 function SimpleView({ loading, open, total, statusOf, onStatus }: {
   loading: boolean; open: InvIncident[]; total: number; statusOf: (k: string) => InvStatus; onStatus: (i: InvIncident, s: InvStatus) => void;
 }) {
@@ -273,6 +296,7 @@ function SimpleView({ loading, open, total, statusOf, onStatus }: {
                 {recommendations(i, statusOf(i.key)).map((r) => <li key={r}>{r}</li>)}
               </ul>
             </div>
+            <MatrixIncidentExplanation incident={i} />
             <StatusButtons i={i} status={statusOf(i.key)} onStatus={onStatus} />
           </li>
         );
@@ -295,6 +319,7 @@ function AdvancedDetail({ i, status, onStatus, onExport }: { i: InvIncident; sta
         </button>
       </div>
       <StatusButtons i={i} status={status} onStatus={onStatus} />
+      <MatrixIncidentExplanation key={i.key} incident={i} />
 
       <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted-foreground">Veredicto</dt>

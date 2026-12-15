@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { NetworkShieldState } from "@cybersafe/shared-types";
-import { coverageText, firewallSummary, proxySummary, eventAdvice } from "../src/lib/networkShieldPresentation";
+import { networkShieldMatrixContext, coverageText, firewallSummary, proxySummary, eventAdvice } from "../src/lib/networkShieldPresentation";
 import NetworkShieldPage from "../src/pages/NetworkShieldPage";
 
 const base: NetworkShieldState = {
@@ -44,6 +44,20 @@ test("página renderiza sem serviço, sem inventar estado", () => {
   assert.match(html, /Nada a registar/);
   assert.match(html, /Não vê o conteúdo do que envia ou recebe/);
   assert.doesNotMatch(html, /Cobertura completa/);
+  assert.match(html, /Explicar com o MATRIX/);
+});
+
+test("MATRIX explica a cobertura sem repetir os destinos nem atribuir ataques", () => {
+  const state: NetworkShieldState = {
+    ...base,
+    coverage: { state: "partial", missing: ["firewall"] },
+    events: [{ at: 1, kind: "dns-changed", severity: "watch", summary: "PRIVATE_FIXTURE" }],
+  };
+  const explanation = networkShieldMatrixContext(state, true);
+  assert.match(explanation.title, /Cobertura parcial/);
+  assert.match(explanation.detail, /firewall.*1 registo apresentado.*confirmar um ataque/);
+  assert.doesNotMatch(JSON.stringify(explanation), /PRIVATE_FIXTURE|192\.168/);
+  assert.doesNotMatch(JSON.stringify(networkShieldMatrixContext(state, false)), /1 registo apresentado/);
 });
 
 test("proxy da conta: só aparece quando se aplica", async () => {

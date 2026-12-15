@@ -895,7 +895,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
       case "networkshield":
         return <NetworkShieldPage serviceConnected={serviceConnected} />;
       case "investigation":
-        return <InvestigationPage serviceConnected={serviceConnected} engine={protection?.engine ?? null} />;
+        return <InvestigationPage serviceConnected={serviceConnected} engine={protection?.engine ?? null} realtime={realtimeInfo} />;
       case "quarantine":
         // Rota antiga preservada: o tray (`app:navigate` → "quarantine") e
         // marcadores anteriores aterram na aba Quarentena de Ameaças — mesmo

@@ -1227,10 +1227,11 @@ const pedirAutorizacaoUnica = async (base, descriptor, target, headers) => {
   return pedirAutorizacaoUnicaReal(base, descriptor, target, headers, async (_url, init) => {
     const body = JSON.parse(init.body);
     if (!body.target || body.target.pid !== target.pid || body.target.startedAt !== target.startedAt) throw new Error("wrong one-shot target");
+    const issuedAt = Date.now();
     return new Response(JSON.stringify({descriptor, authorization: {
       token: "3f0c1a44-9f0e-4a3b-8f1d-2b6c5d7e8f90", providerKey: descriptor.providerKey,
       purpose: descriptor.purpose, fields: descriptor.fields, target,
-      createdAt: new Date().toISOString(), expiresAt: new Date(Date.now()+120000).toISOString(), ttlSeconds:120
+      createdAt: new Date(issuedAt).toISOString(), expiresAt: new Date(issuedAt + 120000).toISOString(), ttlSeconds:120
     }}), {status:200});
   });
 };

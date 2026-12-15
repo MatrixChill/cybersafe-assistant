@@ -1,5 +1,7 @@
 # Transferência de contexto: CyberSafe Assistant
 
+Para retomar o trabalho mais recente, consultar o [handoff de 10 de dezembro](docs/development/HANDOFF-CODEX.md).
+
 ## Produto e expansão · 9 de dezembro
 
 - SignPath: consulta enviada pelo mantenedor a 9 de dezembro. Aguarda resposta.

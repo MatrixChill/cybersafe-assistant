@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { AntiStealerFindingView, AntiStealerState } from "@cybersafe/shared-types";
-import { findingLevel, recommendations, coverageSummary, LEVEL_META } from "../src/lib/antiStealerPresentation";
+import { antiStealerMatrixContext, findingLevel, recommendations, coverageSummary, LEVEL_META } from "../src/lib/antiStealerPresentation";
 import AntiStealerPage from "../src/pages/AntiStealerPage";
 
 // Fixtures sintéticas: nenhum caminho real, nenhum conteúdo de credenciais.
@@ -46,6 +46,20 @@ test("a página renderiza sem serviço e diz que nada está a ser observado", ()
   assert.match(html, /Anti-Stealer/);
   assert.match(html, /Serviço desligado/);
   assert.match(html, /ausência de achados não significa que nada aconteceu/);
+  assert.match(html, /Explicar com o MATRIX/);
+});
+
+test("MATRIX limita a explicação a contagens e distingue perdas de deteções", () => {
+  const state: AntiStealerState = {
+    platform: "win32", eventsObserved: 7,
+    findings: [f({}), f({ stage: "confirmed" })],
+    monitor: { state: "partial", detail: "PRIVATE_FIXTURE", lostEvents: 2, queueDropped: 3, duplicates: 0, restarts: 0, lastEventAt: null, unidentified: 0 },
+  };
+  const explanation = antiStealerMatrixContext(state, true);
+  assert.match(explanation.title, /cobertura parcial/i);
+  assert.match(explanation.detail, /7 acessos.*1 deteção confirmada.*2 eventos perdidos.*3 descartados/);
+  assert.doesNotMatch(JSON.stringify(explanation), /PRIVATE_FIXTURE|Downloads/);
+  assert.doesNotMatch(JSON.stringify(antiStealerMatrixContext(state, false)), /7 acessos|deteção confirmada/);
 });
 
 test("filtros são botões de alternância, não separadores sem painel", () => {

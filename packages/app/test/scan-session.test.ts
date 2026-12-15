@@ -63,6 +63,53 @@ function scanState(overrides: Record<string, unknown> = {}) {
   };
 }
 
+describe("MATRIX no resultado do Scanner", () => {
+  test("preserva deteções e explica as lacunas pelos motivos medidos", () => {
+    const state = normalizeScanState(scanState({
+      status: "completed", threatsFound: 2, filesAnalyzed: 4, filesFailed: 0, filesInconclusive: 2,
+      inconclusiveByReason: [{ reason: "archive-incomplete", count: 1 }, { reason: "timeout", count: 1 }],
+      inconclusiveByEngine: [{ engine: "archive", count: 1 }, { engine: "clamav", count: 1 }],
+    }))!;
+    const explanation = scanCopy.scanMatrixContext("completed", state);
+    assert.match(explanation?.facts ?? "", /2 deteções/);
+    assert.match(explanation?.limits ?? "", /arquivo não verificado completamente/);
+    assert.match(explanation?.limits ?? "", /ClamAV/);
+    assert.match(explanation?.nextStep ?? "", /Ameaças.*evita abrir os arquivos/);
+  });
+
+  test("trata cobertura desconhecida ou análise cancelada sem divulgar caminhos", () => {
+    const state = normalizeScanState(scanState({
+      status: "cancelled", threatsFound: 0, targetPath: "/home/fixture-private/Documents",
+      error: "fixture-private", inconclusiveByReason: [{ reason: "fixture-private", count: 1 }],
+    }))!;
+    const cancelled = scanCopy.scanMatrixContext("cancelled", state);
+    assert.match(cancelled?.limits ?? "", /cancelada/);
+    assert.match(cancelled?.nextStep ?? "", /Nova análise/);
+    assert.doesNotMatch(JSON.stringify(cancelled), /fixture-private|sem deteções/);
+    const unknown = scanCopy.scanMatrixContext("completed", { ...state, status: "completed" });
+    assert.match(unknown?.limits ?? "", /sem dados suficientes/i);
+    assert.equal(scanCopy.scanMatrixContext("scanning", state), null);
+  });
+
+  test("evita repetir a confirmação do cartão e explica exclusões", () => {
+    const complete = normalizeScanState(scanState({
+      status: "completed", threatsFound: 0, filesAnalyzed: 4, filesFailed: 0, filesInconclusive: 0, filesExcluded: 0,
+    }))!;
+    assert.equal(scanCopy.scanMatrixContext("completed", complete), null);
+    const excluded = scanCopy.scanMatrixContext("completed", { ...complete, filesExcluded: 1 });
+    assert.match(excluded?.limits ?? "", /excluído/);
+  });
+
+  test("uma deteção concluída com contadores conhecidos conserva a orientação para Ameaças", () => {
+    const state = normalizeScanState(scanState({
+      status: "completed", threatsFound: 1, filesAnalyzed: 4, filesFailed: 0, filesInconclusive: 0,
+    }))!;
+    const explanation = scanCopy.scanMatrixContext("completed", state);
+    assert.equal(explanation?.limits, "");
+    assert.equal(explanation?.nextStep, "Consulta os itens registados em Ameaças.");
+  });
+});
+
 describe("normalizeScanState — payload contract", () => {
   test("accepts the canonical service payload", () => {
     const state = normalizeScanState(scanState());

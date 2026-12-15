@@ -6,6 +6,7 @@ import { ScanPhaseList } from "@/v2/scanner/ScanPhaseList"
 import { ScanEngineState } from "@/v2/scanner/ScanEngineState"
 import type { EngineHealth, ScanState, ScanType } from "@cybersafe/shared-types"
 import { MatrixAvatar } from "../components/MatrixAvatar"
+import MatrixContextExplanation from "../components/MatrixContextExplanation"
 // R7-L3-FOLLOWUP: o histórico passou a viver AQUI dentro — decisão do utilizador
 // após teste humano: uma página própria no menu fragmentava a experiência.
 // A integração é só leitura do estado que a página já tem: nem a subscrição a
@@ -46,6 +47,7 @@ import {
   resultFollowUpNote,
   scanAnalysisStage,
   scanElapsedSeconds,
+  scanMatrixContext,
   scanEngineBatchElapsedSeconds,
   scanEtaSeconds,
   scanPrimaryBar,
@@ -1155,6 +1157,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   // 137?". Sem estado do motor não há decomposição a afirmar.
   const breakdown = scanResultBreakdown(scanProgress)
   const breakdownNote = breakdown && scanProgress ? scanResultBreakdownNote(breakdown, scanProgress.status) : null
+  const matrixResult = scanMatrixContext(uiStatus, scanProgress)
   // Linha do alvo e contador: um so dono da copy (`lib/scanSession.ts`). O
   // contador NUNCA repete a frase de fase do titulo — era essa repeticao que
   // punha «A analisar os ficheiros da pasta...» duas vezes no mesmo cartao.
@@ -1488,6 +1491,16 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             </dl>
             {breakdownNote && <p className="mt-4 text-xs text-muted-foreground">{breakdownNote}</p>}
           </details>
+
+          {matrixResult && (
+            <div className="mb-4">
+              <MatrixContextExplanation>
+                <p className="font-medium text-foreground">{matrixResult.facts}</p>
+                {matrixResult.limits && <p>{matrixResult.limits}</p>}
+                <p>{matrixResult.nextStep}</p>
+              </MatrixContextExplanation>
+            </div>
+          )}
 
           {/* Duração e alvo. Os contadores de ignorados/falhados vivem agora na
               nota de reconciliação acima (uma vez, com o motivo) — repeti-los
