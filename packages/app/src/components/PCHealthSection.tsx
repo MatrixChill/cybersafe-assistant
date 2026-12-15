@@ -26,6 +26,7 @@ import { withDeadline } from "@/lib/deadline";
 import {
   estadoTcp,
   estadoTcpTitle,
+  tcpStatusLabel,
   formatEndpoint,
   formatOwningProcess,
   formatRemote,
@@ -59,40 +60,42 @@ export function estadoFirewallPC(
   firewall: WindowsFirewallState | null | undefined,
   aVerificar = false,
   falhaDeLeitura = false,
+  language: "pt-PT" | "en" = "pt-PT",
 ): { valor: string; detalhe: string; cor?: "ok" | "crit" } {
+  const en = language === "en";
   if (firewall?.available) {
     const perfis = (firewall.profiles ?? [])
-      .map((p) => `${FIREWALL_PROFILE_PT[p.name] ?? p.name}:${p.enabled ? "ativo" : "desligado"}`)
+      .map((p) => en ? `${p.name}: ${p.enabled ? "on" : "off"}` : `${FIREWALL_PROFILE_PT[p.name] ?? p.name}:${p.enabled ? "ativo" : "desligado"}`)
       .join(" · ");
     return firewall.enabled
-      ? { valor: "Ativo", detalhe: perfis || "leitura confirmada; perfis não nomeados", cor: "ok" }
-      : { valor: "Desligado", detalhe: perfis || "pelo menos um perfil sem proteção", cor: "crit" };
+      ? { valor: en ? "On" : "Ativo", detalhe: perfis || (en ? "Confirmed. Profile names unavailable." : "leitura confirmada; perfis não nomeados"), cor: "ok" }
+      : { valor: en ? "Off" : "Desligado", detalhe: perfis || (en ? "At least one profile is unprotected." : "pelo menos um perfil sem proteção"), cor: "crit" };
   }
   if (aVerificar) {
-    return { valor: "A verificar…", detalhe: "pedido em voo ao serviço de saúde do Windows" };
+    return { valor: en ? "Checking…" : "A verificar…", detalhe: en ? "Waiting for a Windows health reading." : "pedido em voo ao serviço de saúde do Windows" };
   }
   if (falhaDeLeitura) {
     return {
-      valor: "Não foi possível verificar",
-      detalhe: "a leitura falhou — isto não é uma afirmação sobre o firewall",
+      valor: en ? "Could not verify" : "Não foi possível verificar",
+      detalhe: en ? "The reading failed. Firewall status is unknown." : "a leitura falhou — isto não é uma afirmação sobre o firewall",
     };
   }
   return {
-    valor: "Não verificado",
-    detalhe: "sem leitura fiável — ausência de leitura não é firewall desligado",
+    valor: en ? "Unverified" : "Não verificado",
+    detalhe: en ? "A reliable firewall reading is unavailable." : "sem leitura fiável — ausência de leitura não é firewall desligado",
   };
 }
 
-function statusMeta(status: WindowsHealthStatus) {
+function statusMeta(status: WindowsHealthStatus, text: (pt: string, en: string) => string) {
   switch (status) {
     case "good":
-      return { label: "BOM", color: "text-cyber-green", bg: "bg-cyber-green/10", border: "border-cyber-green/30", Icon: ShieldCheck };
+      return { label: text("BOM", "GOOD"), color: "text-cyber-green", bg: "bg-cyber-green/10", border: "border-cyber-green/30", Icon: ShieldCheck };
     case "attention":
-      return { label: "ATENÇÃO", color: "text-cyber-yellow", bg: "bg-cyber-yellow/10", border: "border-cyber-yellow/30", Icon: ShieldAlert };
+      return { label: text("ATENÇÃO", "ATTENTION"), color: "text-cyber-yellow", bg: "bg-cyber-yellow/10", border: "border-cyber-yellow/30", Icon: ShieldAlert };
     case "critical":
-      return { label: "CRÍTICO", color: "text-cyber-red", bg: "bg-cyber-red/10", border: "border-cyber-red/30", Icon: ShieldAlert };
+      return { label: text("CRÍTICO", "CRITICAL"), color: "text-cyber-red", bg: "bg-cyber-red/10", border: "border-cyber-red/30", Icon: ShieldAlert };
     default:
-      return { label: "DESCONHECIDO", color: "text-muted-foreground", bg: "bg-secondary/50", border: "border-border", Icon: ShieldQuestion };
+      return { label: text("DESCONHECIDO", "UNKNOWN"), color: "text-muted-foreground", bg: "bg-secondary/50", border: "border-border", Icon: ShieldQuestion };
   }
 }
 
@@ -291,7 +294,7 @@ function ProcessTable({ processes, title, coloredBy }: {
 }
 
 export default function PCHealthSection() {
-  const { text } = useAppLanguage();
+  const { language, text } = useAppLanguage();
   const [health, setHealth] = useState<WindowsHealthSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -379,12 +382,12 @@ export default function PCHealthSection() {
     );
   }
 
-  const meta = statusMeta(health.overallStatus);
+  const meta = statusMeta(health.overallStatus, text);
   const StatusIcon = meta.Icon;
   const topDisk = [...health.disks].sort((a, b) => b.usagePercent - a.usagePercent)[0];
   /** Uma decisão por render, não três chamadas soltas no JSX: o estado do
       firewall é uma coisa só, com três origens diferentes de ignorância. */
-  const firewallPC = estadoFirewallPC(health.firewall, refreshing, readError !== null);
+  const firewallPC = estadoFirewallPC(health.firewall, refreshing, readError !== null, language);
 
   return (
     <section className="space-y-6">
@@ -545,8 +548,8 @@ export default function PCHealthSection() {
                       <td className="px-3 py-2 font-mono text-muted-foreground tabular-nums">
                         {formatRemote(estado, c.remoteAddress, c.remotePort)}
                       </td>
-                      <td className="px-3 py-2 font-mono whitespace-nowrap" title={estadoTcpTitle(estado)}>
-                        {estado.label}
+                      <td className="px-3 py-2 font-mono whitespace-nowrap" title={estadoTcpTitle(estado, language)}>
+                        {tcpStatusLabel(estado, language)}
                       </td>
                     </tr>
                   );

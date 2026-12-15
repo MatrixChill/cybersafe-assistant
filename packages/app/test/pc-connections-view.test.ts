@@ -27,11 +27,22 @@ import { fileURLToPath } from "node:url";
 const {
   estadoTcp,
   estadoTcpTitle,
+  tcpStatusLabel,
   formatEndpoint,
   formatOwningProcess,
   formatRemote,
   ESTADO_DESCONHECIDO,
 } = await import("../src/lib/netConnectionsView");
+
+test("English connection labels preserve known states and unknown source codes", () => {
+  const reserved = estadoTcp(100);
+  assert.equal(tcpStatusLabel(reserved, "en"), "Port reserved");
+  assert.equal(tcpStatusLabel(reserved, "pt-PT"), "Porta reservada");
+  assert.equal(formatRemote(reserved, "0.0.0.0", 0), "—");
+  const unknown = estadoTcp(12345);
+  assert.equal(tcpStatusLabel(unknown, "en"), "Unknown");
+  assert.match(estadoTcpTitle(unknown, "en") ?? "", /12345/);
+});
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const read = (...parts: string[]) => fs.readFileSync(path.join(HERE, ...parts), "utf8");

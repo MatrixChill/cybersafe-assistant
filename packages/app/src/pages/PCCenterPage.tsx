@@ -394,7 +394,7 @@ export function StorageCard({
 // O veredicto geral vem do PcState (Findings Engine) — a UI não cria uma
 // segunda opinião sobre a saúde do sistema. stressScore continua a mostrado
 // como métrica de telemetria, mas sem decidir o título do estado.
-function overallStatusMeta(overall: PcStateLevel): {
+function overallStatusMeta(overall: PcStateLevel, text: (pt: string, en: string) => string): {
   title: string;
   message: string;
   colorClass: string;
@@ -405,8 +405,8 @@ function overallStatusMeta(overall: PcStateLevel): {
   switch (overall) {
     case "good":
       return {
-        title: "Sistema Saudável",
-        message: "Não encontrámos problemas que exijam atenção neste momento.",
+        title: text("Sistema Saudável", "System healthy"),
+        message: text("Não encontrámos problemas que exijam atenção neste momento.", "No issues requiring attention were found."),
         colorClass: "text-cyber-green",
         bgClass: "bg-cyber-green/10",
         borderClass: "border-cyber-green/30",
@@ -414,8 +414,8 @@ function overallStatusMeta(overall: PcStateLevel): {
       };
     case "attention":
       return {
-        title: "Sistema precisa de atenção",
-        message: "Há componentes do sistema que não estão totalmente saudáveis.",
+        title: text("Sistema precisa de atenção", "System needs attention"),
+        message: text("Há componentes do sistema que não estão totalmente saudáveis.", "Some system components are reporting issues."),
         colorClass: "text-cyber-yellow",
         bgClass: "bg-cyber-yellow/10",
         borderClass: "border-cyber-yellow/30",
@@ -423,8 +423,8 @@ function overallStatusMeta(overall: PcStateLevel): {
       };
     case "critical":
       return {
-        title: "Problema crítico",
-        message: "Existem problemas que precisam da tua intervenção.",
+        title: text("Problema crítico", "Critical issue"),
+        message: text("Existem problemas que precisam da tua intervenção.", "Some issues require your attention."),
         colorClass: "text-cyber-red",
         bgClass: "bg-cyber-red/10",
         borderClass: "border-cyber-red/30",
@@ -433,8 +433,8 @@ function overallStatusMeta(overall: PcStateLevel): {
     case "unknown":
     default:
       return {
-        title: "Estado parcialmente desconhecido",
-        message: "Alguns dados ainda não estão disponíveis por completo.",
+        title: text("Estado parcialmente desconhecido", "Status partly unknown"),
+        message: text("Alguns dados ainda não estão disponíveis por completo.", "Some readings are still unavailable."),
         colorClass: "text-cyber-cyan",
         bgClass: "bg-cyber-cyan/10",
         borderClass: "border-cyber-cyan/30",
@@ -504,9 +504,9 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
   const cpuUsage = cpuUsageDisplay(hardware.cpu, language);
   const ramUsage = ramUsageDisplay(hardware.ram, language);
   const netReading = networkReadingDisplay(hardware.network, language);
-  const battery = batteryDisplay(hardware.battery, batteryOrigin);
+  const battery = batteryDisplay(hardware.battery, batteryOrigin, undefined, undefined, language);
   const nowMs = useNow();
-  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
+  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs, language) : null;
   const ramCardText = ramAgeText ? `${ramUsage.text} · ${ramAgeText}` : ramUsage.text;
   const batteryColor =
     battery.percent === null ? "text-muted-foreground" :
@@ -525,8 +525,8 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
     ? cpuUsage.state === "available" || ramUsage.state === "available" || temperatureMeasured
     : hardware.stressScore > 0;
   const stressBreakdown: Array<{ label: string; value: number; max: number; unmeasured?: boolean }> = [
-    { label: hardware.cpu?.usageStatus === "available" ? "CPU" : "CPU (s/ leitura)", value: hardware.stressContributions?.cpu ?? 0, max: 35, unmeasured: hardware.cpu?.usageStatus !== "available" },
-    { label: ramUsage.state === "available" ? "RAM" : "RAM (s/ leitura)", value: hardware.stressContributions?.ram ?? 0, max: 30, unmeasured: ramUsage.state !== "available" },
+    { label: hardware.cpu?.usageStatus === "available" ? "CPU" : text("CPU (s/ leitura)", "CPU (no reading)"), value: hardware.stressContributions?.cpu ?? 0, max: 35, unmeasured: hardware.cpu?.usageStatus !== "available" },
+    { label: ramUsage.state === "available" ? "RAM" : text("RAM (s/ leitura)", "RAM (no reading)"), value: hardware.stressContributions?.ram ?? 0, max: 30, unmeasured: ramUsage.state !== "available" },
     { label: text("Temperatura", "Temperature"), value: hardware.stressContributions?.temperature ?? 0, max: 25, unmeasured: !temperatureMeasured },
     { label: "GPU", value: hardware.stressContributions?.gpu ?? 0, max: 0 },
   ].filter((c) => c.max > 0);
@@ -535,16 +535,34 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
   // NUNCA o stress. Antes, sem PcState, o valor por omissão era «Sistema
   // Saudável» e o stress (0 por falta de leitura) confirmava-o: a ausência de
   // dados era pintada como boa notícia. Sem leitura, diz-se que não há leitura.
-  const metaDoEstado = pcState?.overall ? overallStatusMeta(pcState.overall) : null;
-  const statusTitle = metaDoEstado?.title ?? "Estado dos achados indisponível";
+  const metaDoEstado = pcState?.overall ? overallStatusMeta(pcState.overall, text) : null;
+  const statusTitle = metaDoEstado?.title ?? text("Estado dos achados indisponível", "System findings unavailable");
   const statusColor = metaDoEstado?.colorClass ?? "text-cyber-cyan";
   const statusBg = metaDoEstado?.bgClass ?? "bg-cyber-cyan/10";
   const statusBorder = metaDoEstado?.borderClass ?? "border-cyber-cyan/30";
   const StatusIcon = metaDoEstado?.StatusIcon ?? HelpCircle;
-  const statusMessage = metaDoEstado?.message
-    ?? "O serviço ainda não devolveu uma avaliação dos achados do sistema. A carga abaixo é telemetria, não um veredicto.";
+  const statusMessage = metaDoEstado?.message ?? text(
+    "O serviço ainda não devolveu uma avaliação dos achados do sistema. A carga abaixo é telemetria, não um veredicto.",
+    "The service has yet to assess the system findings. The figures below show current resource usage.",
+  );
   const principalFinding = pcState?.principalFinding ?? null;
   const principalGuidance = principalFinding ? buildFindingGuidance(principalFinding) : null;
+  const realtimeOffInEnglish = language === "en" && principalFinding?.id === "security:realtime-off";
+  const principalCopy = realtimeOffInEnglish
+    ? {
+      title: "Real-time protection disabled",
+      priority: "Now",
+      summary: "Real-time file monitoring is off. On-demand scanning is still available.",
+      guidance: "CyberSafe reports this setting and leaves it for you to change.",
+      language: "en",
+    }
+    : {
+      title: principalFinding?.title,
+      priority: principalGuidance?.prioridade ?? principalFinding?.severity,
+      summary: principalFinding?.summary,
+      guidance: principalGuidance?.orientacao,
+      language: "pt-PT",
+    };
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
@@ -562,20 +580,20 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
         <p className="text-muted-foreground max-w-lg mx-auto">{statusMessage}</p>
         {/* AG-08: Diagnóstico e orientação concreta quando há achados relevantes (ex: ClamAV degradado ou serviço parado) */}
         {principalFinding && (
-          <div data-testid="principal-finding-guidance" className="mt-4 max-w-lg mx-auto p-3.5 rounded-lg bg-secondary/50 border border-border text-left space-y-1.5 font-sans">
+          <div data-testid="principal-finding-guidance" lang={principalCopy.language} className="mt-4 max-w-lg mx-auto p-3.5 rounded-lg bg-secondary/50 border border-border text-left space-y-1.5 font-sans">
             <div className="flex items-center gap-2">
               <span className="font-semibold text-xs uppercase tracking-wide text-foreground">
-                {principalFinding.title}
+                {principalCopy.title}
               </span>
               <span className={cn("text-[10px] font-mono uppercase px-1.5 py-0.5 rounded",
                 principalFinding.severity === "urgent" ? "bg-cyber-red/20 text-cyber-red font-bold" : "bg-cyber-yellow/20 text-cyber-yellow"
               )}>
-                {principalGuidance?.prioridade ?? principalFinding.severity}
+                {principalCopy.priority}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">{principalFinding.summary}</p>
-            {principalGuidance?.orientacao && (
-              <p className="text-xs text-primary font-medium">{principalGuidance.orientacao}</p>
+            <p className="text-xs text-muted-foreground">{principalCopy.summary}</p>
+            {principalCopy.guidance && (
+              <p className="text-xs text-primary font-medium">{principalCopy.guidance}</p>
             )}
           </div>
         )}
@@ -683,7 +701,7 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
           </span>
           <span className="text-xs text-muted-foreground">
             {hardware.disk.primary
-              ? `Capacidade usada em ${hardware.disk.primary.mount}`
+              ? text(`Capacidade usada em ${hardware.disk.primary.mount}`, `Space used on ${hardware.disk.primary.mount}`)
               : diskReadLabel(hardware.disk, language)}
           </span>
         </div>
@@ -768,16 +786,16 @@ export function AdvancedView({
   const { language, text } = useAppLanguage();
   const ramUsage = ramUsageDisplay(hardware.ram, language);
   const nowMs = useNow();
-  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs) : null;
+  const ramAgeText = ramUsage.state === "stale" ? snapshotAgeText(ramUsage.updatedAt, nowMs, language) : null;
   const ramCardText = ramAgeText ? `${ramUsage.text} · ${ramAgeText}` : ramUsage.text;
   // Hooks antes de qualquer return antecipado. Canal por sensor: o prazo de
   // "indisponível" da CPU não é reiniciado pelo da GPU (e vice-versa).
-  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu" });
-  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu" });
+  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu", language });
+  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu", language });
   const cpuUsage = cpuUsageDisplay(hardware?.cpu, language);
   const netReading = networkReadingDisplay(hardware?.network, language);
   // Bateria: decide pelo status (C2). Sem status, só o legado hasBattery.
-  const batteryDisp = batteryDisplay(hardware?.battery, batteryOrigin);
+  const batteryDisp = batteryDisplay(hardware?.battery, batteryOrigin, undefined, undefined, language);
   const temperatureHint = temperatureUnavailableHint(hardware?.system?.platform, TEMPERATURE_UNAVAILABLE_HINT);
   const batteryCardVisible = hardware?.battery?.status !== undefined || hardware?.battery?.hasBattery === true;
   // Sem percentagem lida não há barra nem «— %»: só o texto do estado.
@@ -1336,10 +1354,10 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
     }
   }, []);
   // Hooks antes de qualquer return antecipado.
-  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu" });
-  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu" });
+  const cpuTemperature = useTemperatureDisplay(hardware?.cpu?.temperature ?? null, { channel: "cpu", language });
+  const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu", language });
   const nowMs = useNow();
-  const snapshotAge = snapshotAgeText(hardware?.timestamp, nowMs);
+  const snapshotAge = snapshotAgeText(hardware?.timestamp, nowMs, language);
 
   if (!hardware) {
     if (dataOrigin === "UNAVAILABLE") {
@@ -1429,7 +1447,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
           <h2 className="text-lg font-semibold">{text("Temperaturas e Sensores", "Temperatures and sensors")}</h2>
         </div>
         <p data-testid="thermal-band-note" className="mb-4 text-[11px] font-mono text-muted-foreground/70">
-          {notaTermica}
+          {language === "en" ? "Generic display band. The sensor does not expose the limit specified for this chip." : notaTermica}
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-secondary/30 rounded-lg p-4 border border-border">

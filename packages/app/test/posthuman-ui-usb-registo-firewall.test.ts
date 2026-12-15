@@ -202,7 +202,7 @@ describe("POSTHUMAN13 — as três palavras do Firewall do Windows", () => {
     assert.equal(/label="Firewall"/.test(pccentro.replace(/label=\{text\("Firewall do Windows", "Windows Firewall"\)\}/g, "")), false,
       "voltou a etiqueta ambígua");
     // O valor desta linha só pode vir do `firewall` do snapshot do Windows.
-    assert.match(pccentro, /estadoFirewallPC\(health\.firewall, refreshing, readError !== null\)/);
+    assert.match(pccentro, /estadoFirewallPC\(health\.firewall, refreshing, readError !== null, language\)/);
     assert.equal(/estadoFirewallPC\([^)]*(wfp|subsystems|engine)/.test(pccentro), false,
       "o módulo WFP do CyberSafe voltou a fazer de firewall da Microsoft");
     assert.match(ler("lib", "protectionHealth.ts"), /Isto não significa que o Firewall do Windows esteja desligado/);

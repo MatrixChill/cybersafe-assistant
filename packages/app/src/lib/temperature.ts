@@ -38,7 +38,7 @@ export function isValidTemperature(value: unknown): value is number {
 
 export function temperatureDisplay(
   value: number | null | undefined,
-  options: { timedOut?: boolean } = {},
+  options: { timedOut?: boolean; language?: "pt-PT" | "en" } = {},
 ): TemperatureDisplay {
   if (isValidTemperature(value)) {
     return { state: "available", value, text: `${value}°C`, hint: null };
@@ -47,11 +47,11 @@ export function temperatureDisplay(
     return {
       state: "unavailable",
       value: null,
-      text: TEMPERATURE_UNAVAILABLE_TEXT,
-      hint: TEMPERATURE_UNAVAILABLE_HINT,
+      text: options.language === "en" ? "Temperature unavailable" : TEMPERATURE_UNAVAILABLE_TEXT,
+      hint: options.language === "en" ? "Windows did not provide a compatible sensor." : TEMPERATURE_UNAVAILABLE_HINT,
     };
   }
-  return { state: "waiting", value: null, text: TEMPERATURE_WAITING_TEXT, hint: null };
+  return { state: "waiting", value: null, text: options.language === "en" ? "Collecting readings…" : TEMPERATURE_WAITING_TEXT, hint: null };
 }
 
 // ── Relógio de temperatura da SESSÃO (por canal) ──────────────────────────
@@ -108,6 +108,7 @@ export interface TemperatureDisplayOptions {
   /** Canal lógico ("cpu", "gpu"). Cada canal tem o seu próprio prazo. */
   channel?: string;
   timeoutMs?: number;
+  language?: "pt-PT" | "en";
 }
 
 /**
@@ -117,7 +118,7 @@ export interface TemperatureDisplayOptions {
  */
 export function useTemperatureDisplay(
   value: number | null | undefined,
-  { channel = "default", timeoutMs = TEMPERATURE_WAITING_TIMEOUT_MS }: TemperatureDisplayOptions = {},
+  { channel = "default", timeoutMs = TEMPERATURE_WAITING_TIMEOUT_MS, language = "pt-PT" }: TemperatureDisplayOptions = {},
 ): TemperatureDisplay {
   const hasValue = isValidTemperature(value);
   // O estado local é só o RELÓGIO (o instante da última verificação). O prazo em
@@ -139,6 +140,7 @@ export function useTemperatureDisplay(
 
   // Um valor real manda sempre: nunca mostramos "indisponível" com leitura.
   return temperatureDisplay(value, {
+    language,
     timedOut: !hasValue && temperatureHasTimedOut(channel, now, timeoutMs),
   });
 }
