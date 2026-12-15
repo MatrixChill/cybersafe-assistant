@@ -33,6 +33,7 @@ import { criarHistoricoProcessos, estadoDeIdentidade } from "./lib/processIntell
 import { buildProcessMatrixContext } from "./lib/processMatrix";
 import { canUserAccess, FEATURES } from "./lib/featureControl";
 import Sidebar from "./v2/LabSidebar";
+import CommandPalette from "./v2/CommandPalette";
 import type {Page} from "./v2/navigation";
 import { setTitlebarPageLabel, type TitlebarPageLabel } from "./components/AppTitleBar";
 
@@ -699,11 +700,17 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         if (cpuUsage.state === "available" && cpuUsage.value !== null) {
           addTelemetrySample("cpu", cpuUsage.value);
         }
-            const ramUsage = ramUsageDisplay(snap.ram);
-      if (ramUsage.state === "available" && ramUsage.value !== null) addTelemetrySample("ram", ramUsage.value);
-        if (snap.cpu.temperature != null) addTelemetrySample("cpu-temp", snap.cpu.temperature);
-        if (snap.gpu?.temperature != null) addTelemetrySample("gpu-temp", snap.gpu.temperature);
-        if (snap.gpu?.usagePercent != null) addTelemetrySample("gpu", snap.gpu.usagePercent);
+        const ramUsage = ramUsageDisplay(snap.ram);
+        if (ramUsage.state === "available" && ramUsage.value !== null) addTelemetrySample("ram", ramUsage.value);
+        if (snap.cpu.temperatureStatus === "available" && snap.cpu.temperature !== null) {
+          addTelemetrySample("cpu-temp", snap.cpu.temperature);
+        }
+        if (snap.gpu?.temperatureStatus === "available" && snap.gpu.temperature !== null) {
+          addTelemetrySample("gpu-temp", snap.gpu.temperature);
+        }
+        if (snap.gpu?.usageStatus === "available" && snap.gpu.usagePercent !== null) {
+          addTelemetrySample("gpu", snap.gpu.usagePercent);
+        }
         // Rede: só uma leitura ATUAL entra nos gráficos (pending/stale/
         // unavailable não são 0 B/s). 0 B/s real continua a entrar.
         const netSample = networkTelemetrySample(snap.network);
@@ -753,6 +760,13 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const protectionLevel = serviceConnected === false ? "critical" : protection
     ? deriveProtectionLevel(protection.status, protection.engine, realtimeInfo ?? {})
     : "degraded";
+  const displayedError = error === "Falha ao sincronizar com o serviço."
+    ? text("Falha ao sincronizar com o serviço.", "Synchronisation with the service failed.")
+    : error === "Motor de proteção indisponível."
+      ? text("Motor de proteção indisponível.", "Protection engine unavailable.")
+      : error === "Serviço de proteção indisponível."
+        ? text("Serviço de proteção indisponível.", "Protection service unavailable.")
+        : error;
 
   // Contrato de estados de carregamento (lib/loadingStates): distingue
   // INITIALIZING / READY / DEGRADED / UNAVAILABLE / ERROR a partir dos factos
@@ -764,7 +778,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
     booting: bootPhase === "booting",
     serviceConnected,
     protection,
-    syncError: error,
+    syncError: displayedError,
     syncRecusas,
     elapsedMs: Date.now() - startedAtRef.current,
     timeoutMs: DEFAULT_STARTUP_TIMEOUT_MS,
@@ -791,7 +805,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
     pcState,
     hardware,
     loadingState: loadingState.state,
-    syncError: error,
+    syncError: displayedError,
     syncRecusas,
     pastDeadline: bootPastDeadline,
   }, language);
@@ -1086,6 +1100,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             <strong>{activePageTitle}</strong>
           </div>
           <div className="topbar-actions">
+            <CommandPalette user={user} onNavigate={setPage} />
             <ThemeMenu />
             <button
               type="button"
@@ -1136,7 +1151,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               <div lang={language} role="alert" className="m-4 p-3 bg-destructive/10 border border-destructive/50 text-destructive text-xs font-mono rounded flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold" lang={falhaSyncVisivel ? "pt-PT" : language}>{falhaSyncVisivel ? error : loadingState.text}</p>
+                  <p className="font-bold">{falhaSyncVisivel ? displayedError : loadingState.text}</p>
                   {!falhaSyncVisivel && (
                     <p className="mt-0.5 opacity-90 leading-snug">{loadingState.detail}</p>
                   )}

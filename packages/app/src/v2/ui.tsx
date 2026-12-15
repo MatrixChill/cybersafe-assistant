@@ -178,10 +178,12 @@ export function Modal({
   title,
   children,
   onClose,
+  locked = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
+  locked?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
@@ -191,6 +193,7 @@ export function Modal({
     if (!dialog) return;
     const previous = document.activeElement as HTMLElement | null;
     dialog.showModal();
+    dialog.querySelector<HTMLElement>("[data-dialog-initial-focus]")?.focus({ preventScroll: true });
     return () => {
       if (dialog.open) dialog.close();
       if (previous?.isConnected) previous.focus({ preventScroll: true });
@@ -203,15 +206,15 @@ export function Modal({
       aria-labelledby={id}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!locked) onClose();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (!locked && event.target === event.currentTarget) onClose();
       }}
     >
       <div className="dialog-head">
         <h2 id={id}>{title}</h2>
-        <Button onClick={onClose} variant="ghost" aria-label={modalText("Fechar diálogo", "Close dialog")}>
+        <Button onClick={onClose} variant="ghost" disabled={locked} aria-label={modalText("Fechar diálogo", "Close dialog")}>
           <X size={18} />
         </Button>
       </div>

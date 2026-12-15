@@ -10,10 +10,9 @@ import {
 import type { AuthUser } from "@/contexts/AuthContext";
 import { useAppLanguage } from "@/contexts/AppLanguageContext";
 import { useOptionalAppearance } from "@/contexts/AppearanceContext";
-import { canUserAccess } from "@/lib/featureControl";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/lib/sidebarState";
 import type { ProtectionLevel } from "@/lib/protectionHealth";
-import { navGroups, type Page } from "./navigation";
+import { visibleNavigation, type Page } from "./navigation";
 interface Props {
   activePage: Page;
   onNavigate: (page: Page) => void;
@@ -41,12 +40,7 @@ export default function LabSidebar({
     () => defaultCollapsed || loadSidebarCollapsed(),
   );
   useEffect(() => saveSidebarCollapsed(collapsed), [collapsed]);
-  const groups = navGroups
-    .map((g) => ({
-      ...g,
-      items: g.items.filter((i) => canUserAccess(i.feature, user)),
-    }))
-    .filter((g) => g.items.length);
+  const groups = visibleNavigation(user);
   return (
     <aside
       className="sidebar lab-sidebar"

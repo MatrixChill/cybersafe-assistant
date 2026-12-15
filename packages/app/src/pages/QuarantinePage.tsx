@@ -182,13 +182,6 @@ export function decideRecuperacao(
 
 type Pending = { id: string; action: "restore" | "delete" } | null;
 
-const VERDICT_LABEL: Record<string, string> = {
-  malicious: "Malicioso",
-  suspicious: "Suspeito",
-  safe: "Seguro",
-  unknown: "Desconhecido",
-};
-
 /* O veredicto entra no vocabulario medido do design system (chip = FORMA +
    texto + cor) em vez de tres classes inventadas aqui. `unknown` usa a variante
    `--na` (argola vazia) porque um veredicto que o servico nao deu nao e uma
@@ -198,6 +191,7 @@ const VERDICT_CHIP: Record<string, string> = {
   malicious: "state-chip state-chip--crit",
   suspicious: "state-chip state-chip--warn",
   safe: "state-chip state-chip--ok",
+  inconclusive: "state-chip state-chip--na",
   unknown: "state-chip state-chip--na",
 };
 
@@ -291,6 +285,12 @@ function isolationLine(entry: QuarantineEntry): { text: string; warn: boolean } 
  */
 export default function QuarantinePage({ entries, onChanged, embedded = false, quarantinePolicy, estadoLeitura }: QuarantinePageProps) {
   const { language, text } = useAppLanguage();
+  const verdictLabels = {
+    malicious: text("Malicioso", "Malicious"),
+    suspicious: text("Suspeito", "Suspicious"),
+    safe: text("Sem deteção", "No detection"),
+    inconclusive: text("Inconclusivo", "Inconclusive"),
+  };
   const [expanded, setExpanded] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -622,7 +622,8 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
         <div className="stat-card overflow-hidden">
           <ul className="row-list">
             {sorted.map((entry) => {
-              const verdictLabel = VERDICT_LABEL[entry.verdict] ?? entry.verdict;
+              const verdictLabel = Object.hasOwn(verdictLabels, entry.verdict)
+                ? verdictLabels[entry.verdict] : text("Desconhecido", "Unknown");
               const isolation = isolationLine(entry);
               const emCurso = busyId === entry.id;
               const expandido = expanded === entry.id;
@@ -653,7 +654,7 @@ export default function QuarantinePage({ entries, onChanged, embedded = false, q
                       </h3>
                       <span className={VERDICT_CHIP[entry.verdict] ?? "state-chip state-chip--na"}>
                         {verdictLabel}
-                        {typeof entry.riskScore === "number" ? ` · risco ${entry.riskScore}` : ""}
+                        {Number.isFinite(entry.riskScore) ? ` · ${text("risco", "risk")} ${entry.riskScore}` : ""}
                       </span>
                     </div>
                     <p className="row-meta truncate" title={entry.originalPath}>

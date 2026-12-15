@@ -919,7 +919,7 @@ export function AdvancedView({
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico de utilização da CPU"
+                accessibleLabel={text("Histórico de utilização da CPU", "CPU usage history")}
               />
               <TelemetrySparkline
                 samples={cpuTempHistory}
@@ -928,8 +928,8 @@ export function AdvancedView({
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico da temperatura da CPU"
-                unavailableLabel="Sem leitura de temperatura"
+                accessibleLabel={text("Histórico da temperatura da CPU", "CPU temperature history")}
+                unavailableLabel={text("Sem leitura de temperatura", "No temperature reading")}
               />
             </div>
         </div>
@@ -977,7 +977,7 @@ export function AdvancedView({
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico de utilização da RAM"
+                accessibleLabel={text("Histórico de utilização da RAM", "RAM usage history")}
               />
             </div>
         </div>
@@ -1090,7 +1090,7 @@ export function AdvancedView({
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico de utilização da GPU"
+                accessibleLabel={text("Histórico de utilização da GPU", "GPU usage history")}
               />
               <TelemetrySparkline
                 samples={gpuTempHistory}
@@ -1099,8 +1099,8 @@ export function AdvancedView({
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico da temperatura da GPU"
-                unavailableLabel="Sem leitura de temperatura"
+                accessibleLabel={text("Histórico da temperatura da GPU", "GPU temperature history")}
+                unavailableLabel={text("Sem leitura de temperatura", "No temperature reading")}
               />
             </div>
             {secondaryGpuTemperatures(hardware.gpu).length > 0 && (

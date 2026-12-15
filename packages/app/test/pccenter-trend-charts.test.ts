@@ -153,7 +153,7 @@ describe("PC Center — evolução temporal", () => {
   });
 
   test("a temperatura sem leitura tem rótulo próprio, não genérico nem falsa ausência de sensor", () => {
-    const proprios = pagina.match(/unavailableLabel="([^"]+)"/g) ?? [];
+    const proprios = pagina.match(/unavailableLabel=\{text\("[^"]+", "No temperature reading"\)\}/g) ?? [];
     assert.equal(proprios.length, 2, "os dois gráficos térmicos (CPU e GPU) trazem rótulo próprio");
     for (const atributo of proprios) {
       assert.match(atributo, /Sem leitura de temperatura/);

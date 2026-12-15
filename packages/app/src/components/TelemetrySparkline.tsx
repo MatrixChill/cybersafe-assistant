@@ -1,4 +1,5 @@
 import { useRef, useEffect, useState } from "react"
+import { useAppLanguage } from "@/contexts/AppLanguageContext";
 
 export interface TelemetrySample {
   value: number;
@@ -92,10 +93,13 @@ export function TelemetrySparkline({
   label,
   unit,
   accessibleLabel,
-  emptyLabel = SPARKLINE_EMPTY_LABEL,
-  unavailableLabel = SPARKLINE_UNAVAILABLE_LABEL,
+  emptyLabel: providedEmptyLabel,
+  unavailableLabel: providedUnavailableLabel,
   unavailableAfterMs = SPARKLINE_UNAVAILABLE_AFTER_MS,
 }: TelemetrySparklineProps) {
+  const { text } = useAppLanguage();
+  const emptyLabel = providedEmptyLabel ?? text("A recolher dados...", "Collecting data…");
+  const unavailableLabel = providedUnavailableLabel ?? text("Sem dados disponíveis", "No data available");
   const { current } = getStats(samples);
   const maxVal = propMax ?? Math.max(100, ...samples.map(s => s.value));
   const padding = 2;
@@ -116,7 +120,7 @@ export function TelemetrySparkline({
   // Nome acessível: identifica o gráfico (métrica + estado real). Sem
   // `aria-live` — o gráfico não anuncia cada amostra nova.
   const accessibleName = getSparklineAccessibleName({
-    accessibleLabel,
+    accessibleLabel: accessibleLabel ?? label ?? text("Histórico de telemetria", "Telemetry history"),
     label,
     hasSamples,
     showUnavailable,

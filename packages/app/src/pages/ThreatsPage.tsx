@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { classifyThreatOrigin } from "@/lib/threatOrigins"
 import { withDeadline } from "@/lib/deadline"
 import { threatRuleDetail, threatRuleLabel } from "@/lib/threatRuleLabels"
+import { Modal } from "@/v2/ui"
 import QuarantinePage from "./QuarantinePage"
 
 interface ThreatsPageProps {
@@ -363,8 +364,8 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                         </span>
                       ))}
                       {threat.rulesTriggered.length === 0 && (
-                          <span className="px-2 py-1 rounded text-xs font-mono bg-cyber-green/5 text-cyber-green border border-cyber-green/20">
-                            {text("Aprovação Procedural ", "Procedural approval ")}
+                          <span className="state-chip state-chip--na">
+                            {text("Sem regras reportadas", "No rules reported")}
                           </span>
                       )}
                     </div>
@@ -470,18 +471,9 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
       {quarantineConfirm && (() => {
         const c = buildQuarantineConfirmation(quarantineConfirm)
         return (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text("Confirmar quarentena", "Confirm quarantine")}>
-          <div className="w-full max-w-md cyber-border border-cyber-red/40 bg-card rounded-2xl shadow-lg p-6 relative overflow-hidden">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-cyber-red/15 border border-cyber-red/30 flex items-center justify-center flex-shrink-0">
-                <Archive className="w-6 h-6 text-cyber-red" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">{text("Confirmar quarentena", "Confirm quarantine")}</h2>
-                <p className="text-xs text-muted-foreground mt-1">{text("O ficheiro sai do local atual para a quarentena do CyberSafe. Nada acontece até confirmares.", "The file will move from its current location to CyberSafe quarantine. The move requires your confirmation.")}</p>
-              </div>
-            </div>
-            <dl className="mt-4 space-y-2 text-[11px] font-mono">
+        <Modal title={text("Confirmar quarentena", "Confirm quarantine")} locked={quarantineBusy} onClose={() => setQuarantineConfirm(null)}>
+            <p className="text-sm text-muted-foreground">{text("O ficheiro sai do local atual para a quarentena do CyberSafe. Nada acontece até confirmares.", "The file will move from its current location to CyberSafe quarantine. The move requires your confirmation.")}</p>
+            <dl className="mt-4 space-y-3 rounded-lg border border-border p-3 text-xs">
               <div>
                 <dt className="text-muted-foreground">{text("Ficheiro", "File")}</dt>
                 <dd className="text-foreground break-all">{c.fileName}</dd>
@@ -497,10 +489,13 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             </dl>
             <div className="flex gap-3 mt-6">
               <button
+                type="button"
+                data-dialog-initial-focus
+                disabled={quarantineBusy}
                 onClick={() => setQuarantineConfirm(null)}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-muted-foreground bg-secondary border border-border rounded-lg hover:text-foreground transition-all"
               >
-                {text("Cancelar ", "Cancel ")}
+                {text("Cancelar", "Cancel")}
               </button>
               <button
                 disabled={quarantineBusy}
@@ -518,35 +513,25 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                     onSettled: () => setQuarantineBusy(false),
                   })
                 }}
-                className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-cyber-red rounded-lg hover:bg-cyber-red/80 transition-all disabled:opacity-50"
+                className="orbital-destructive-action flex-1 px-4 py-2.5 text-xs font-mono font-bold rounded-lg disabled:opacity-50"
               >
                 {quarantineBusy ? text("A ISOLAR...", "ISOLATING…") : text("Confirmar", "Confirm")}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
         )
       })()}
 
       {/* Clear Confirmation Modal */}
       {showConfirmClear && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-          <div className="w-full max-w-sm cyber-border border-destructive/40 bg-card rounded-2xl shadow-lg p-6 relative overflow-hidden">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-destructive/15 border border-destructive/30 flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="w-6 h-6 text-destructive" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">
-                  {text("Limpar Logs? ", "Clear history? ")}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {text("Esta ação irá apagar permanentemente o histórico de ", "This will permanently delete the history of ")}{events.length}{text(" ameaça(s) registadas. ", " recorded threats. ")}
-                </p>
-              </div>
-            </div>
+        <Modal title={text("Limpar histórico de ameaças?", "Clear threat history?")} onClose={() => setShowConfirmClear(false)}>
+            <p className="text-sm text-muted-foreground">
+              {text("Esta ação irá apagar permanentemente o histórico de ", "This will permanently delete the history of ")}{events.length}{text(" ameaça(s) registadas.", " recorded threats.")}
+            </p>
             <div className="flex gap-3 mt-6">
               <button
+                type="button"
+                data-dialog-initial-focus
                 onClick={() => setShowConfirmClear(false)}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-muted-foreground bg-secondary border border-border rounded-lg hover:text-foreground transition-all"
               >
@@ -555,13 +540,12 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
               <button
                 onClick={() => { setShowConfirmClear(false); onClear() }}
                 disabled={isClearing}
-                className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-destructive rounded-lg hover:bg-destructive/80 transition-all disabled:opacity-50"
+                className="orbital-destructive-action flex-1 px-4 py-2.5 text-xs font-mono font-bold rounded-lg disabled:opacity-50"
               >
                 {isClearing ? text("A LIMPAR...", "CLEARING…") : text("Sim, Limpar", "Yes, clear")}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
