@@ -1299,16 +1299,22 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
                 {text("Motor de assinaturas: ", "Signature engine: ")}{scanStage.done}/{scanStage.total}{text(" ficheiros verificados ", " files checked ")}
                 {scanStage.percent !== null ? ` (${scanStage.percent}%)` : ""}
                 {scanStage.done === 0 && engineBatchElapsed !== null
-                  ? ` · ${engineBatchElapsed}s sem primeiro resultado`
+                  ? ` · ${engineBatchElapsed} s ${text("sem primeiro resultado", "without a first result")}`
                   : ""}
               </p>
             )}
             {uiStatus === "scanning" && (activeInconclusiveReasons || activeExcludedReasons) && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {activeInconclusiveReasons ? `Inconclusivos: ${activeInconclusiveReasons}.` : ""}
-                {activeInconclusiveReasons && activeExcludedReasons ? " " : ""}
-                {activeExcludedReasons ? `Excluídos: ${activeExcludedReasons}.` : ""}
-              </p>
+              <div className="mt-3 space-y-2 text-xs">
+                {activeInconclusiveReasons && (
+                  <p className="flex items-start gap-2 rounded-lg border border-cyber-yellow/25 bg-cyber-yellow/5 px-3 py-2 text-foreground">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-cyber-yellow" aria-hidden="true" />
+                    <span><strong>{text("Inconclusivos: ", "Inconclusive: ")}</strong>{activeInconclusiveReasons}.</span>
+                  </p>
+                )}
+                {activeExcludedReasons && (
+                  <p className="text-muted-foreground">{text("Excluídos: ", "Excluded: ")}{activeExcludedReasons}.</p>
+                )}
+              </div>
             )}
           </div>
 
