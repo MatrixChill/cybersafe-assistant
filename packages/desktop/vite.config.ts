@@ -33,7 +33,12 @@ function copyAssets() {
     writeBundle() {
       const src = path.resolve(__dirname, 'src', 'assets');
       const dst = path.resolve(__dirname, 'dist', 'assets');
-      if (existsSync(src)) cpSync(src, dst, { recursive: true });
+      // The renderer stages the canonical portraits under branding/matrix.
+      const rendererPortraits = path.join(src, 'matrix');
+      if (existsSync(src)) cpSync(src, dst, {
+        recursive: true,
+        filter: file => file !== rendererPortraits,
+      });
     },
   };
 }
