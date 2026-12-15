@@ -21,7 +21,7 @@ type IslandOptions = {
 };
 
 const sizes: Record<IslandMode, readonly [number, number]> = {
-  compact: [312, 64], activity: [364, 104], expanded: [424, 284], alert: [396, 112],
+  compact: [312, 64], activity: [364, 104], expanded: [424, 256], alert: [396, 112],
 };
 
 const MORPH_MS = 210;
