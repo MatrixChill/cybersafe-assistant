@@ -39,6 +39,7 @@ try {
   ' — Instalação$' {'PRIVACIDADE.txt'}
   default {throw 'Installer did not select a supported language'}
  }
+ if($full.expectedLanguage -eq 'en' -and $notice -ne 'PRIVACIDADE.en.txt'){throw 'Orbital did not retain the English language selected by NSIS'}
  $official=[IO.File]::ReadAllText((Join-Path $repo "assets\licenses\$notice")) + "`r`n`r`n" + [IO.File]::ReadAllText((Join-Path $repo 'assets\licenses\THIRD-PARTY-NOTICES.txt'))
  if($licenseText.ToString() -ne $official){throw 'Bundled license differs from the actual notices'}
  Write-Host "Installer title and privacy notice verified: $($windowTitle.ToString())"

@@ -47,6 +47,15 @@ const config=new LangConfigurator(build.nsis);createAddLangsMacro(gen,config);
 let n=0;const packager={getTempFile:async()=>path.join(dir,`messages-${n++}.nsh`)};
 await addCustomMessageFileInclude('messages.yml',packager,gen,config);
 await addCustomMessageFileInclude('assistedMessages.yml',packager,gen,config);
+const expectedLanguage=process.argv.includes('--english')?'en':null;
+let orbitalInclude=path.join(root,'packages/desktop/build/installer/orbital-installer.nsh');
+if(expectedLanguage==='en'){
+ // Select English in the disposable fixture, without changing Windows or product defaults.
+ const original=fs.readFileSync(orbitalInclude,'utf8');
+ if(!original.includes('!macro customInit')) throw Error('Orbital customInit not found');
+ orbitalInclude=path.join(dir,'orbital-english-fixture.nsh');
+ fs.writeFileSync(orbitalInclude,original.replace('!macro customInit','!macro customInit\n  StrCpy $LANGUAGE 1033'));
+}
 const uninstaller=path.join(dir,'uninstaller-generated.exe'),exe=path.join(dir,'Orbital-B-Full-NSIS-LAB.exe');
 const base=`Unicode true
 ManifestDPIAware true
@@ -78,7 +87,7 @@ ${gen.build()}
  StrCmp $INSTDIR "${win(target)}" +2
  Abort "LAB refused destination outside the exact selected output path."
 !macroend
-!include "${win(path.join(root,'packages/desktop/build/installer/orbital-installer.nsh'))}"
+!include "${win(orbitalInclude)}"
 `;
 function compile(source,label){
  fs.writeFileSync(path.join(dir,`${label}.nsi`),source);
@@ -107,5 +116,5 @@ const generatedB=spawnSync(path.join(dir,'generate-uninstaller-B.exe'),[],{cwd:d
 if(generatedB.status!==0 || !fs.existsSync(uninstallerB))throw Error('Version B uninstaller generation failed');
 compile(`OutFile "${win(exeB)}"\n${baseB}\n!include "${win(path.join(templates,'installer.nsi'))}"\n`,'installer-B');
 const filesB=files.map(file=>({...file,sha256:sha(path.join(payloadDir,file.relative))}));
-const manifest={dir,exe,exeB,sha256B:sha(exeB),initial,target,id,name,files,filesB,sha256:sha(exe),scope:'Complete stock electron-builder NSIS + original Orbital B. Benign payload, unique registry identity. NOT a candidate.'};
+const manifest={dir,exe,exeB,sha256B:sha(exeB),initial,target,id,name,files,filesB,sha256:sha(exe),expectedLanguage,scope:'Complete stock electron-builder NSIS + original Orbital B. Benign payload, unique registry identity. NOT a candidate.'};
 fs.writeFileSync(path.join(out,'latest.json'),JSON.stringify(manifest,null,2));console.log(JSON.stringify(manifest,null,2));

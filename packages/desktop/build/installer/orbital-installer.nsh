@@ -114,7 +114,8 @@ Var CSOrbitalDefinitions
     SectionGetSize 0 $1
     ReadRegDWORD $R1 HKCU "Software\CyberSafe Assistant\Privacy\${APP_ID}" "AutomaticDefinitions"
     ClearErrors
-    OrbitalSetup::SetLanguage "$LANGUAGE"
+    ; Keep the selected language in the plugin instance used by Start.
+    OrbitalSetup::SetLanguage /NOUNLOAD "$LANGUAGE"
     OrbitalSetup::Start "$PLUGINSDIR" "${VERSION}" "$INSTDIR" "$0" "$1" "$R1"
     Pop $CSOrbitalAction
     Pop $INSTDIR
