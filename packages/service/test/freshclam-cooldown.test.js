@@ -47,19 +47,21 @@ for (const [condition, budget, available] of [
   ['under pressure at a 2 GiB limit', 2, 0.75],
 ]) {
   test(`FreshClam is deferred ${condition} and releases the update lease`, async (t) => {
+    const root = await mkdtemp(join(tmpdir(), 'cs-freshclam-memory-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
     t.mock.property(process, 'platform', 'linux');
     t.mock.method(process, 'constrainedMemory', () => budget * 1024 ** 3);
     t.mock.method(process, 'availableMemory', () => available * 1024 ** 3);
     const gate = new ClamDatabaseGate();
     let started = 0;
-    const updater = new DefinitionUpdater(tmpdir(), { gate, spawnFreshclam() {
+    const updater = new DefinitionUpdater(root, { gate, spawnFreshclam() {
       started++;
       throw new Error('unexpected spawn');
     } });
     const lease = await gate.beginUpdate();
     assert.ok(lease?.valid);
     await assert.rejects(new Promise((resolve, reject) => {
-      updater.runFreshclam([], tmpdir(), 'unused.conf', resolve, reject, {}, lease);
+      updater.runFreshclam([], root, 'unused.conf', resolve, reject, {}, lease);
     }), /memória/i);
     assert.equal(started, 0);
     assert.equal(gate.state.updatePending, false);
