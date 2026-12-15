@@ -284,12 +284,24 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
    * (poling, busca, toast) não remonta nada e por isso não perde a posição.
    */
   const mainScrollRef = useRef<HTMLElement | null>(null);
+  const mountedRouteRef = useRef<string | null>(null);
   // Identidade ESTAVEL de proposito: um ref recreated a cada render seria
   // desanexado/reanexado pelo React em cada commit, e o reset passaria a
   // acontecer tambem nos refreshes da mesma rota. Assim so dispara quando o
   // elemento da pagina e realmente montado (mudanca de `key={page}`).
   const anchorNewPageAtTop = useCallback((node: HTMLDivElement | null) => {
-    if (node && mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+    if (!node) return;
+    if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+    const route = node.dataset.route ?? null;
+    if (mountedRouteRef.current !== null && mountedRouteRef.current !== route) {
+      queueMicrotask(() => {
+        if (!node.isConnected || mountedRouteRef.current !== route) return;
+        const heading = node.querySelector<HTMLElement>("h1") ?? node;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      });
+    }
+    mountedRouteRef.current = route;
   }, []);
 
   const processesRefreshRef = useRef<{ inFlight: boolean; lastRequestedAt: number; timer?: ReturnType<typeof setTimeout> }>({
@@ -1150,19 +1162,10 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               </div>
             )}
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={page}
-                ref={anchorNewPageAtTop}
-                initial={effects.transitions ? { opacity: 0, y: 6 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                exit={effects.transitions ? { opacity: 0, y: -6 } : { opacity: 1 }}
-                transition={{ duration: effects.transitions ? 0.2 : 0 }}
-                className="min-h-full"
-              >
-                {renderPage()}
-              </motion.div>
-            </AnimatePresence>
+            <div key={page} ref={anchorNewPageAtTop} data-route={page}
+              className={cn("min-h-full", effects.transitions && "orbital-route-entry")}>
+              {renderPage()}
+            </div>
           </main>
 
         {/* Notificações: posicionadas absolutamente em cima do conteúdo, nunca dentro da faixa estrutural. */}
