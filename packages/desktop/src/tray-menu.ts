@@ -278,6 +278,7 @@ export interface TrayScanInfo {
   progress?: number | null;
   /** Ameaças detetadas (só afirmado no fim da análise). */
   threatsFound?: number;
+  filesInconclusive?: number;
 }
 
 /** Fases do motor → frase em português. Fase desconhecida = sem fase. */
@@ -322,13 +323,17 @@ export function scanLine(scan?: TrayScanInfo | null, language: AppLanguage = "pt
       typeof scan.threatsFound === "number" && Number.isFinite(scan.threatsFound)
         ? Math.max(0, Math.round(scan.threatsFound))
         : 0;
-    if (threats > 0) {
-      if (language === "en") return `Last scan: completed — ${threats} ${threats === 1 ? "threat detected" : "threats detected"}`;
-      return `Última análise: concluída — ${
-        threats === 1 ? "1 ameaça detetada" : `${threats} ameaças detetadas`
-      }`;
-    }
-    return languageText(language, "Última análise: concluída", "Last scan: completed");
+    const inconclusive = Number.isSafeInteger(scan.filesInconclusive) && (scan.filesInconclusive ?? 0) > 0
+      ? scan.filesInconclusive : null;
+    const complete = languageText(language, "Última análise: concluída", "Last scan: completed");
+    const details = [];
+    if (threats > 0) details.push(languageText(language,
+      threats === 1 ? "1 ameaça detetada" : `${threats} ameaças detetadas`,
+      `${threats} ${threats === 1 ? "threat detected" : "threats detected"}`));
+    if (inconclusive) details.push(languageText(language,
+      inconclusive === 1 ? "1 ficheiro inconclusivo" : `${inconclusive} ficheiros inconclusivos`,
+      `${inconclusive} inconclusive ${inconclusive === 1 ? "file" : "files"}`));
+    return details.length ? `${complete} — ${details.join(" · ")}` : complete;
   }
   if (scan.status === "failed") {
     return languageText(language, "Última análise: falhou", "Last scan: failed");

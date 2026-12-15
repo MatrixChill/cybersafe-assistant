@@ -37,8 +37,11 @@ function islandProtection(info: TrayProtectionInfo, language: AppLanguage) {
 }
 
 export function islandPresentation({ info, language }: IslandStatus, expanded: boolean) {
-  const alert = info.serviceRunning && (info.status === "critical"
-    || (info.scan?.status === "completed" && (info.scan.threatsFound ?? 0) > 0));
+  const completedScan = info.serviceRunning && info.scan?.status === "completed" ? info.scan : null;
+  const detection = (completedScan?.threatsFound ?? 0) > 0;
+  const incomplete = (completedScan?.filesInconclusive ?? 0) > 0;
+  const critical = info.serviceRunning && info.status === "critical";
+  const alert = critical || detection || incomplete;
   const activity = info.serviceRunning && info.scan?.status === "running";
   const mode: IslandMode = expanded ? "expanded" : alert ? "alert" : activity ? "activity" : "compact";
   const reported = info.scan?.status === "running" ? info.scan.progress : null;
@@ -46,9 +49,12 @@ export function islandPresentation({ info, language }: IslandStatus, expanded: b
     && reported > 0 && reported < 100 ? Math.max(1, Math.min(99, Math.round(reported))) : null;
   return {
     mode, alert, expanded, language, progress,
-    protection: islandProtection(info, language),
+    protection: detection ? languageText(language, "Deteção na última análise", "Detection in the last scan")
+      : incomplete && !critical ? languageText(language, "Há ficheiros inconclusivos", "Some files are inconclusive")
+        : islandProtection(info, language),
     scan: info.serviceRunning && (activity || alert || expanded) ? scanLine(info.scan, language) : null,
-    alertText: alert ? languageText(language, "Atenção necessária", "Attention needed") : null,
+    alertText: critical || detection ? languageText(language, "Atenção necessária", "Attention needed")
+      : incomplete ? languageText(language, "Cobertura limitada", "Limited coverage") : null,
   };
 }
 
