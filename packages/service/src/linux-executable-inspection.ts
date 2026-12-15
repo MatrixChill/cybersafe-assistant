@@ -53,7 +53,7 @@ export function inconclusiveInspection(reason: Inconclusive["reason"]): Inconclu
 /** Local evidence for one snapshot. It never gives permission to execute a path. */
 export async function inspectLinuxExecutable(
   target: string,
-  analyze: (snapshot: string, signal: AbortSignal) => Promise<Observation | undefined>,
+  analyze: (snapshot: string, signal: AbortSignal, bytes: number) => Promise<Observation | undefined>,
 ): Promise<ExecutableInspectionResult> {
   if (process.platform !== "linux" || typeof target !== "string" || !isAbsolute(target) ||
     target.includes("\0") || !/\.(exe|msi)$/i.test(basename(target))) {
@@ -96,7 +96,7 @@ export async function inspectLinuxExecutable(
       }
       if (!await stillCurrent()) return inconclusiveInspection("source-changed");
       const sha256 = hash.digest("hex");
-      const item = await analyze(snapshot, signal);
+      const item = await analyze(snapshot, signal, size);
       signal.throwIfAborted();
       if (!await stillCurrent()) return inconclusiveInspection("source-changed");
       if (!item || !item.sha256) return inconclusiveInspection("coverage-incomplete");
