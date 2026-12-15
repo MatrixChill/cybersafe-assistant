@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { lstat, open, readdir, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { constants, existsSync } from "node:fs";
 import { StringDecoder } from "node:string_decoder";
+import { setTimeout as sleep } from "node:timers/promises";
 import * as path from "node:path";
 import * as os from "node:os";
 import { promisify } from "node:util";
@@ -25,18 +26,23 @@ import {
  */
 const execFileAsync = promisify(execFile);
 
-/** A 1 GiB, o laboratório Linux perdeu a unidade tanto no FreshClam como
- * na carga local do ClamAV. Esta recusa antecede novos processos pesados.
- * O teto é reavaliado a cada tentativa. Um daemon já iniciado continua
- * sujeito à validação de identidade e base no percurso habitual. */
-export function coldClamavMemoryRefusal(): string | null {
+/** Uma base carregada ocupa cerca de 1 GiB. Durante uma recarga sequencial,
+ * o daemon liberta temporariamente a base antiga. Essa folga não pode ser
+ * usada para iniciar outro processo: ambos voltam a precisar da base. */
+export function coldClamavMemoryRefusal({ residentConfigured = false } = {}): string | null {
   if (process.platform !== "linux") return null;
+  const loadBudget = 1024 ** 3;
   const physical = os.totalmem();
   const constrained = process.constrainedMemory();
   const budget = constrained > 0 ? Math.min(physical, constrained) : physical;
-  return budget > 0 && budget <= 1024 ** 3
-    ? "Memória insuficiente para carregar as assinaturas ClamAV no processo local."
-    : null;
+  const available = process.availableMemory?.();
+  if (residentConfigured && budget > 0 && budget <= 2 * loadBudget) {
+    return "O limite de memória não permite carregar outra base ClamAV enquanto o daemon está configurado. Aguarda pelo motor residente.";
+  }
+  if ((budget > 0 && budget <= loadBudget) || (available !== undefined && available <= loadBudget)) {
+    return "Memória insuficiente para carregar as assinaturas ClamAV no processo local.";
+  }
+  return null;
 }
 
 export interface ClamavScanResult {
@@ -3620,9 +3626,27 @@ export class ClamavBridge {
       && left.error === right.error && left.revision === right.revision;
   }
 
+  private expectsResidentReload(candidate: ClamavDbCandidate | null): boolean {
+    const previous = this.selectedDatabase;
+    return !!this.daemon && candidate?.state === "ready" && candidate.dir === previous?.dir &&
+      !!candidate.dailyDatabaseVersion && !!this.daemonVersion &&
+      this.daemonVersion === previous.dailyDatabaseVersion &&
+      candidate.dailyDatabaseVersion !== this.daemonVersion;
+  }
+
   /** Revalida mudanças externas sem recarregar a base em cada leitura da UI. */
   async refreshDatabaseIfChanged(): Promise<void> {
     if (this.disposed || this.probeInFlight) return;
+    const selected = this.selectedDatabase;
+    if (this._health.reason === "memory-budget" && this.daemon && selected?.dailyDatabaseVersion) {
+      const version = await this.versionOfDaemonFor(selected);
+      if (this.disposed || this.probeInFlight) return;
+      if (selected === this.selectedDatabase && version === selected.dailyDatabaseVersion) {
+        this.observeDaemonVersion(version);
+        await this.isAvailable(true);
+        return;
+      }
+    }
     if (!this.databaseCheckedAt || !this._binaryPath ||
         this._health.reason === "memory-budget" || this._health.reason === "unsupported-version") {
       await this.isAvailable();
@@ -3902,11 +3926,23 @@ export class ClamavBridge {
 
     const chosen = candidates ? selectDatabaseCandidate(candidates) : null;
     const sameDatabase = this.sameDatabase(chosen, this.selectedDatabase);
+    // Let the configured daemon start or finish a known sequential reload
+    // before asking another process to load a second copy of the database.
+    const daemonDirectory = this.options.linuxDaemonDatabaseDir ?? "/var/lib/clamav";
+    let daemonGraceMs = this.daemon && this.databaseCheckedAt === 0 && chosen?.dir === daemonDirectory ? 8_000 : 0;
+    if (sameVersion && this.expectsResidentReload(chosen)) daemonGraceMs = 12_000;
+    daemonGraceMs = Math.min(daemonGraceMs, this.options.probeTimeoutMs ?? daemonGraceMs);
     if (!sameDatabase || !sameVersion) {
       this.databaseGeneration++;
       this.loadedDatabase = null;
       this.daemonVersion = null;
       this.daemonUnavailableUntil = 0;
+      if (this._health.status === "active") {
+        this._health = {
+          status: "unavailable", busy: true, reason: "starting",
+          detail: "A confirmar a carga das definições ClamAV com a identidade atual do motor.",
+        };
+      }
     }
     this.selectedDatabase = chosen;
     this._dbDir = chosen?.dir ?? null;
@@ -3921,7 +3957,7 @@ export class ClamavBridge {
     let decided: { available: boolean; health: EngineSubsystemHealth } = outcome;
     if (decided.health.status === "active" && chosen) {
       const previous = sameDatabase && sameVersion ? previousHealth : undefined;
-      const daemonConfirmed = this.loadProofEnabled && await this.proveResidentDaemon(chosen);
+      const daemonConfirmed = this.loadProofEnabled && await this.proveResidentDaemon(chosen, daemonGraceMs);
       // Modo readonly/fixture (por opção OU por ENV — fail-closed): sem spawn
       // e sem fixture — degradado honesto.
       const proof = daemonConfirmed ? null : this.loadProofEnabled === false
@@ -3962,10 +3998,16 @@ export class ClamavBridge {
     return decided.available;
   }
 
-  private async proveResidentDaemon(candidate: ClamavDbCandidate): Promise<boolean> {
+  private async proveResidentDaemon(candidate: ClamavDbCandidate, daemonGraceMs: number): Promise<boolean> {
     if (!this.daemon || !candidate.dailyDatabaseVersion || this.disposed ||
         Date.now() < this.daemonUnavailableUntil) return false;
-    if (await this.versionOfDaemonFor(candidate) !== candidate.dailyDatabaseVersion) return false;
+    const waitUntil = Date.now() + daemonGraceMs;
+    while (await this.versionOfDaemonFor(candidate) !== candidate.dailyDatabaseVersion) {
+      const delay = Math.min(250, waitUntil - Date.now());
+      if (this.disposed || delay <= 0) return false;
+      await sleep(delay);
+      if (this.disposed || Date.now() >= waitUntil) return false;
+    }
     const leaseBox: { lease: ClamDatabaseLeaseHandle | null; deferred: boolean } = { lease: null, deferred: false };
     const fixture = path.join(os.tmpdir(), `cybersafe-clamav-load-probe-${randomBytes(8).toString("hex")}.txt`);
     try {
@@ -4009,7 +4051,7 @@ export class ClamavBridge {
    * vida dos scans. `probeClamavLoad` ficou como runner puro dos testes.
    */
   private async runLoadProof(chosen: ClamavDbCandidate): Promise<ClamavLoadProof> {
-    const memoryRefusal = coldClamavMemoryRefusal();
+    const memoryRefusal = coldClamavMemoryRefusal({ residentConfigured: this.daemon !== null });
     if (memoryRefusal) {
       return { stdout: null, stderr: null, exitCode: null, reason: "memory-budget", error: memoryRefusal };
     }
@@ -4134,7 +4176,7 @@ export class ClamavBridge {
       }
 
       const spawnFn = this.options.spawn ?? spawnClamav;
-      const memoryRefusal = coldClamavMemoryRefusal();
+      const memoryRefusal = coldClamavMemoryRefusal({ residentConfigured: this.daemon !== null });
       if (memoryRefusal) {
         return { stdout: null, stderr: null, exitCode: null, reason: "memory-budget", error: memoryRefusal };
       }
@@ -4545,6 +4587,10 @@ export class ClamavBridge {
       // A daemon may still have yesterday's DB loaded, or use a different
       // directory from the definitions selected by the existing health gate.
       const candidate = this._dbDir ? await probeDatabaseDir(this._dbDir, this.selectedDatabase?.source ?? "explicit", true) : null;
+      if (revision === this.databaseGeneration && this.expectsResidentReload(candidate)) {
+        this.probeExpiresAt = 0;
+        return null;
+      }
       const version = candidate ? await this.versionOfDaemonFor(candidate) : null;
       const unchanged = this.sameDatabase(candidate, this.selectedDatabase);
       const matching = unchanged && version !== null && version === candidate?.dailyDatabaseVersion && revision === this.databaseGeneration;
@@ -4611,10 +4657,16 @@ export class ClamavBridge {
       };
     }
     if (this.daemon && Date.now() >= this.daemonUnavailableUntil) {
+      const beforeFallback = this.databaseGeneration;
       const persistent = await this.scanWithDaemon(filePaths, options, leaseBox);
       if (persistent) return persistent;
       await this.isAvailable();
       if (!this._hasSignatures) return unavailable(this._health.detail ?? "Sem base de assinaturas ClamAV.");
+      if (beforeFallback !== this.databaseGeneration && this.daemonVersion &&
+          this.daemonVersion === this.loadedDatabase?.version && Date.now() >= this.daemonUnavailableUntil) {
+        const reloaded = await this.scanWithDaemon(filePaths, options, leaseBox);
+        if (reloaded) return reloaded;
+      }
     }
     const datadir = this._dbDir;
     const revision = this.databaseGeneration;
@@ -4793,7 +4845,7 @@ export class ClamavBridge {
       if (revision !== this.databaseGeneration) {
         return unavailable("As definições ClamAV mudaram enquanto a análise aguardava vaga. Repete a análise.");
       }
-      const memoryRefusal = coldClamavMemoryRefusal();
+      const memoryRefusal = coldClamavMemoryRefusal({ residentConfigured: this.daemon !== null });
       if (memoryRefusal) {
         this._health = { status: "degraded", reason: "memory-budget", detail: memoryRefusal };
         return { ...unavailable(memoryRefusal), status: this._health };
