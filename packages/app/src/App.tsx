@@ -698,25 +698,28 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         // no gráfico como 0% (TP-PAP-CPU-USAGE-TRUTH). 0 real continua válido.
         const cpuUsage = cpuUsageDisplay(snap.cpu);
         if (cpuUsage.state === "available" && cpuUsage.value !== null) {
-          addTelemetrySample("cpu", cpuUsage.value);
+          addTelemetrySample("cpu", cpuUsage.value, snap.cpu.usageUpdatedAt ?? snap.timestamp);
         }
         const ramUsage = ramUsageDisplay(snap.ram);
-        if (ramUsage.state === "available" && ramUsage.value !== null) addTelemetrySample("ram", ramUsage.value);
+        if (ramUsage.state === "available" && ramUsage.value !== null) addTelemetrySample("ram", ramUsage.value, snap.ram.usageUpdatedAt ?? snap.timestamp);
         if (snap.cpu.temperatureStatus === "available" && snap.cpu.temperature !== null) {
-          addTelemetrySample("cpu-temp", snap.cpu.temperature);
+          addTelemetrySample("cpu-temp", snap.cpu.temperature, snap.timestamp);
         }
         if (snap.gpu?.temperatureStatus === "available" && snap.gpu.temperature !== null) {
-          addTelemetrySample("gpu-temp", snap.gpu.temperature);
+          addTelemetrySample("gpu-temp", snap.gpu.temperature, snap.gpu.temperatureUpdatedAt ?? snap.timestamp, snap.gpu.temperatureSource);
         }
         if (snap.gpu?.usageStatus === "available" && snap.gpu.usagePercent !== null) {
-          addTelemetrySample("gpu", snap.gpu.usagePercent);
+          addTelemetrySample("gpu", snap.gpu.usagePercent, snap.gpu.usageUpdatedAt ?? snap.timestamp, snap.gpu.usageSource);
         }
         // Rede: só uma leitura ATUAL entra nos gráficos (pending/stale/
         // unavailable não são 0 B/s). 0 B/s real continua a entrar.
+        if (snap.disk.readStatus === "ok" && snap.disk.usagePercent !== null && snap.disk.lastGoodAt) {
+          addTelemetrySample("disk", snap.disk.usagePercent, snap.disk.lastGoodAt);
+        }
         const netSample = networkTelemetrySample(snap.network);
         if (netSample) {
-          addTelemetrySample("net-rx", netSample.rxSec);
-          addTelemetrySample("net-tx", netSample.txSec);
+          addTelemetrySample("net-rx", netSample.rxSec, snap.network.updatedAt ?? snap.timestamp, snap.network.interfaceName || undefined);
+          addTelemetrySample("net-tx", netSample.txSec, snap.network.updatedAt ?? snap.timestamp, snap.network.interfaceName || undefined);
         }
       } catch { /* silencioso por desenho: poller de telemetria */ }
       finally { hardwareReadInFlight.current = false; }

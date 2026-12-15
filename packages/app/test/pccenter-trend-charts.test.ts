@@ -144,7 +144,11 @@ describe("PC Center — evolução temporal", () => {
 
   test("com amostras: linha e ponto atual aparecem e o nome acessível fica só com a métrica", () => {
     limpar();
-    for (const canal of CANAIS) for (const v of [10, 20, 30]) addTelemetrySample(canal, v);
+    for (const canal of CANAIS) {
+      for (const value of [10, 20, 30]) {
+        addTelemetrySample(canal, value, new Date(value * 1000).toISOString());
+      }
+    }
     const html = render();
     assert.equal((html.match(new RegExp(LINHA, "g")) ?? []).length, CANAIS.length);
     assert.equal((html.match(new RegExp(PONTO, "g")) ?? []).length, CANAIS.length);

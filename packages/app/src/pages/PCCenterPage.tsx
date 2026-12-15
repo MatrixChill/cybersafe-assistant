@@ -809,6 +809,8 @@ export function AdvancedView({
   const ramUseHistory = useTelemetryHistory("ram", 2000);
   const gpuUseHistory = useTelemetryHistory("gpu", 2000);
   const gpuTempHistory = useTelemetryHistory("gpu-temp", 2000);
+  const netRxHistory = useTelemetryHistory("net-rx", 2000);
+  const netTxHistory = useTelemetryHistory("net-tx", 2000);
 
   if (!hardware) {
     return <LoadingSkeleton />;
@@ -913,6 +915,7 @@ export function AdvancedView({
             <div data-testid="cpu-trends" className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-3">
               <TelemetrySparkline
                 samples={cpuUseHistory}
+                currentState={cpuUsage.state}
                 label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
@@ -923,6 +926,7 @@ export function AdvancedView({
               />
               <TelemetrySparkline
                 samples={cpuTempHistory}
+                currentState={hardware.cpu.temperatureStatus}
                 label="Temp."
                 unit="°C"
                 width={216}
@@ -971,6 +975,7 @@ export function AdvancedView({
             <div data-testid="ram-trend" className="mt-4 border-t border-border pt-3">
               <TelemetrySparkline
                 samples={ramUseHistory}
+                currentState={ramUsage.state}
                 label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
@@ -1030,6 +1035,12 @@ export function AdvancedView({
               ) : (
                 <p className="text-sm text-muted-foreground" title={netReading.hint ?? undefined}>{netReading.label}</p>
               )}
+              {netRxHistory.length > 0 && (
+                <TelemetrySparkline samples={netRxHistory} currentState={netReading.state} label={text("Receção", "Receive")} unit="B/s" accessibleLabel={text("Histórico de receção de rede", "Network receive history")} />
+              )}
+              {netTxHistory.length > 0 && (
+                <TelemetrySparkline samples={netTxHistory} currentState={netReading.state} label={text("Envio", "Send")} unit="B/s" accessibleLabel={text("Histórico de envio de rede", "Network send history")} />
+              )}
             </div>
           </div>
         </div>
@@ -1084,6 +1095,7 @@ export function AdvancedView({
             <div data-testid="gpu-trends" className="mt-3 flex flex-wrap items-end gap-4 border-t border-border pt-2">
               <TelemetrySparkline
                 samples={gpuUseHistory}
+                currentState={hardware.gpu.usageStatus ?? 'unavailable'}
                 label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
@@ -1094,6 +1106,7 @@ export function AdvancedView({
               />
               <TelemetrySparkline
                 samples={gpuTempHistory}
+                currentState={hardware.gpu.temperatureStatus ?? 'unavailable'}
                 label="Temp."
                 unit="°C"
                 width={216}

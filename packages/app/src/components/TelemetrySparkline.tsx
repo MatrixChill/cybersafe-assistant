@@ -4,6 +4,7 @@ import { useAppLanguage } from "@/contexts/AppLanguageContext";
 export interface TelemetrySample {
   value: number;
   timestamp: number;
+  source?: string;
 }
 
 interface TelemetrySparklineProps {
@@ -15,6 +16,7 @@ interface TelemetrySparklineProps {
   showArea?: boolean;
   label?: string;
   unit?: string;
+  currentState?: string;
   /**
    * Nome acessível do gráfico (leitor de ecrã). Distinto do `label` visível:
    * o rótulo curto («CPU») já aparece no cartão e repeti-lo não diz o que é o
@@ -92,12 +94,13 @@ export function TelemetrySparkline({
   showArea = true,
   label,
   unit,
+  currentState,
   accessibleLabel,
   emptyLabel: providedEmptyLabel,
   unavailableLabel: providedUnavailableLabel,
   unavailableAfterMs = SPARKLINE_UNAVAILABLE_AFTER_MS,
 }: TelemetrySparklineProps) {
-  const { text } = useAppLanguage();
+  const { text, language } = useAppLanguage();
   const emptyLabel = providedEmptyLabel ?? text("A recolher dados...", "Collecting data…");
   const unavailableLabel = providedUnavailableLabel ?? text("Sem dados disponíveis", "No data available");
   const { current } = getStats(samples);
@@ -106,7 +109,11 @@ export function TelemetrySparkline({
 
   // Sem amostras: "a recolher" durante o prazo, depois assumimos indisponível
   // em vez de ficar eternamente a aguardar dados.
-  const hasSamples = samples.length > 0;
+  const latest = samples.at(-1);
+  const hasSamples = latest !== undefined;
+  const lastRead = latest && new Date(latest.timestamp);
+  const readTime = lastRead?.toLocaleTimeString(language);
+  const showHistorical = currentState !== undefined && currentState !== "available";
   const [noDataForAWhile, setNoDataForAWhile] = useState(false);
 
   useEffect(() => {
@@ -132,8 +139,11 @@ export function TelemetrySparkline({
     if (samples.length < 2) return { line: "", area: "" };
     const w = width - padding * 2;
     const h = height - padding * 2;
+    const first = samples[0].timestamp;
+    const duration = samples[samples.length - 1].timestamp - first;
     const points = samples.map((s, i) => {
-      const x = padding + (i / (samples.length - 1)) * w;
+      const elapsed = duration > 0 ? (s.timestamp - first) / duration : i / (samples.length - 1);
+      const x = padding + elapsed * w;
       const y = padding + h - (s.value / maxVal) * h;
       return { x, y };
     });
@@ -173,7 +183,7 @@ export function TelemetrySparkline({
             cy={padding + (height - padding * 2) - (current / maxVal) * (height - padding * 2)}
             r={2.5}
             fill={color || "var(--primary)"}
-            className="animate-pulse"
+            opacity={showHistorical ? 0.55 : 1}
           />
         )}
         {samples.length === 0 && (
@@ -182,6 +192,14 @@ export function TelemetrySparkline({
           </text>
         )}
       </svg>
+      {latest && lastRead && (
+        <p data-telemetry-provenance="" className="text-[11px] leading-snug text-muted-foreground">
+          <span>{latest.source || text("Serviço de hardware", "Hardware service")}</span>
+          {" · "}
+          <span>{showHistorical ? text("Sem leitura atual, última", "No current reading, last read") : text("Última amostra", "Last sampled")}{" "}</span>
+          <time dateTime={lastRead.toISOString()} title={lastRead.toLocaleString(language)}>{readTime}</time>
+        </p>
+      )}
     </div>
   );
 }
@@ -190,9 +208,14 @@ export function TelemetrySparkline({
 const MAX_SAMPLES = 60;
 const buffers: Map<string, TelemetrySample[]> = new Map();
 
-export function addTelemetrySample(key: string, value: number) {
+export function addTelemetrySample(key: string, value: number, measuredAt?: string, source?: string) {
+  const timestamp = measuredAt === undefined ? Date.now() : Date.parse(measuredAt);
+  if (!Number.isFinite(value) || !Number.isFinite(timestamp)) return;
   const buf = buffers.get(key) || [];
-  buf.push({ value, timestamp: Date.now() });
+  const previous = buf.at(-1);
+  if (previous?.source !== source) buf.length = 0;
+  if (timestamp <= (buf.at(-1)?.timestamp ?? -Infinity)) return;
+  buf.push({ value, timestamp, source });
   if (buf.length > MAX_SAMPLES) buf.splice(0, buf.length - MAX_SAMPLES);
   buffers.set(key, buf);
 }
