@@ -1604,6 +1604,8 @@ function wireRealtimeEvents() {
               typeof scanState.threatsFound === "number" ? scanState.threatsFound : undefined,
             filesInconclusive:
               typeof scanState.filesInconclusive === "number" ? scanState.filesInconclusive : undefined,
+            filesAnalyzed:
+              typeof scanState.filesAnalyzed === "number" ? scanState.filesAnalyzed : undefined,
           });
           notifyScanEnd(scanState as ScanState);
         } else if (scanState.status === "failed") {

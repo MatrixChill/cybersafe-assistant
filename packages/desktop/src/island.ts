@@ -21,8 +21,11 @@ type IslandOptions = {
 };
 
 const sizes: Record<IslandMode, readonly [number, number]> = {
-  compact: [312, 64], activity: [364, 98], expanded: [410, 252], alert: [364, 94],
+  compact: [312, 64], activity: [364, 104], expanded: [424, 284], alert: [396, 112],
 };
+
+const MORPH_MS = 210;
+const MORPH_STEP_MS = 32;
 
 function islandProtection(info: TrayProtectionInfo, language: AppLanguage) {
   if (!info.serviceRunning) return languageText(language, "Serviço indisponível", "Service unavailable");
@@ -78,6 +81,8 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
   let ready = false;
   let lastFrame: string | null = null;
   let mode: IslandMode | null = null;
+  let motionAllowed = false;
+  let morphTimer: ReturnType<typeof setTimeout> | null = null;
   let placement = options.placement ?? "center";
   let displayId: number | null = null;
   let snapshot: HardwareSnapshot | null = null;
@@ -94,7 +99,9 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
     mode = null;
     snapshot = null;
     lastRequest = Number.NEGATIVE_INFINITY;
-    old?.destroy();
+    stopMorph();
+    motionAllowed = false;
+    if (old && !old.isDestroyed()) old.destroy();
   }
 
   function display() {
@@ -103,9 +110,35 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
         : screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
   }
 
-  function position(mode: IslandMode) {
-    if (!window) return;
-    window.setBounds(islandBounds(display().workArea, mode, placement));
+  function stopMorph() {
+    if (morphTimer !== null) clearTimeout(morphTimer);
+    morphTimer = null;
+  }
+
+  function position(mode: IslandMode, animate = false) {
+    stopMorph();
+    const owner = window;
+    if (!owner || owner.isDestroyed()) return;
+    const target = islandBounds(display().workArea, mode, placement);
+    const currentBounds = owner.getBounds();
+    const dimensions = ["x", "y", "width", "height"] as const;
+    if (dimensions.every(key => currentBounds[key] === target[key])) return;
+    if (!animate || !motionAllowed || !owner.isVisible()) {
+      owner.setBounds(target);
+      return;
+    }
+
+    const started = performance.now();
+    const tick = () => {
+      if (window !== owner || owner.isDestroyed()) return;
+      const progress = Math.min(1, (performance.now() - started) / MORPH_MS);
+      const eased = 1 - (1 - progress) ** 3;
+      const value = (key: typeof dimensions[number]) =>
+        Math.round(currentBounds[key] + (target[key] - currentBounds[key]) * eased);
+      owner.setBounds({ x: value("x"), y: value("y"), width: value("width"), height: value("height") });
+      morphTimer = progress === 1 ? null : setTimeout(tick, MORPH_STEP_MS);
+    };
+    morphTimer = setTimeout(tick, MORPH_STEP_MS);
   }
 
   function requestTelemetry() {
@@ -155,8 +188,7 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
         window = null;
         enabled = false;
         expanded = false;
-        ready = false;
-        lastFrame = null;
+        destroyWindow();
         updateMenu();
       });
       void created.loadFile(document).then(() => {
@@ -182,7 +214,7 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
     const frame = JSON.stringify(payload);
     if (frame === lastFrame) return;
     lastFrame = frame;
-    if (mode !== view.mode) position(view.mode);
+    if (mode !== view.mode) position(view.mode, mode !== null && !view.alert);
     mode = view.mode;
     window.webContents.send("island:reading", payload);
   }
@@ -190,7 +222,10 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
   const handleAction = (event: Electron.IpcMainEvent, action: unknown) => {
     if (!window || event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame
       || event.senderFrame?.url !== documentUrl) return;
-    if (action === "expand") {
+    if (action === "motion-on" || action === "motion-off") {
+      motionAllowed = action === "motion-on";
+      if (!motionAllowed && mode) position(mode);
+    } else if (action === "expand") {
       expanded = !expanded;
       if (!expanded) {
         snapshot = null;

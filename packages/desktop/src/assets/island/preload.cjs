@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld("island", {
   openApp: () => ipcRenderer.send("island:action", "open"),
   move: () => ipcRenderer.send("island:action", "placement"),
   nextDisplay: () => ipcRenderer.send("island:action", "display"),
+  setMotionAllowed: allowed => ipcRenderer.send("island:action", allowed === true ? "motion-on" : "motion-off"),
 });

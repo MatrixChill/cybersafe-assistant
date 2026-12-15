@@ -10,6 +10,10 @@ const expand = document.getElementById("expand");
 const hide = document.getElementById("hide");
 const move = document.getElementById("move");
 const display = document.getElementById("display");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const reportMotion = () => window.island.setMotionAllowed(!reducedMotion.matches);
+reducedMotion.addEventListener("change", reportMotion);
+let firstReading = true;
 const metrics = Object.fromEntries(["cpu", "ram", "gpu", "disk", "network", "memory"].map(key => [key, document.getElementById(key)]));
 
 function renderTelemetry(view, en) {
@@ -21,6 +25,9 @@ function renderTelemetry(view, en) {
   for (const id of ["cpu", "ram", "gpu", "disk"]) {
     const value = telemetry?.[id];
     metrics[id].textContent = value == null ? "—" : `${number.format(value)}%`;
+    const meter = metrics[id].nextElementSibling;
+    meter.toggleAttribute("hidden", value == null);
+    meter.firstElementChild.setAttribute("width", value ?? 0);
   }
   document.getElementById("disk-label").textContent = en ? "Main disk used" : "Disco principal ocupado";
   document.getElementById("network-label").textContent = en ? "Network · RX / TX" : "Rede · receção / envio";
@@ -36,6 +43,10 @@ function renderTelemetry(view, en) {
 }
 
 window.island.onReading(view => {
+  if (firstReading) {
+    firstReading = false;
+    reportMotion();
+  }
   document.documentElement.lang = view.language;
   const en = view.language === "en";
   surface.hidden = false;
@@ -49,7 +60,9 @@ window.island.onReading(view => {
   if (view.progress === null) progress.removeAttribute("value");
   else progress.value = view.progress;
   progress.setAttribute("aria-label", en ? "Scan progress" : "Progresso da análise");
+  if (!view.expanded && details.contains(document.activeElement)) expand.focus();
   details.hidden = !view.expanded;
+  details.inert = !view.expanded;
   expand.setAttribute("aria-expanded", String(view.expanded));
   expand.textContent = view.expanded ? "−" : "+";
   expand.setAttribute("aria-label", view.expanded ? (en ? "Collapse" : "Recolher") : (en ? "Expand" : "Expandir"));
@@ -57,8 +70,8 @@ window.island.onReading(view => {
   open.textContent = en ? "Open CyberSafe" : "Abrir CyberSafe";
   if (view.expanded) {
     const placements = en ? { left: "Left", center: "Centre", right: "Right" } : { left: "Esquerda", center: "Centro", right: "Direita" };
-    move.textContent = en ? "Position" : "Posição";
-    move.setAttribute("aria-label", `${move.textContent}: ${placements[view.placement]}`);
+    move.textContent = placements[view.placement];
+    move.setAttribute("aria-label", `${en ? "Position" : "Posição"}: ${move.textContent}`);
     display.textContent = en ? "Next display" : "Outro monitor";
     display.hidden = !view.multipleDisplays;
     renderTelemetry(view, en);
