@@ -88,8 +88,19 @@ test("cobertura: sem dados é desconhecido, nunca ativo; serviço desligado é i
   const engine = { serviceRunning: true, osLayerHealthy: true, degradedReasons: [], monitoredPaths: [], realtimeDroppedEvents: 3,
     clamav: { status: "active" }, yara: { status: "active", coverage: "limited" }, hashDb: { status: "unavailable" }, nativeEngine: { status: "degraded" } } as unknown as EngineHealth;
   const as = { platform: "win32", monitor: { state: "active", detail: "", lostEvents: 0, queueDropped: 0, duplicates: 0, restarts: 0, lastEventAt: null, unidentified: 0 }, eventsObserved: 0, findings: [] } as AntiStealerState;
-  const by = Object.fromEntries(coverageItems(engine, as, network, true).map((c) => [c.name, c.state]));
+  const by = Object.fromEntries(coverageItems(engine, as, network, true, { enabled: true }).map((c) => [c.name, c.state]));
   assert.deepEqual(by, { "Serviço de proteção": "active", ClamAV: "active", YARA: "limited", HashDB: "off", "Motor nativo C++": "limited", "Monitor em Tempo Real": "limited", "Anti-Stealer": "active", "Network Shield": "limited" });
+  assert.ok(coverageItems(engine, as, network, false, { enabled: true }).slice(1).every(({ state }) => state === "unknown"));
+  const ready = { ...engine, realtimeDroppedEvents: 0 };
+  function monitor(current: EngineHealth, realtime?: Parameters<typeof coverageItems>[4]) {
+    return coverageItems(current, as, network, true, realtime).find(({ name }) => name === "Monitor em Tempo Real");
+  }
+  assert.equal(monitor(ready)?.state, "unknown");
+  assert.equal(monitor(ready, { enabled: false })?.detail, "Monitorização desligada");
+  assert.equal(monitor(ready, { enabled: true, pausedUntil: "2099-12-10T12:00:00Z" })?.detail, "Monitorização em pausa");
+  assert.equal(monitor(ready, { enabled: true })?.state, "active");
+  const indeterminate = { ...ready, realtimeLoss: { watcherCallbacksIndeterminate: true } } as EngineHealth;
+  assert.equal(monitor(indeterminate, { enabled: true })?.state, "limited");
 });
 
 test("a página renderiza sem dados, com cobertura desconhecida e sem inventar incidentes", () => {

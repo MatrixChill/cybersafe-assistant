@@ -7,6 +7,7 @@ import {
 import { cn } from "@/lib/utils";
 import MatrixContextExplanation from "@/components/MatrixContextExplanation";
 import { getAuthToken } from "@/lib/authSession";
+import type { RealtimeProtectionInfo } from "@/lib/protectionHealth";
 import {
   KIND_LABEL, SEVERITY_LABEL, SOURCE_LABEL, STATUS_LABEL, coverageItems, fetchStatuses, incidentsFrom, localIncidentExplanation, saveStatus, simpleExplanation,
   type CoverageState, type InvestigationInputs,
@@ -27,7 +28,11 @@ const ALL_SOURCES: InvSource[] = ["realtime", "scan", "quarantine", "anti-steale
 
 const fmt = (t: number) => (t ? new Date(t).toLocaleString("pt-PT", { dateStyle: "short", timeStyle: "short" }) : "—");
 
-export default function InvestigationPage({ serviceConnected, engine }: { serviceConnected: boolean | null; engine?: EngineHealth | null }) {
+export default function InvestigationPage({ serviceConnected, engine, realtime }: {
+  serviceConnected: boolean | null;
+  engine?: EngineHealth | null;
+  realtime?: RealtimeProtectionInfo;
+}) {
   const [mode, setMode] = useState<"simple" | "advanced">(() => (globalThis.localStorage?.getItem(MODE_KEY) === "advanced" ? "advanced" : "simple"));
   const [inputs, setInputs] = useState<InvestigationInputs>({});
   const [loading, setLoading] = useState(true);
@@ -66,7 +71,7 @@ export default function InvestigationPage({ serviceConnected, engine }: { servic
   }, statusOf), [incidents, text, sources, minSeverity, statusFilter, from, to, onlyInconclusive, statusOf]);
   const open = useMemo(() => incidents.filter((i) => statusOf(i.key) === "new" || statusOf(i.key) === "investigating"), [incidents, statusOf]);
   const current = incidents.find((i) => i.key === selected) ?? null;
-  const coverage = coverageItems(engine, inputs.antiStealer, inputs.network, serviceConnected);
+  const coverage = coverageItems(engine, inputs.antiStealer, inputs.network, serviceConnected, realtime);
 
   async function setStatus(i: InvIncident, s: InvStatus) {
     setSaveError(null);

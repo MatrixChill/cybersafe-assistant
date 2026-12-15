@@ -2,10 +2,11 @@
 // constrói os incidentes com o modelo partilhado e prepara os textos.
 // Nada aqui decide veredictos: só organiza e explica o que os motores disseram.
 import {
-  buildIncidents, fromAntiStealer, fromNetworkEvent, fromQuarantine, fromScanHistory, fromThreat,
+  buildIncidents, fromAntiStealer, fromNetworkEvent, fromQuarantine, fromScanHistory, fromThreat, realtimeCoverage, realtimeCoverageFacts,
   type InvIncident, type InvSeverity, type InvSignal, type InvSource, type InvStatus,
   type AntiStealerState, type EngineHealth, type NetworkShieldState, type QuarantineEntry, type ScanHistoryEntry, type ThreatEvent,
 } from "@cybersafe/shared-types";
+import type { RealtimeProtectionInfo } from "./protectionHealth";
 
 export interface InvestigationInputs {
   threats?: ThreatEvent[] | null;
@@ -42,20 +43,38 @@ export type CoverageState = "active" | "limited" | "off" | "unknown";
 export interface CoverageItem { name: string; state: CoverageState; detail: string }
 
 /** Que fontes estavam a funcionar. Sem dados = "desconhecido", nunca "ativo". */
-export function coverageItems(engine: EngineHealth | null | undefined, antiStealer: AntiStealerState | null | undefined, network: NetworkShieldState | null | undefined, serviceConnected: boolean | null): CoverageItem[] {
+export function coverageItems(engine: EngineHealth | null | undefined, antiStealer: AntiStealerState | null | undefined, network: NetworkShieldState | null | undefined, serviceConnected: boolean | null, realtime?: RealtimeProtectionInfo): CoverageItem[] {
+  const serviceName = "Serviço de proteção";
+  const monitorName = "Monitor em Tempo Real";
+  if (serviceConnected !== true) {
+    const detail = serviceConnected === false ? "Sem leitura atual. Podem existir dados históricos abaixo." : "A confirmar a ligação";
+    return [
+      { name: serviceName, state: serviceConnected === false ? "off" : "unknown", detail },
+      ...["ClamAV", "YARA", "HashDB", "Motor nativo C++", monitorName, "Anti-Stealer", "Network Shield"]
+        .map((name): CoverageItem => ({ name, state: "unknown", detail })),
+    ];
+  }
   const sub = (name: string, h?: { status: string; coverage?: string }) =>
     !engine || !h ? { name, state: "unknown" as const, detail: "Sem informação do serviço" }
       : h.status === "active" ? (h.coverage === "limited" ? { name, state: "limited" as const, detail: "Ativo com cobertura limitada" } : { name, state: "active" as const, detail: "Ativo" })
       : h.status === "degraded" ? { name, state: "limited" as const, detail: "A funcionar com limitações" }
       : { name, state: "off" as const, detail: "Indisponível" };
+  const coverage = realtimeCoverage(engine ?? undefined);
+  const hasCoverageGap = coverage.state === "recovering" || coverage.state === "unrecovered";
+  let monitor: CoverageItem = { name: monitorName, state: "unknown", detail: "Sem confirmação do estado da monitorização" };
+  if (realtime?.disponivel !== false) {
+    if (realtime?.pausedUntil) monitor = { name: monitorName, state: "off", detail: "Monitorização em pausa" };
+    else if (realtime?.enabled === false) monitor = { name: monitorName, state: "off", detail: "Monitorização desligada" };
+    else if (realtime?.enabled === true && engine?.osLayerHealthy) {
+      monitor = hasCoverageGap
+        ? { name: monitorName, state: "limited", detail: realtimeCoverageFacts(coverage).join(" · ") || "Cobertura por confirmar" }
+        : { name: monitorName, state: "active", detail: "Monitorização ligada" };
+    }
+  }
   const items: CoverageItem[] = [
-    serviceConnected === false ? { name: "Serviço de proteção", state: "off", detail: "Desligado: os dados abaixo podem estar desatualizados" }
-      : serviceConnected === null ? { name: "Serviço de proteção", state: "unknown", detail: "A confirmar a ligação" }
-      : { name: "Serviço de proteção", state: "active", detail: "Ligado" },
+    { name: serviceName, state: "active", detail: "Ligado" },
     sub("ClamAV", engine?.clamav), sub("YARA", engine?.yara), sub("HashDB", engine?.hashDb), sub("Motor nativo C++", engine?.nativeEngine),
-    !engine ? { name: "Monitor em Tempo Real", state: "unknown", detail: "Sem informação do serviço" }
-      : engine.osLayerHealthy ? { name: "Monitor em Tempo Real", state: (engine.realtimeDroppedEvents ?? 0) > 0 ? "limited" : "active", detail: (engine.realtimeDroppedEvents ?? 0) > 0 ? `${engine.realtimeDroppedEvents} evento(s) perdidos` : "Ativo" }
-      : { name: "Monitor em Tempo Real", state: "off", detail: "Camada do sistema indisponível" },
+    monitor,
     !antiStealer ? { name: "Anti-Stealer", state: "unknown", detail: "Sem informação" }
       : antiStealer.monitor.state === "active" ? { name: "Anti-Stealer", state: antiStealer.monitor.lostEvents > 0 ? "limited" : "active", detail: antiStealer.monitor.lostEvents > 0 ? `${antiStealer.monitor.lostEvents} evento(s) perdidos` : "Ativo" }
       : { name: "Anti-Stealer", state: antiStealer.monitor.state === "partial" ? "limited" : "off", detail: antiStealer.monitor.detail || "Inativo" },
