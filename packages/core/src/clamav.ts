@@ -633,6 +633,8 @@ export interface ClamavScanOptions {
   signal?: AbortSignal;
   /** Diagnostic correlation only; never changes scan behavior. */
   scanId?: string;
+  /** Byte count of a single, bounded local executable inspection snapshot. */
+  inspectionBytes?: number;
   /**
    * Classe de prioridade na vaga GLOBAL do ClamAV.
    *
@@ -966,6 +968,12 @@ const MAX_CAPTURED_OUTPUT = 8 * 1024 * 1024;
  * continua a matar o processo imediatamente.
  */
 const MAX_BATCH_TIMEOUT_MS = 30 * 60_000;
+
+function inspectionBudgetMs(bytes: number | undefined, fileCount: number): number {
+  const mib = 1_048_576;
+  if (fileCount !== 1 || bytes === undefined || !Number.isInteger(bytes) || bytes <= 0 || bytes > 64 * mib) return 0;
+  return 20_000 + 750 * Math.ceil(bytes / mib);
+}
 /**
  * Tempo que damos a um processo morto para sair de facto depois de
  * `taskkill /T /F`. Passado isto, o outcome resolve como morto para o cap não
@@ -4547,8 +4555,9 @@ export class ClamavBridge {
         scanPerfLog("CLAMD_FALLBACK", options.scanId, "reason=database-identity-or-loaded-version-mismatch cooldownMs=30000");
         return null;
       }
+      const timeoutMs = Math.max(this.options.scanTimeoutMs ?? 30_000, inspectionBudgetMs(options.inspectionBytes, files.length));
       for (const file of files) {
-        const result = await this.daemon!.scan(file, { timeoutMs: this.options.scanTimeoutMs ?? 30_000, signal: options.signal });
+        const result = await this.daemon!.scan(file, { timeoutMs, signal: options.signal });
         if (result.uncertain) {
           // Closing a stream is not clamd cancellation. Keep both the global
           // slot and DB lease until the server supplies a terminal response.
@@ -4652,10 +4661,10 @@ export class ClamavBridge {
     // não vejam a semântica mudar.
     const overrideDeOrcamento = this.options.scanTimeoutMs;
     const fileCount = Math.max(1, filePaths.length);
-    const timeoutMs =
-      overrideDeOrcamento !== undefined
-        ? Math.min(MAX_BATCH_TIMEOUT_MS, overrideDeOrcamento * fileCount)
-        : Math.min(MAX_BATCH_TIMEOUT_MS, DEFAULT_SCAN_STARTUP_MS + DEFAULT_SCAN_TIMEOUT_MS * fileCount);
+    const defaultBudget = DEFAULT_SCAN_STARTUP_MS + DEFAULT_SCAN_TIMEOUT_MS * fileCount;
+    const timeoutMs = Math.min(MAX_BATCH_TIMEOUT_MS, overrideDeOrcamento !== undefined
+      ? overrideDeOrcamento * fileCount
+      : Math.max(defaultBudget, inspectionBudgetMs(options.inspectionBytes, fileCount)));
 
     // O CAP. Uma vaga por clamscan vivo, transversal a todos os chamadores.
     // Sem isto, cada ~6 s de carga de base (~981 MB) somava a um clamscan

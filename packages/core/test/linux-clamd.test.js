@@ -133,3 +133,59 @@ test('stale daemon uses the explicit cold fallback, never reports it as persiste
  assert.equal(b.databaseStatus.daemonVersion,'1');
  assert.equal(b.databaseStatus.reloadPending,true);
 });
+
+const inspectionCases = [
+  [1, 20_750],
+  [1_048_576, 20_750],
+  [40_897_557, 50_000],
+  [67_108_864, 68_000],
+];
+
+test('clamscan applies the inspection budget after a confirmed cold fallback', linux, async t => {
+  const f = await fixture(t);
+  const b = bridge(t, f);
+  // The fake daemon has daily version 1. Version 2 forces the normal fallback.
+  await fs.writeFile(path.join(f.root, 'daily.cvd'), 'ClamAV-VDB:Test:2:10:90:hash:sig:builder:1'.padEnd(512));
+  const deadlines = [];
+  b.options.spawn = (_command, _args, { timeoutMs }) => {
+    deadlines.push(timeoutMs);
+    return { pid: undefined, killTree() {}, outcome: Promise.resolve({
+      code: 0, stdout: `${f.file}: OK\n`, stderr: '', killed: false,
+    }) };
+  };
+  delete b.options.scanTimeoutMs;
+  for (const [inspectionBytes] of inspectionCases) {
+    assert.equal((await b.scanFile(f.file, { inspectionBytes })).verdict, 'clean');
+  }
+  for (const inspectionBytes of [undefined, 0, 1.5, 67_108_865]) {
+    assert.equal((await b.scanFile(f.file, { inspectionBytes })).verdict, 'clean');
+  }
+  b.options.scanTimeoutMs = 7_000;
+  await b.scanFile(f.file, { inspectionBytes: 67_108_864 });
+  b.options.scanTimeoutMs = 2_000_000;
+  await b.scanFile(f.file, { inspectionBytes: 67_108_864 });
+  assert.deepEqual(deadlines, [...inspectionCases.map(([, ms]) => ms), 20_000, 20_000, 20_000, 20_000, 7_000, 1_800_000]);
+  assert.equal(f.bytes().length, 0);
+});
+
+test('clamd takes the greater of the configured and inspected deadlines', linux, async t => {
+  const f = await fixture(t);
+  const b = bridge(t, f);
+  await fs.writeFile(path.join(f.root, 'daily.cvd'), 'ClamAV-VDB:Test:1:10:90:hash:sig:builder:1'.padEnd(512));
+  const deadlines = [];
+  const scan = b.daemon.scan.bind(b.daemon);
+  t.mock.method(b.daemon, 'scan', (file, options) => {
+    deadlines.push(options.timeoutMs);
+    return scan(file, options);
+  });
+  delete b.options.scanTimeoutMs;
+  for (const [inspectionBytes] of inspectionCases) {
+    assert.equal((await b.scanFile(f.file, { inspectionBytes })).verdict, 'clean');
+  }
+  b.options.scanTimeoutMs = 5_000;
+  await b.scanFile(f.file, { inspectionBytes: 1 });
+  b.options.scanTimeoutMs = 75_000;
+  await b.scanFile(f.file, { inspectionBytes: 67_108_864 });
+  assert.deepEqual(deadlines, [30_000, 30_000, 50_000, 68_000, 20_750, 75_000]);
+  assert.equal(f.order.length, deadlines.length);
+});

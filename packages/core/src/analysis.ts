@@ -70,7 +70,7 @@ export class MalwareAnalyzer {
     artifactPath: string,
     signer?: string,
     signatureStatus: AuthenticodeStatus = "unavailable",
-    options?: { signal?: AbortSignal; clamavOutcome?: ClamavFileOutcome; priority?: ClamavJobPriority },
+    options?: { signal?: AbortSignal; clamavOutcome?: ClamavFileOutcome; priority?: ClamavJobPriority; inspectionBytes?: number },
   ): Promise<AnalysisResult> {
     // A signer name, or lack of one, does not establish signature validity.
     const verifiedSigner = signatureStatus === "verified" || signatureStatus === "trusted" ? signer : undefined;
@@ -166,6 +166,7 @@ export class MalwareAnalyzer {
         const clamResult = await this.deps.clamav.scanFile(artifactPath, {
           signal: options?.signal,
           priority: options?.priority,
+          inspectionBytes: options?.inspectionBytes,
         });
         clamavDetected = clamResult.detected;
         clamavVerdict = clamResult.verdict ?? (clamResult.detected ? "detected" : "error");
