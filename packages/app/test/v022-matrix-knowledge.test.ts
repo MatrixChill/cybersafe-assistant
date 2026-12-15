@@ -103,6 +103,18 @@ test("MATRIX explica a reputação VirusTotal localmente nas duas línguas", () 
   }
 });
 
+test("MATRIX distingue recarga e pressão de memória de um veredicto concluído", () => {
+  for (const [language, question, expected] of [
+    ["pt-PT", "O ClamAV está degradado por falta de memória?", /inconclusiva/],
+    ["en", "Why does clamd need memory during a reload?", /inconclusive/],
+  ] as const) {
+    const intent = classificarIntencao(question, language);
+    assert.equal(intent, "clamav-memoria");
+    assert.ok(INTENCOES_DO_PRODUTO.has(intent));
+    assert.match(respostaLocal(intent, language), expected);
+  }
+});
+
 test("seguimento: «Posso fechá-lo?» e «usa tanta RAM» referem o processo selecionado", () => {
   const alvo = { pid: 4242, startedAt: "2026-11-06T10:00:00.000Z" };
   assert.equal(isProcessQuestion("Posso fechá-lo?"), true);

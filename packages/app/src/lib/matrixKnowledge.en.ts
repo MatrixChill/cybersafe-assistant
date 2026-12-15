@@ -1,6 +1,7 @@
 import type { MatrixIntent } from "./matrixKnowledge";
 
 export const englishMatrixReplies = {
+  "clamav-memoria": "ClamAV needs memory to load and reload its signatures. When the daemon is available, it can reuse the loaded database. If memory is insufficient or reloading prevents a check, that scan may be **inconclusive**. Once the engine is active again, its status confirms current availability. Open **View engine status** on the Dashboard and check the individual scan in History.",
   "clamav-degradado": "ClamAV is shown as active after it loads its signatures and passes a scan of a benign file. A degraded state means that check was not confirmed. Open **View engine status** on the Dashboard to see whether signatures are missing, the check timed out or the engine is still starting.",
   "prova-carga": "The ClamAV health check loads the signature database and scans a benign file. If the check times out and the child process has not exited, CyberSafe waits for a confirmed exit before reusing that slot.",
   "cobertura-recuperacao": "Coverage recovery means the scan queue rejected some attempts and CyberSafe is trying those paths again. Coverage returns to confirmed only after the current file versions have been analysed. Unavailable or deleted files are accounted for separately.",
