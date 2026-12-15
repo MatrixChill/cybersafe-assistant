@@ -22,7 +22,21 @@
       <span id="scan"></span>
       <progress id="progress" max="100" hidden></progress>
     </div>
-    <div id="details" class="details" hidden><button id="open" type="button"></button></div>
+    <div id="details" class="details" hidden>
+      <dl class="metrics">
+        <div><dt>CPU</dt><dd id="cpu"></dd></div>
+        <div><dt>RAM</dt><dd id="ram"></dd></div>
+        <div><dt>GPU</dt><dd id="gpu"></dd></div>
+        <div><dt id="disk-label"></dt><dd id="disk"></dd></div>
+        <div><dt id="network-label"></dt><dd id="network"></dd></div>
+        <div><dt id="memory-label"></dt><dd id="memory"></dd></div>
+      </dl>
+      <div class="actions">
+        <button id="open" type="button"></button>
+        <button id="move" type="button"></button>
+        <button id="display" type="button" hidden></button>
+      </div>
+    </div>
   </main>
 </body>
 </html>

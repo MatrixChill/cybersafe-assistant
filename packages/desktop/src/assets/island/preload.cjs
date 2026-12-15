@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld("island", {
   toggleExpanded: () => ipcRenderer.send("island:action", "expand"),
   hide: () => ipcRenderer.send("island:action", "hide"),
   openApp: () => ipcRenderer.send("island:action", "open"),
+  move: () => ipcRenderer.send("island:action", "placement"),
+  nextDisplay: () => ipcRenderer.send("island:action", "display"),
 });

@@ -1,7 +1,8 @@
 import { BrowserWindow, ipcMain, screen } from "electron";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { languageText, type AppLanguage } from "@cybersafe/shared-types";
+import { languageText, type AppLanguage, type HardwareSnapshot, type ResourceControllerState } from "@cybersafe/shared-types";
+import { islandTelemetry } from "./island-telemetry.js";
 import { protectionLine, scanLine, trayProtectionLevel, type TrayProtectionInfo } from "./tray-menu.js";
 
 type IslandMode = "compact" | "activity" | "expanded" | "alert";
@@ -9,10 +10,18 @@ export type IslandStatus = {
   info: TrayProtectionInfo;
   language: AppLanguage;
   suspended: boolean;
+  resources?: ResourceControllerState;
+};
+
+export type IslandPlacement = "left" | "center" | "right";
+type IslandOptions = {
+  readHardware?: () => Promise<HardwareSnapshot>;
+  placement?: IslandPlacement;
+  savePlacement?: (placement: IslandPlacement) => void;
 };
 
 const sizes: Record<IslandMode, readonly [number, number]> = {
-  compact: [312, 64], activity: [364, 98], expanded: [384, 142], alert: [364, 94],
+  compact: [312, 64], activity: [364, 98], expanded: [410, 252], alert: [364, 94],
 };
 
 function islandProtection(info: TrayProtectionInfo, language: AppLanguage) {
@@ -43,24 +52,31 @@ export function islandPresentation({ info, language }: IslandStatus, expanded: b
   };
 }
 
-export function islandBounds(workArea: Electron.Rectangle, mode: IslandMode) {
+export function islandBounds(workArea: Electron.Rectangle, mode: IslandMode, placement: IslandPlacement = "center") {
   const [desiredWidth, desiredHeight] = sizes[mode];
   const width = Math.min(desiredWidth, workArea.width);
   const height = Math.min(desiredHeight, workArea.height);
   return {
-    x: workArea.x + Math.floor((workArea.width - width) / 2),
+    x: workArea.x + (placement === "center" ? Math.floor((workArea.width - width) / 2)
+      : placement === "left" ? Math.min(12, workArea.width - width) : Math.max(0, workArea.width - width - 12)),
     y: workArea.y + Math.min(12, workArea.height - height),
     width, height,
   };
 }
 
-export function createIslandWindow(root: string, openApp: () => void, updateMenu: () => void) {
+export function createIslandWindow(root: string, openApp: () => void, updateMenu: () => void, options: IslandOptions = {}) {
   let window: BrowserWindow | null = null;
   let current: IslandStatus | null = null;
   let enabled = false;
   let expanded = false;
   let ready = false;
   let lastFrame: string | null = null;
+  let mode: IslandMode | null = null;
+  let placement = options.placement ?? "center";
+  let displayId: number | null = null;
+  let snapshot: HardwareSnapshot | null = null;
+  let requestFlight: Promise<HardwareSnapshot> | null = null;
+  let lastRequest = Number.NEGATIVE_INFINITY;
   const document = join(root, "assets", "island", "index.html");
   const documentUrl = pathToFileURL(document).href;
 
@@ -69,15 +85,42 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
     window = null;
     ready = false;
     lastFrame = null;
+    mode = null;
+    snapshot = null;
+    lastRequest = Number.NEGATIVE_INFINITY;
     old?.destroy();
+  }
+
+  function display() {
+    return screen.getAllDisplays().find(item => item.id === displayId)
+      ?? (window?.isVisible() ? screen.getDisplayMatching(window.getBounds())
+        : screen.getDisplayNearestPoint(screen.getCursorScreenPoint()));
   }
 
   function position(mode: IslandMode) {
     if (!window) return;
-    const display = window.isVisible()
-      ? screen.getDisplayMatching(window.getBounds())
-      : screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    window.setBounds(islandBounds(display.workArea, mode));
+    window.setBounds(islandBounds(display().workArea, mode, placement));
+  }
+
+  function requestTelemetry() {
+    if (!expanded || !ready || !current?.info.serviceRunning || !options.readHardware || requestFlight) return;
+    const now = performance.now();
+    if (now - lastRequest < 9_000) return;
+    lastRequest = now;
+    const owner = window;
+    const flight = options.readHardware();
+    requestFlight = flight;
+    void flight.then(value => {
+      if (window === owner && expanded && current?.info.serviceRunning) snapshot = value;
+    }, () => {
+      if (window === owner) snapshot = null;
+    }).finally(() => {
+      requestFlight = null;
+      if (window === owner) {
+        lastRequest = performance.now();
+        update();
+      }
+    });
   }
 
   function update() {
@@ -86,10 +129,11 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
       destroyWindow();
       return;
     }
+    if (!current.info.serviceRunning) snapshot = null;
     const view = islandPresentation(current, expanded);
     if (window === null) {
       const created = new BrowserWindow({
-        ...islandBounds(screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea, view.mode),
+        ...islandBounds(display().workArea, view.mode, placement),
         title: "CyberSafe Island", show: false, frame: false, transparent: true,
         alwaysOnTop: true, skipTaskbar: true, resizable: false, fullscreenable: false, movable: false,
         webPreferences: {
@@ -123,11 +167,18 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
       return;
     }
     if (!ready) return;
-    const frame = JSON.stringify(view);
+    requestTelemetry();
+    const payload = {
+      ...view, placement,
+      multipleDisplays: screen.getAllDisplays().length > 1,
+      telemetry: expanded ? islandTelemetry(snapshot, current.resources) : null,
+    };
+    const frame = JSON.stringify(payload);
     if (frame === lastFrame) return;
     lastFrame = frame;
-    position(view.mode);
-    window.webContents.send("island:reading", view);
+    if (mode !== view.mode) position(view.mode);
+    mode = view.mode;
+    window.webContents.send("island:reading", payload);
   }
 
   const handleAction = (event: Electron.IpcMainEvent, action: unknown) => {
@@ -135,6 +186,10 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
       || event.senderFrame?.url !== documentUrl) return;
     if (action === "expand") {
       expanded = !expanded;
+      if (!expanded) {
+        snapshot = null;
+        lastRequest = Number.NEGATIVE_INFINITY;
+      }
       update();
     } else if (action === "hide") {
       enabled = false;
@@ -142,12 +197,27 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
       updateMenu();
     } else if (action === "open") {
       openApp();
+    } else if (action === "placement" && expanded) {
+      placement = placement === "center" ? "left" : placement === "left" ? "right" : "center";
+      options.savePlacement?.(placement);
+      if (mode) position(mode);
+      update();
+    } else if (action === "display" && expanded) {
+      const displays = screen.getAllDisplays();
+      const index = displays.findIndex(item => item.id === display().id);
+      displayId = displays[(index + 1) % displays.length]?.id ?? null;
+      if (mode) position(mode);
+      update();
     }
   };
   const onDisplayChange = () => {
-    if (window && ready && current) position(islandPresentation(current, expanded).mode);
+    if (window && ready && mode) {
+      position(mode);
+      update();
+    }
   };
   ipcMain.on("island:action", handleAction);
+  screen.on("display-added", onDisplayChange);
   screen.on("display-removed", onDisplayChange);
   screen.on("display-metrics-changed", onDisplayChange);
   return {
@@ -158,6 +228,7 @@ export function createIslandWindow(root: string, openApp: () => void, updateMenu
       enabled = false;
       destroyWindow();
       ipcMain.removeListener("island:action", handleAction);
+      screen.removeListener("display-added", onDisplayChange);
       screen.removeListener("display-removed", onDisplayChange);
       screen.removeListener("display-metrics-changed", onDisplayChange);
     },
