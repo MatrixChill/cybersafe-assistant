@@ -1,0 +1,63 @@
+.orbital-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v2-space-2);
+  border-bottom: 1px solid var(--v2-border);
+}
+
+.orbital-tabs > button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-2);
+  min-height: 44px;
+  padding-inline: var(--v2-space-3);
+  color: var(--muted-foreground);
+  border-radius: var(--v2-control-radius) var(--v2-control-radius) 0 0;
+  font-size: .875rem;
+  font-weight: 550;
+  transition: none;
+}
+
+.orbital-tabs > button:hover {
+  background-color: var(--v2-hover);
+  color: var(--foreground);
+}
+
+.orbital-tabs > button[aria-selected="true"] {
+  background-color: var(--v2-accent-soft);
+  color: var(--foreground);
+}
+
+.orbital-tabs button:focus-visible {
+  z-index: 1;
+  outline: 2px solid var(--v2-focus);
+  outline-offset: -2px;
+}
+
+.orbital-tab-count {
+  min-width: 1.35rem;
+  padding-inline: .25rem;
+  border-radius: var(--v2-control-radius);
+  background-color: var(--v2-panel);
+  color: var(--v2-muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.orbital-tab-indicator {
+  position: absolute;
+  inset: auto var(--v2-space-2) 0;
+  height: 3px;
+  border-radius: var(--v2-control-radius) var(--v2-control-radius) 0 0;
+  background: var(--v2-accent);
+  pointer-events: none;
+}
+
+@media (forced-colors: active) {
+  .orbital-tab-indicator {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

@@ -1,5 +1,6 @@
 /** Original lab sidebar DOM, with production routes, auth and permissions. */
 import { useEffect, useState } from "react";
+import { LayoutGroup, motion } from "framer-motion";
 import {
   ChevronRight,
   PanelLeftClose,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 import type { AuthUser } from "@/contexts/AuthContext";
 import { useAppLanguage } from "@/contexts/AppLanguageContext";
+import { useOptionalAppearance } from "@/contexts/AppearanceContext";
 import { canUserAccess } from "@/lib/featureControl";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/lib/sidebarState";
 import type { ProtectionLevel } from "@/lib/protectionHealth";
@@ -31,6 +33,7 @@ export default function LabSidebar({
   defaultCollapsed = false,
 }: Props) {
   const { language, messages } = useAppLanguage();
+  const transitions = useOptionalAppearance()?.effects.transitions ?? false;
   const { shell } = messages;
   const [collapsed, setCollapsed] = useState(
     () => defaultCollapsed || loadSidebarCollapsed(),
@@ -79,6 +82,7 @@ export default function LabSidebar({
         <ChevronRight size={14} />
       </div>
       <nav aria-label={shell.mainNavigation}>
+        <LayoutGroup>
         {groups.map((g) => (
           <div className="nav-group" key={g.id}>
             <div className="nav-label">
@@ -100,12 +104,16 @@ export default function LabSidebar({
                 >
                   <i.icon size={i.iconSize ?? 18} strokeWidth={i.iconStrokeWidth ?? 1.65} />
                   <span>{label}</span>
-                  {active && <i className="nav-indicator" />}
+                  {active && (transitions ? (
+                    <motion.i aria-hidden="true" className="nav-indicator" layoutId="sidebar-accent-rail"
+                      transition={{ layout: { type: "spring", stiffness: 540, damping: 42, mass: 0.65 } }} />
+                  ) : <i aria-hidden="true" className="nav-indicator" />)}
                 </button>
               );
             })}
           </div>
         ))}
+        </LayoutGroup>
       </nav>
       <div data-cs-matrix-dock="" aria-hidden="true" style={{height:'var(--matrix-dock-slot-h, 0px)',flexShrink:0}} />
       <div className="sidebar-bottom" data-cs-reserve="matrix">

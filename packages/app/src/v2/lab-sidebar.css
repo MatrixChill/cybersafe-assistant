@@ -116,7 +116,7 @@
   color: var(--v2-text);
 }
 /* Estado ativo: a rota real ganha uma superfície inteira, não apenas um ponto.
-   O ponto continua como reforço, mas deixa de ser a única pista de localização. */
+   A barra acompanha a seleção e mantém-se visível com a navegação recolhida. */
 .cs-v2.cs-v2-shell .lab-sidebar .nav-group button.active {
   background: linear-gradient(
     90deg,
@@ -124,7 +124,11 @@
     color-mix(in srgb, var(--v2-accent) 4%, transparent)
   );
   color: var(--v2-text);
-  box-shadow: inset 3px 0 0 var(--v2-accent), inset 0 1px #ffffff10;
+  box-shadow: inset 0 1px color-mix(in srgb, var(--v2-accent) 15%, transparent);
+}
+.cs-v2.cs-v2-shell .lab-sidebar .nav-indicator {
+  inset-inline-start: 2px;
+  pointer-events: none;
 }
 .cs-v2.cs-v2-shell .lab-sidebar .nav-group button.active > svg {
   color: var(--v2-accent);
@@ -188,7 +192,6 @@
   .cs-v2.cs-v2-shell .lab-sidebar .nav-label,
   .cs-v2.cs-v2-shell .lab-sidebar .nav-group button > span,
   .cs-v2.cs-v2-shell .lab-sidebar .nav-group button small,
-  .cs-v2.cs-v2-shell .lab-sidebar .nav-indicator,
   .cs-v2.cs-v2-shell .lab-sidebar .isolation,
   .cs-v2.cs-v2-shell .lab-sidebar .collapse-button {
     display: none;
