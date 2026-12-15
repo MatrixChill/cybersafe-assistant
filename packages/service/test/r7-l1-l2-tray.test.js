@@ -3,15 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import ts from "typescript";
 import { ScanManager } from "../dist/scan-manager.js";
 import { ProtectionEngineService } from "../dist/engine.js";
-const source=await fs.readFile(new URL("../../desktop/src/tray-menu.ts",import.meta.url),"utf8");
-const compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
-const tray=await import(`data:text/javascript;base64,${Buffer.from(compiled).toString("base64")}`);
-const uiSource=await fs.readFile(new URL("../../app/src/lib/scanSession.ts",import.meta.url),"utf8");
-const uiCompiled=ts.transpileModule(uiSource,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ES2022}}).outputText;
-const ui=await import(`data:text/javascript;base64,${Buffer.from(uiCompiled).toString("base64")}`);
+import { loadUiModule } from "./load-ui-module.mjs";
+const tray=await loadUiModule(new URL("../../desktop/src/tray-menu.ts",import.meta.url));
+const ui=await loadUiModule(new URL("../../app/src/lib/scanSession.ts",import.meta.url));
 const dispatchFor = manager => {
  const service=Object.create(ProtectionEngineService.prototype);
  service.scanManager=manager;
