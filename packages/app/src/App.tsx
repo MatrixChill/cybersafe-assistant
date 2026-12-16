@@ -212,6 +212,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
   const [quarantineReadState, setQuarantineReadState] = useState<"confirmado" | "a_ler" | "falhou">("a_ler");
   const [hardware, setHardware] = useState<HardwareSnapshot | null>(null);
+  const [hardwareReadFailed, setHardwareReadFailed] = useState(false);
   const [optimization, setOptimization] = useState<OptimizationPreferences | null>(null);
   const hardwareReadInFlight = useRef(false);
   const hardwarePollingStarted = useRef(false);
@@ -705,8 +706,6 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         const snap = await api.getHardwareSnapshot();
         // Snapshot que chega depois do shutdown começar é descartado.
         if (isAppShuttingDown() || generation !== connectionGeneration.current) return;
-        lastRealHardwareRef.current = snap;
-        setHardware(snap);
         // Telemetria só com medição ATUAL: uma falha de leitura não pode entrar
         // no gráfico como 0% (TP-PAP-CPU-USAGE-TRUTH). 0 real continua válido.
         const cpuUsage = cpuUsageDisplay(snap.cpu);
@@ -734,8 +733,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
           addTelemetrySample("net-rx", netSample.rxSec, snap.network.updatedAt ?? snap.timestamp, snap.network.interfaceName || undefined);
           addTelemetrySample("net-tx", netSample.txSec, snap.network.updatedAt ?? snap.timestamp, snap.network.interfaceName || undefined);
         }
-      } catch { /* silencioso por desenho: poller de telemetria */ }
-      finally { hardwareReadInFlight.current = false; }
+        lastRealHardwareRef.current = snap;
+        setHardware(snap);
+        setHardwareReadFailed(false);
+      } catch {
+        if (!isAppShuttingDown() && generation === connectionGeneration.current) {
+          setHardwareReadFailed(true);
+        }
+      } finally { hardwareReadInFlight.current = false; }
     }) };
     const interval = setInterval(() => { void hardwarePoll.run(); }, hardwareInterval);
 
@@ -905,9 +910,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   }
   function openScanner(){setPendingScan(null);setPage("scanner");}
 
-  // PC Center: com a ligação caída mostra a última leitura real (CACHED), sem fixtures.
-  const pcCenterHardware = hardware ?? (serviceConnected === false ? lastRealHardwareRef.current : null);
-  const pcCenterOrigin = pcCenterDataOrigin({ hasSnapshot: pcCenterHardware !== null, serviceConnected });
+  // A ligação IPC pode estar ativa enquanto a leitura de hardware falha.
+  const pcCenterHardware = hardware ?? lastRealHardwareRef.current;
+  const pcCenterOrigin = pcCenterDataOrigin({
+    hasSnapshot: pcCenterHardware !== null,
+    serviceConnected,
+    lastReadFailed: hardwareReadFailed || hardware === null,
+  });
+  const pcCenterCacheReason = serviceConnected === false ? "disconnected" : hardwareReadFailed ? "read-failed" : "waiting";
   const linuxDesktop = Boolean(globalThis.window?.electronAPI?.linuxUpdate);
 
   function renderPage() {
@@ -917,7 +927,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
       case "pccenter":
         // O estado de ligação é lido aqui, no commit do render — não dentro de um `useMemo`
         // sobre um ref. Em produção o prop é `null` e o PC Center não emite atributos.
-        return <PCCenterPage hardware={pcCenterHardware} pcState={pcState} dataOrigin={pcCenterOrigin} onAnalisarVolume={(mount) => handleScan("custom", mount)} devTraceConnection={import.meta.env.DEV ? { connected: serviceConnected, generation: connectionGeneration.current } : null} />;
+        return <PCCenterPage hardware={pcCenterHardware} pcState={pcState} dataOrigin={pcCenterOrigin} cachedReason={pcCenterCacheReason} onAnalisarVolume={(mount) => handleScan("custom", mount)} devTraceConnection={import.meta.env.DEV ? { connected: serviceConnected, generation: connectionGeneration.current } : null} />;
       case "threats":
         return (
           <ThreatsPage
