@@ -45,5 +45,6 @@ test("sidebar: o estado ativo ocupa o item, não apenas um ponto de 5 px", () =>
   assert.match(css, /\.lab-sidebar \.nav-indicator\s*\{[^}]*pointer-events: none/);
   assert.match(css, /\.nav-group button\.active > svg/);
   assert.match(css, /\.nav-group button:focus-visible/);
+  assert.match(css, /\.nav-indicator\s*\{[^}]*linear-gradient[^}]*\}[\s\S]*@media \(forced-colors: active\)\s*\{\s*[^{}]+\.nav-indicator\s*\{[^}]*background: Highlight/);
   assert.match(read("..", "src", "v2", "LabSidebar.tsx"), /className=\{active \? "active" : undefined\}/);
 });

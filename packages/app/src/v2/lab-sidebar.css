@@ -147,6 +147,17 @@
   outline-offset: 2px;
 }
 
+@media (forced-colors: active) {
+  .cs-v2.cs-v2-shell .lab-sidebar .nav-indicator {
+    background: Highlight;
+    box-shadow: none;
+    forced-color-adjust: none;
+  }
+  .cs-v2.cs-v2-shell .lab-sidebar .nav-group button.active > svg {
+    color: ButtonText;
+  }
+}
+
 .cs-v2.cs-v2-shell .lab-sidebar .nav-group button small {
   font-family: var(--v2-font-data);
   font-size: 8px;
