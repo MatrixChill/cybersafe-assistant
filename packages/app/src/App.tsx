@@ -258,6 +258,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const toastDismissTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const TOAST_DEBOUNCE_MS = 12_000;
   const TOAST_AUTO_DISMISS_MS = 10_000;
+  const activeAlertCount = toasts.reduce((total, group) => total + group.count, 0);
 
   /**
    * Lista de processos: caminho PRÓPRIO, com uma só garantia de trabalho.
@@ -1138,7 +1139,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
                 event.currentTarget.open = false;
                 event.currentTarget.querySelector("summary")?.focus();
               }}>
-              <summary className="icon-button" aria-label={toasts.length === 0 ? messages.shell.noAlerts : messages.shell.activeAlerts(toasts.length)}>
+              <summary className="icon-button" aria-label={activeAlertCount === 0 ? messages.shell.noAlerts : messages.shell.activeAlerts(activeAlertCount)}>
                 <Bell size={18} aria-hidden />
                 {toasts.length > 0 && <i aria-hidden />}
               </summary>
