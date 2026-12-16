@@ -111,6 +111,7 @@ export function ThemeMenu() {
         <div
           id={listboxId}
           className="theme-select-dropdown"
+          data-cs-overlay="menu"
           role="listbox"
           aria-labelledby={labelId}
           tabIndex={-1}

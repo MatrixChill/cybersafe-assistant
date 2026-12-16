@@ -104,3 +104,20 @@ html[data-effect-glow="false"] .cs-v2 .spotlight-card {box-shadow:none;backgroun
 .security-toast-dismiss:focus-visible,
 .security-notification-action:focus-visible,
 .security-notification-center > summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* Keep the stronger glass rim for floating controls; preserve opaque fallback. */
+.cs-v2 [data-cs-overlay="menu"] {
+  border-radius: var(--v2-card-radius);
+}
+
+html[data-effect-glow="false"] :is(.matrix-orb__core, .lab-sidebar .nav-indicator) {
+  box-shadow: none;
+}
+
+@media (forced-colors: active) {
+  .cs-v2.cs-v2-shell .lab-sidebar .nav-indicator {
+    background: Highlight;
+    box-shadow: none;
+    forced-color-adjust: none;
+  }
+}

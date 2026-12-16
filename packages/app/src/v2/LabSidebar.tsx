@@ -102,7 +102,7 @@ export default function LabSidebar({
                   <span>{label}</span>
                   {active && (transitions ? (
                     <motion.i aria-hidden="true" className="nav-indicator" layoutId="sidebar-accent-rail"
-                      transition={{ layout: { type: "spring", stiffness: 540, damping: 42, mass: 0.65 } }} />
+                      transition={{ layout: { type: "spring", stiffness: 430, damping: 31, mass: 0.72 } }} />
                   ) : <i aria-hidden="true" className="nav-indicator" />)}
                 </button>
               );

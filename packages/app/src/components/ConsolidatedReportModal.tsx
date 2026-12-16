@@ -106,6 +106,7 @@ export function ConsolidatedReportModal({
         ref={dialogRef}
         role="dialog"
         aria-labelledby="consolidated-report-title"
+        data-cs-overlay="modal"
         aria-modal="true"
         className="cyber-border relative flex flex-col w-full max-w-4xl max-h-[90vh] bg-background rounded-xl overflow-hidden shadow-2xl border"
       >

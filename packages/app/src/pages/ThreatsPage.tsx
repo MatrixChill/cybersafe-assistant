@@ -239,7 +239,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 <span className="orbital-tab-count">{count}</span>
                 {tab === id && (transitions ? (
                   <motion.span aria-hidden="true" className="orbital-tab-indicator" layoutId="section-indicator"
-                    transition={{ layout: { type: "spring", stiffness: 540, damping: 42, mass: 0.65 } }} />
+                    transition={{ layout: { type: "spring", stiffness: 370, damping: 30, mass: 0.78 } }} />
                 ) : <span aria-hidden="true" className="orbital-tab-indicator" />)}
               </button>
             ))}
@@ -248,7 +248,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
       )}
 
       {hasQuarantineTab && (
-        <div role="tabpanel" tabIndex={0} id={`${tabId}-panel-quarantine`} aria-labelledby={`${tabId}-tab-quarantine`} hidden={tab !== "quarantine"}>
+        <div className="orbital-tab-panel" role="tabpanel" tabIndex={0} id={`${tabId}-panel-quarantine`} aria-labelledby={`${tabId}-tab-quarantine`} hidden={tab !== "quarantine"}>
         {tab === "quarantine" && <QuarantinePage
           embedded
           entries={quarantine}
@@ -258,7 +258,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
         />}
         </div>
       )}
-      <div className="space-y-8" role={hasQuarantineTab ? "tabpanel" : undefined} tabIndex={hasQuarantineTab ? 0 : undefined}
+      <div className="space-y-8 orbital-tab-panel" role={hasQuarantineTab ? "tabpanel" : undefined} tabIndex={hasQuarantineTab ? 0 : undefined}
         id={hasQuarantineTab ? `${tabId}-panel-detecoes` : undefined}
         aria-labelledby={hasQuarantineTab ? `${tabId}-tab-detecoes` : undefined}
         hidden={hasQuarantineTab && tab === "quarantine"}>

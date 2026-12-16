@@ -118,16 +118,20 @@
 /* Estado ativo: a rota real ganha uma superfície inteira, não apenas um ponto.
    A barra acompanha a seleção e mantém-se visível com a navegação recolhida. */
 .cs-v2.cs-v2-shell .lab-sidebar .nav-group button.active {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--v2-accent) 16%, transparent),
-    color-mix(in srgb, var(--v2-accent) 4%, transparent)
-  );
+  background: linear-gradient(110deg, color-mix(in srgb, var(--v2-accent) 18%, transparent), transparent 76%), var(--v2-raised);
   color: var(--v2-text);
-  box-shadow: inset 0 1px color-mix(in srgb, var(--v2-accent) 15%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--v2-accent) 28%, var(--v2-border)),
+    inset 0 1px color-mix(in srgb, var(--v2-text) 18%, transparent);
 }
 .cs-v2.cs-v2-shell .lab-sidebar .nav-indicator {
-  inset-inline-start: 2px;
+  left: auto;
+  inset-inline-start: 3px;
+  top: 16%;
+  height: 68%;
+  width: 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--v2-accent), var(--v2-text) 38%), var(--v2-accent) 62%);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--v2-accent) 35%, transparent);
   pointer-events: none;
 }
 .cs-v2.cs-v2-shell .lab-sidebar .isolation[data-unavailable="true"] .isolation-dot {
