@@ -167,7 +167,8 @@ describe("faixa V2 do conteúdo (D2b) liga estado real", () => {
     // janela (auto-expiram). «Sem avisos desta sessão» ler-se-ia como histórico
     // total vazio, o que a app não afirma - a contagem do histórico vive em Ameaças.
     assert.match(faixa, /messages\.shell\.noAlerts/);
-    assert.match(faixa, /messages\.shell\.activeAlerts\(toasts\.length\)/);
+    assert.match(faixa, /messages\.shell\.activeAlerts\(activeAlertCount\)/);
+    assert.match(app, /const activeAlertCount = toasts\.reduce\(\(total, group\) => total \+ group\.count, 0\)/);
     assert.equal(appMessages["pt-PT"].shell.noAlerts, "Sem avisos activos nesta janela");
     assert.match(appMessages["pt-PT"].shell.activeAlerts(2), /2 avisos activos nesta janela/);
     assert.match(appMessages.en.shell.activeAlerts(2), /2 active alerts in this window/);

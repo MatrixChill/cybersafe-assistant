@@ -1,5 +1,6 @@
 /** Original lab sidebar DOM, with production routes, auth and permissions. */
 import { useEffect, useState } from "react";
+import { LayoutGroup, motion } from "framer-motion";
 import {
   ChevronRight,
   PanelLeftClose,
@@ -8,16 +9,17 @@ import {
 } from "lucide-react";
 import type { AuthUser } from "@/contexts/AuthContext";
 import { useAppLanguage } from "@/contexts/AppLanguageContext";
-import { canUserAccess } from "@/lib/featureControl";
+import { useOptionalAppearance } from "@/contexts/AppearanceContext";
 import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/lib/sidebarState";
 import type { ProtectionLevel } from "@/lib/protectionHealth";
-import { navGroups, type Page } from "./navigation";
+import { visibleNavigation, type Page } from "./navigation";
 interface Props {
   activePage: Page;
   onNavigate: (page: Page) => void;
   user?: AuthUser | null;
   onLogout?: () => void;
   level?: ProtectionLevel;
+  serviceUnavailable?: boolean;
   analysisOperational?: boolean;
   defaultCollapsed?: boolean;
 }
@@ -27,21 +29,18 @@ export default function LabSidebar({
   user,
   onLogout,
   level,
+  serviceUnavailable = false,
   analysisOperational = false,
   defaultCollapsed = false,
 }: Props) {
-  const { language, messages } = useAppLanguage();
+  const { language, messages, text } = useAppLanguage();
+  const transitions = useOptionalAppearance()?.effects.transitions ?? false;
   const { shell } = messages;
   const [collapsed, setCollapsed] = useState(
     () => defaultCollapsed || loadSidebarCollapsed(),
   );
   useEffect(() => saveSidebarCollapsed(collapsed), [collapsed]);
-  const groups = navGroups
-    .map((g) => ({
-      ...g,
-      items: g.items.filter((i) => canUserAccess(i.feature, user)),
-    }))
-    .filter((g) => g.items.length);
+  const groups = visibleNavigation(user);
   return (
     <aside
       className="sidebar lab-sidebar"
@@ -79,6 +78,7 @@ export default function LabSidebar({
         <ChevronRight size={14} />
       </div>
       <nav aria-label={shell.mainNavigation}>
+        <LayoutGroup>
         {groups.map((g) => (
           <div className="nav-group" key={g.id}>
             <div className="nav-label">
@@ -100,23 +100,29 @@ export default function LabSidebar({
                 >
                   <i.icon size={i.iconSize ?? 18} strokeWidth={i.iconStrokeWidth ?? 1.65} />
                   <span>{label}</span>
-                  {active && <i className="nav-indicator" />}
+                  {active && (transitions ? (
+                    <motion.i aria-hidden="true" className="nav-indicator" layoutId="sidebar-accent-rail"
+                      transition={{ layout: { type: "spring", stiffness: 430, damping: 31, mass: 0.72 } }} />
+                  ) : <i aria-hidden="true" className="nav-indicator" />)}
                 </button>
               );
             })}
           </div>
         ))}
+        </LayoutGroup>
       </nav>
       <div data-cs-matrix-dock="" aria-hidden="true" style={{height:'var(--matrix-dock-slot-h, 0px)',flexShrink:0}} />
       <div className="sidebar-bottom" data-cs-reserve="matrix">
         <div
           className="isolation"
-          title={analysisOperational ? shell.engineDetail : undefined}
+          data-unavailable={serviceUnavailable ? "true" : undefined}
+          title={!serviceUnavailable && analysisOperational ? shell.engineDetail : undefined}
         >
           <span className="isolation-dot" />
           <span>
-            {analysisOperational ? shell.engines : level ? messages.protection[level] : shell.checking}
-            <small>{shell.reportedStatus}</small>
+            {serviceUnavailable ? text("Serviço indisponível", "Service unavailable")
+              : analysisOperational ? shell.engines : level ? messages.protection[level] : shell.checking}
+            <small>{serviceUnavailable ? text("Sem leitura da proteção", "No protection reading") : shell.reportedStatus}</small>
           </span>
         </div>
         <button

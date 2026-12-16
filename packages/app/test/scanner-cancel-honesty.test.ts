@@ -141,6 +141,6 @@ describe("verificação estrutural do Scanner (não simula cliques)", () => {
   test("o botão continua utilizável para repetir quando não houve aceitação", () => {
     // `cancelButtonState` só desliga o botão com `cancelRequested`; não marcar
     // o pedido numa recusa é o que deixa repetir o gesto.
-    assert.match(fontePagina, /const cancel = cancelButtonState\(uiStatus, !!activeScanId, cancelRequested\)/);
+    assert.match(fontePagina, /const cancel = cancelButtonState\(uiStatus, !!activeScanId, cancelRequested, language\)/);
   });
 });

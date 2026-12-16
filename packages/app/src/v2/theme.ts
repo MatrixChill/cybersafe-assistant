@@ -72,11 +72,11 @@ export const V2_THEME_ORDER: readonly V2Theme[] = [
   "light",
 ];
 
-export const V2_THEME_META: Record<V2Theme, { name: string; subtitle: string }> = {
-  core: { name: "Núcleo", subtitle: "Precisão institucional. Ciano sobre azul profundo." },
+export const V2_THEME_META: Record<V2Theme, { name: string; nameEn?: string; subtitle: string }> = {
+  core: { name: "Núcleo", nameEn: "Core", subtitle: "Precisão institucional. Ciano sobre azul profundo." },
   neon: { name: "Neon", subtitle: "Energia violeta, luz ciano e detalhes magenta." },
   terminal: { name: "Terminal", subtitle: "Fósforo, grelha e rigor monoespaçado." },
-  aurora: { name: "Líquido / Aurora", subtitle: "Luz difusa, vidro e cores em suspensão." },
+  aurora: { name: "Líquido / Aurora", nameEn: "Liquid / Aurora", subtitle: "Luz difusa, vidro e cores em suspensão." },
   belbete: { name: "Belbete Red Velvet", subtitle: "Vermelho aveludado, bordô, carmim e ameixa escura." },
   glass: { name: "Cyber Glass", subtitle: "Profundidade, luz e precisão." },
   tactical: { name: "Cyber Tactical", subtitle: "Informação em primeiro plano." },

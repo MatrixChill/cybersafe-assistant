@@ -1,3 +1,5 @@
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
+
 /**
  * TP-AUTO-02 · rótulo HONESTO do estado da MATRIX (configuração observada).
  *
@@ -14,10 +16,10 @@ export type MatrixConfigMode = "online" | "local" | "a-verificar";
  * Configuração observada ≠ verificação do fornecedor. Sem sonda própria, esta
  * app não afirma "verificado"; o máximo que pode dizer é quem respondeu.
  */
-export function matrixConfigLabelHonesto(mode: MatrixConfigMode): string {
-  if (mode === "online") return "Fornecedor respondeu nesta sessão";
-  if (mode === "local") return "Modo local — ligação não confirmada";
-  return "A verificar o fornecedor";
+export function matrixConfigLabelHonesto(mode: MatrixConfigMode, language: AppLanguage = "pt-PT"): string {
+  if (mode === "online") return languageText(language, "Fornecedor respondeu nesta sessão", "Provider replied in this session");
+  if (mode === "local") return languageText(language, "Modo local", "Local mode");
+  return languageText(language, "A verificar o fornecedor", "Checking the provider");
 }
 
 /** Constante explícita: nenhuma sonda de fornecedor é feita nesta vista. */

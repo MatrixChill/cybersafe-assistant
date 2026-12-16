@@ -1,3 +1,4 @@
+import { languageText, type AppLanguage } from "@cybersafe/shared-types";
 import type { ProcessIntelligenceContext, ProcessSnapshot } from '@cybersafe/shared-types';
 import type { ProcessDiagnostic } from './processIntelligence';
 
@@ -130,10 +131,10 @@ export function consentValeParaAlvo(consentido: AlvoProcesso | null, actual: Alv
 }
 
 /** Rótulo da privacidade no painel: distingue «autorizado» de «autorizado noutro alvo». */
-export function rotuloDeConsentimento(ligado: boolean, consentido: AlvoProcesso | null, actual: AlvoProcesso | null): string {
-  if (!ligado) return 'não autorizado';
-  if (consentValeParaAlvo(consentido, actual)) return 'autorizado para este alvo';
-  return 'autorizado noutro alvo';
+export function rotuloDeConsentimento(ligado: boolean, consentido: AlvoProcesso | null, actual: AlvoProcesso | null, language: AppLanguage = "pt-PT"): string {
+  if (!ligado) return languageText(language, "não autorizado", "permission required");
+  if (consentValeParaAlvo(consentido, actual)) return languageText(language, "autorizado para este alvo", "allowed for this target");
+  return languageText(language, "autorizado noutro alvo", "allowed for a different target");
 }
 
 /**
@@ -776,7 +777,9 @@ export function rotuloDoProcessoEmCausa(i: {
   pedido: { pid?: number | null; startedAt?: string | null } | null;
   alvo: AlvoProcesso | null;
   nome?: string | null;
+  language?: AppLanguage;
 }): string {
+  const { language = "pt-PT" } = i;
   const temPedido = i.pedido !== null && i.pedido !== undefined;
   const pid = i.pendente
     ? i.pendente.pid
@@ -785,9 +788,9 @@ export function rotuloDoProcessoEmCausa(i: {
       : i.alvo
         ? i.alvo.pid
         : undefined;
-  if (pid === undefined) return "Conversa geral";
-  if (pid === null) return "Esta máquina · medições do PC";
-  const nome = (i.nome ?? "").trim().slice(0, 48) || "Instância fora das medições";
+  if (pid === undefined) return languageText(language, "Conversa geral", "General conversation");
+  if (pid === null) return languageText(language, "Esta máquina · medições do PC", "This computer · PC measurements");
+  const nome = (i.nome ?? "").trim().slice(0, 48) || languageText(language, "Instância fora das medições", "Instance unavailable");
   const inicio = i.pendente
     ? i.pendente.startedAt ?? null
     : temPedido && i.pedido!.pid === pid
@@ -795,5 +798,6 @@ export function rotuloDoProcessoEmCausa(i: {
       : i.alvo?.pid === pid
         ? i.alvo.startedAt
         : null;
-  return `${nome} · PID ${pid}${inicio ? ` · início ${inicio}` : " · início não confirmado"}`;
+  const started = inicio ? languageText(language, `início ${inicio}`, `started ${inicio}`) : languageText(language, "início não confirmado", "start time unconfirmed");
+  return `${nome} · PID ${pid} · ${started}`;
 }

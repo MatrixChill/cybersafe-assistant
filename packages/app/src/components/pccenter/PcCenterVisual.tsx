@@ -99,7 +99,7 @@ function Metrica(props: { icone: ReactNode; nome: string; valor: string; unidade
       <p className="font-mono tabular-nums text-2xl text-foreground">
         {props.valor}{props.unidade ? <span className="text-sm text-muted-foreground"> {props.unidade}</span> : null}
       </p>
-      <TelemetrySparkline samples={props.amostras} max={props.max} height={36} label={props.nome} accessibleLabel={props.acessivel} color="var(--primary)" />
+      <TelemetrySparkline samples={props.amostras} max={props.max} height={36} label={props.nome} unit={props.unidade} currentState={props.estado} accessibleLabel={props.acessivel} color="var(--primary)" />
       <p className="text-[11px] text-muted-foreground font-mono truncate" title={props.detalhe}>{props.detalhe}</p>
     </div>
   );

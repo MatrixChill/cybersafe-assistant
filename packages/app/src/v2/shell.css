@@ -405,11 +405,13 @@
   right: 0;
   z-index: 100;
   min-width: 180px;
+  max-block-size: min(60dvh, 23rem);
+  overflow: auto;
   padding: 4px;
   border: 1px solid var(--v2-border);
-  border-radius: 10px;
+  border-radius: var(--v2-card-radius);
   background: var(--v2-panel);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--v2-panel-shadow);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -419,8 +421,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
+  min-block-size: 34px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--v2-control-radius);
   background: transparent;
   color: var(--v2-text);
   font-family: inherit;
@@ -561,4 +564,16 @@ html[data-solid="true"] .cs-v2 .sidebar,
 html[data-solid="true"] .cs-v2 .topbar {
   backdrop-filter: none;
   background: var(--v2-panel);
+}
+.cs-v2 .orbital-route-entry {
+  animation: orbital-route-enter var(--v2-duration-fast) ease-out;
+}
+
+@keyframes orbital-route-enter {
+  from { opacity: 0.85; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-v2 .orbital-route-entry { animation: none; }
 }

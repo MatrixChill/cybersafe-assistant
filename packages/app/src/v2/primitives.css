@@ -7,6 +7,25 @@
      2. os nomes de token levam o prefixo --v2- (mesma razao: uma so fonte).
    Selector repetido no lab (dentro de @media) e deitado fora daqui: so a
    primeira ocorrencia, que e a base. */
+/* A primeira superfície Orbital Glass usa só pintura estática, sem filtro. */
+.cs-v2 .orbital-glass {
+  --orbital-glass-surface:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--v2-accent) 54%, transparent), transparent)
+      top / 100% 1px no-repeat,
+    linear-gradient(152deg, color-mix(in srgb, var(--v2-accent) 9%, transparent), transparent 58%),
+    var(--v2-panel);
+}
+
+html[data-solid="true"] .cs-v2 .orbital-glass {
+  --orbital-glass-surface: var(--v2-panel);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .cs-v2 .orbital-glass {
+    --orbital-glass-surface: var(--v2-panel);
+  }
+}
+
 .cs-v2 .page-head {
 display: flex;
   justify-content: space-between;
@@ -399,6 +418,97 @@ display: flex;
 
 .cs-v2 .dialog-head h2 {
 font-size: 19px;
+}
+
+.cs-v2 dialog.orbital-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-inline-size: min(42rem, calc(100vw - var(--v2-space-6)));
+  max-block-size: calc(100dvh - var(--v2-space-6));
+  background: var(--orbital-glass-surface, var(--v2-panel));
+  box-shadow: var(--v2-panel-shadow);
+}
+
+.cs-v2 dialog.orbital-dialog[open] .dialog-head h2 {
+  margin: 0;
+  line-height: 1.3;
+}
+
+.cs-v2 .orbital-dialog .orbital-destructive-action {
+  color: var(--v2-danger);
+  background: var(--v2-danger-bg);
+  border: 1px solid var(--v2-danger-edge);
+}
+
+.cs-v2 .orbital-dialog .orbital-destructive-action:hover:not(:disabled) {
+  border-color: var(--v2-danger);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-v2-performance="economy"]) .cs-v2 dialog.orbital-dialog[open] {
+    animation: orbital-dialog-in var(--v2-duration-fast) ease-out both;
+  }
+  @keyframes orbital-dialog-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
+.cs-v2 .orbital-command-search {
+  display: flex;
+  align-items: center;
+  gap: var(--v2-space-3);
+  padding: var(--v2-space-3);
+  border: 1px solid var(--v2-border-strong);
+  border-radius: var(--v2-card-radius);
+  color: var(--v2-text);
+  background: var(--v2-inset);
+}
+
+.cs-v2 .orbital-command-search:focus-within {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 2px;
+}
+
+.cs-v2 .orbital-command-search input {
+  min-width: 0;
+  width: 100%;
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+
+.cs-v2 .orbital-command-results {
+  display: grid;
+  max-height: min(20rem, 45vh);
+  overflow: auto;
+  margin-top: var(--v2-space-3);
+}
+
+.cs-v2 .orbital-command-results button {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: var(--v2-space-3);
+  padding-inline: var(--v2-space-3);
+  border-radius: var(--v2-card-radius);
+  text-align: start;
+}
+
+.cs-v2 .orbital-command-results button span { flex: 1; }
+.cs-v2 .orbital-command-results button[aria-selected="true"],
+.cs-v2 .orbital-command-results button:hover { background: color-mix(in srgb, var(--v2-accent) 15%, var(--v2-panel)); }
+.cs-v2 .orbital-command-empty { margin-top: var(--v2-space-3); color: var(--v2-muted); }
+
+.cs-v2 dialog.orbital-dialog::backdrop {
+  background: color-mix(in srgb, var(--v2-inset) 72%, transparent);
+  backdrop-filter: none;
+}
+
+.cs-v2 .orbital-dialog .dialog-head button:focus-visible {
+  outline: 2px solid var(--v2-focus);
+  outline-offset: 2px;
 }
 
 .cs-v2 .row-link {

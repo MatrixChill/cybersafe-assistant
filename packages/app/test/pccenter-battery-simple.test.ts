@@ -174,6 +174,8 @@ describe("origem real do PC Center (sem DEMO inferido)", () => {
   test("serviço ligado com snapshot = LIVE", () => {
     assert.equal(pcCenterDataOrigin({ hasSnapshot: true, serviceConnected: true }), "LIVE");
     assert.equal(pcCenterDataOrigin({ hasSnapshot: true, serviceConnected: null }), "LIVE");
+    assert.equal(pcCenterDataOrigin({ hasSnapshot: true, serviceConnected: true, lastReadFailed: true }), "CACHED");
+    assert.equal(pcCenterDataOrigin({ hasSnapshot: false, serviceConnected: true, lastReadFailed: true }), "UNAVAILABLE");
   });
 
   test("ligação caída com última leitura real = CACHED", () => {

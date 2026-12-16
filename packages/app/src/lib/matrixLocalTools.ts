@@ -164,7 +164,7 @@ export async function answerMatrixLocalQuestion(
   if (topic === null || topic === "general") {
     return answerLocalSecurityQuestion(question, bridge, options);
   }
-    if (!bridge) return { reply: "Sem acesso às leituras do serviço neste momento." };
+  if (!bridge) return { reply: "Sem acesso às leituras do serviço neste momento.", evidence: "limitations" };
   if (options.signal?.aborted) return null;
 
   const now = options.now ?? Date.now();
@@ -172,11 +172,15 @@ export async function answerMatrixLocalQuestion(
     const result = await Promise.allSettled([Promise.resolve().then(() => bridge.getProtectionState())]);
     if (options.signal?.aborted) return null;
     const first = result[0];
-    return { reply: protectionReply(first.status === "fulfilled" ? first.value : null, now) };
+    const protection = first.status === "fulfilled" ? first.value : null;
+    return { reply: protectionReply(protection, now), evidence: protection?.engine?.serviceRunning ? "observed" : "limitations" };
   }
   const result = await Promise.allSettled([Promise.resolve().then(() => bridge.getHardwareSnapshot())]);
   if (options.signal?.aborted) return null;
   const first = result[0];
   const snapshot = first.status === "fulfilled" ? first.value : null;
-  return { reply: topic === "storage" ? storageReply(snapshot, now) : resourcesReply(snapshot, now) };
+  return {
+    reply: topic === "storage" ? storageReply(snapshot, now) : resourcesReply(snapshot, now),
+    evidence: snapshot && freshness(snapshot.timestamp, now).ok ? "observed" : "limitations",
+  };
 }

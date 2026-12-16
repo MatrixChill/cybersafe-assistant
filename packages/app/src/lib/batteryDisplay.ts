@@ -96,7 +96,9 @@ function originNote(origin: BatteryOrigin, updatedAt: string | null | undefined,
 export function pcCenterDataOrigin(opts: {
   hasSnapshot: boolean;
   serviceConnected: boolean | null | undefined;
+  lastReadFailed?: boolean;
 }): BatteryOrigin {
+  if (opts.hasSnapshot && opts.lastReadFailed) return "CACHED";
   const origin = resolveSurfaceDataOrigin(opts);
   return origin === "DEMO" ? "UNAVAILABLE" : origin;
 }

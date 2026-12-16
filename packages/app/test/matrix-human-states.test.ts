@@ -408,6 +408,7 @@ const setOfertaIa = (_v) => {};
 const setAutorizacaoAberta = (v) => { autorizacaoAberta = typeof v === "function" ? v(autorizacaoAberta) : v; };
 const setConsentErro = (_v) => {};
 const setConsentCarregando = (_v) => {};
+const setActiveStage = (_stage: string) => {};
 const setPhase = (v) => { phase = v; };
 const setStreamed = (v) => { R.stream.push(v); };
 // Relógio do módulo: o produto chama Date.now() nos pontos de decisão, por isso é

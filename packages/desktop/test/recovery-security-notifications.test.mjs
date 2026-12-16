@@ -328,6 +328,18 @@ describe("security-notifications — sem spam benigno", () => {
 });
 
 describe("security-notifications — dedup por fingerprint", () => {
+  it("a subida a crítico gera um aviso, que continua deduplicado", () => {
+    const { shown, mgr } = makeHarness();
+    mgr.handleEvent(evt({ severity: "high" }));
+    mgr.handleEvent(evt({ severity: "high" }));
+    mgr.handleEvent(evt({ severity: "critical" }));
+    mgr.handleEvent(evt({ severity: "critical" }));
+    assert.equal(shown.length, 2);
+    assert.match(shown[1].title, /Aviso crítico/);
+    mgr.handleEvent(evt({ severity: "high" }));
+    assert.equal(shown.length, 2, "um aviso menos grave não deve seguir o crítico");
+  });
+
   it("mesmo artefacto repetido dentro da janela so notifica uma vez", () => {
     const { shown, mgr, advance } = makeHarness();
     mgr.handleEvent(evt({ data: { artifactPath: "C:\\temp\\dup.exe" } }));
@@ -358,7 +370,7 @@ describe("security-notifications — dedup por fingerprint", () => {
     const threatData = { filePath: "C:\\temp\\ameaca.dll", url: "http://x/ameaca.dll", riskScore: 90 };
     mgr.handleEvent(evt({ severity: "high", summary: "Ameaça detetada em ameaca.dll", data: threatData }));
     advance(5_000);
-    mgr.handleEvent(evt({ severity: "critical", summary: "Ameaça detetada em ameaca.dll (reanálise)", data: { ...threatData, riskScore: 95 } }));
+    mgr.handleEvent(evt({ severity: "high", summary: "Ameaça detetada em ameaca.dll (reanálise)", data: { ...threatData, riskScore: 95 } }));
     assert.equal(shown.length, 1, "o fingerprint usa filePath quando artifactPath/fileName faltam");
     advance(20_000);
     mgr.handleEvent(evt({ severity: "high", summary: "Ameaça detetada em ameaca.dll", data: threatData }));

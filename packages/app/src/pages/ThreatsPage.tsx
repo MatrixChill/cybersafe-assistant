@@ -1,11 +1,14 @@
 import { useAppLanguage } from "../contexts/AppLanguageContext";
+import { useOptionalAppearance } from "../contexts/AppearanceContext";
 import { AlertTriangle, Shield, Search, ChevronDown, Clock, Trash2, XCircle, AlertCircle, Globe, FileCode, Archive } from "lucide-react"
-import { useState } from "react"
+import { useId, useRef, useState } from "react"
+import { LayoutGroup, motion } from "framer-motion";
 import type { QuarantineEntry, ThreatEvent } from "@cybersafe/shared-types"
 import { cn } from "@/lib/utils"
 import { classifyThreatOrigin } from "@/lib/threatOrigins"
 import { withDeadline } from "@/lib/deadline"
 import { threatRuleDetail, threatRuleLabel } from "@/lib/threatRuleLabels"
+import { Modal } from "@/v2/ui"
 import QuarantinePage from "./QuarantinePage"
 
 interface ThreatsPageProps {
@@ -134,6 +137,9 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
   const [showConfirmClear, setShowConfirmClear] = useState(false)
   const [tab, setTab] = useState<"detecoes" | "quarantine">(initialTab ?? "detecoes")
   const hasQuarantineTab = quarantine !== undefined
+  const tabId = useId();
+  const tabList = useRef<HTMLDivElement>(null);
+  const transitions = useOptionalAppearance()?.effects.transitions ?? false;
   const [quarantineConfirm, setQuarantineConfirm] = useState<ThreatEvent | null>(null)
   const [quarantineAlert, setQuarantineAlert] = useState<string | null>(null)
   const [quarantineNotice, setQuarantineNotice] = useState<string | null>(null)
@@ -175,9 +181,9 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
   }
 
   return (
-    <div lang={language} className="p-8 space-y-8 animate-in fade-in duration-500">
+    <div lang={language} className="p-4 sm:p-8 space-y-8">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold font-mono tracking-tight">
             {text("Ameaças ", "Threats ")}<span className="text-primary">{tab === "quarantine" ? text("— Quarentena", "— Quarantine") : text("Detetadas", "— Detections")}</span>
@@ -190,7 +196,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
         </div>
         
         {tab === "detecoes" && (
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 px-4 py-2 bg-secondary rounded-lg">
             <span className="text-sm font-mono text-muted-foreground">{text("Total:", "Total:")}</span>
             <span className="text-sm font-mono text-foreground font-bold">{events.length}</span>          </div>
@@ -200,7 +206,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             className="flex items-center gap-2 px-4 py-2 bg-destructive/10 border border-destructive/30 text-destructive font-mono text-xs rounded-lg hover:bg-destructive/20 transition-all disabled:opacity-50"
           >
             <Trash2 className="w-3 h-3" />
-            {isClearing ? "LIMPANDO..." : text("LIMPAR LOGS", "CLEAR HISTORY")}
+            {isClearing ? text("A LIMPAR…", "CLEARING…") : text("LIMPAR LOGS", "CLEAR HISTORY")}
           </button>
         </div>
         )}
@@ -210,50 +216,53 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
           uma quarentena que termina nao e uma deteccao nova, e os contadores
           nunca se somam. */}
       {hasQuarantineTab && (
-        <div role="tablist" aria-label={text("Secções de Ameaças", "Threats sections")} className="flex gap-1 border-b border-border">
-          <button
-            role="tab"
-            aria-selected={tab === "detecoes"}
-            onClick={() => setTab("detecoes")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-sm font-mono border-b-2 -mb-px transition-colors",
-              tab === "detecoes"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <AlertTriangle className="w-4 h-4" />
-            {text("Deteções ", "Detections ")}
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{events.length}</span>
-          </button>
-          <button
-            role="tab"
-            aria-selected={tab === "quarantine"}
-            onClick={() => setTab("quarantine")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-sm font-mono border-b-2 -mb-px transition-colors",
-              tab === "quarantine"
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <Archive className="w-4 h-4" />
-            {text("Quarentena ", "Quarantine ")}
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-secondary text-muted-foreground">{quarantine.length}</span>
-          </button>
-        </div>
+        <LayoutGroup id={tabId}>
+          <div ref={tabList} role="tablist" aria-label={text("Secções de Ameaças", "Threats sections")} className="orbital-tabs">
+            {([
+              { id: "detecoes", label: text("Deteções", "Detections"), count: events.length, Icon: AlertTriangle },
+              { id: "quarantine", label: text("Quarentena", "Quarantine"), count: quarantine.length, Icon: Archive },
+            ] as const).map(({ id, label, count, Icon }) => (
+              <button key={id} type="button" role="tab" id={`${tabId}-tab-${id}`}
+                aria-controls={`${tabId}-panel-${id}`} aria-selected={tab === id}
+                tabIndex={tab === id ? 0 : -1} onClick={() => setTab(id)}
+                onKeyDown={(event) => {
+                  const key = event.key;
+                  if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
+                  event.preventDefault();
+                  const next = key === "Home" ? "detecoes" : key === "End" ? "quarantine" : id === "detecoes" ? "quarantine" : "detecoes";
+                  setTab(next);
+                  tabList.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next === "detecoes" ? 0 : 1]?.focus();
+                }}
+              >
+                <Icon size={16} aria-hidden="true" />
+                {label}
+                <span className="orbital-tab-count">{count}</span>
+                {tab === id && (transitions ? (
+                  <motion.span aria-hidden="true" className="orbital-tab-indicator" layoutId="section-indicator"
+                    transition={{ layout: { type: "spring", stiffness: 370, damping: 30, mass: 0.78 } }} />
+                ) : <span aria-hidden="true" className="orbital-tab-indicator" />)}
+              </button>
+            ))}
+          </div>
+        </LayoutGroup>
       )}
 
-      {tab === "quarantine" && hasQuarantineTab ? (
-        <QuarantinePage
+      {hasQuarantineTab && (
+        <div className="orbital-tab-panel" role="tabpanel" tabIndex={0} id={`${tabId}-panel-quarantine`} aria-labelledby={`${tabId}-tab-quarantine`} hidden={tab !== "quarantine"}>
+        {tab === "quarantine" && <QuarantinePage
           embedded
           entries={quarantine}
           onChanged={onQuarantineChanged ?? (async () => {})}
           quarantinePolicy={quarantinePolicy}
           estadoLeitura={quarantineReadState}
-        />
-      ) : (
-      <>
+        />}
+        </div>
+      )}
+      <div className="space-y-8 orbital-tab-panel" role={hasQuarantineTab ? "tabpanel" : undefined} tabIndex={hasQuarantineTab ? 0 : undefined}
+        id={hasQuarantineTab ? `${tabId}-panel-detecoes` : undefined}
+        aria-labelledby={hasQuarantineTab ? `${tabId}-tab-detecoes` : undefined}
+        hidden={hasQuarantineTab && tab === "quarantine"}>
+      {(!hasQuarantineTab || tab === "detecoes") && <>
       {/* Confirmacao visivel SO com resultado true do servico. Nao apaga o
           alerta anterior — as duas verdades ficam na tela ate ao proximo
           pedido. */}
@@ -286,8 +295,8 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
       )}
 
       {/* Filters */}
-      <div className="flex items-center gap-4">
-        <div className="flex-1 relative">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-40 relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
@@ -355,8 +364,8 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                         </span>
                       ))}
                       {threat.rulesTriggered.length === 0 && (
-                          <span className="px-2 py-1 rounded text-xs font-mono bg-cyber-green/5 text-cyber-green border border-cyber-green/20">
-                            {text("Aprovação Procedural ", "Procedural approval ")}
+                          <span className="state-chip state-chip--na">
+                            {text("Sem regras reportadas", "No rules reported")}
                           </span>
                       )}
                     </div>
@@ -385,7 +394,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                 </div>
               </div>
               {globalThis.window?.electronAPI?.reputation && threat.sha256 && SHA256_PATTERN.test(threat.sha256) && (
-                <details className="mt-4 border-t border-border pt-3">
+                <details className="orbital-disclosure mt-4 border-t border-border pt-3">
                   <summary className="cursor-pointer text-sm text-foreground">{text("Reputação externa", "External reputation")}</summary>
                   <div className="mt-2"><ReputationLookupPanel key={threat.sha256} fileHash={threat.sha256} /></div>
                 </details>
@@ -405,7 +414,7 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
       </div>
 
       {/* Stats Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-4 gap-6">
         <div className="cyber-border rounded-xl p-6 text-center">
           <div className="flex items-center justify-center mb-3">
             <Shield className="w-5 h-5 text-primary" />
@@ -454,26 +463,17 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
           </div>
         </div>
       </div>
-      </>
-      )}
+      </>}
+      </div>
 
       {/* Confirmacao de quarentena manual: nome, digest e caminho antes de
           UM unico submit; sem acao automatica. */}
       {quarantineConfirm && (() => {
         const c = buildQuarantineConfirmation(quarantineConfirm)
         return (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={text("Confirmar quarentena", "Confirm quarantine")}>
-          <div className="w-full max-w-md cyber-border border-cyber-red/40 bg-card rounded-2xl shadow-lg p-6 relative overflow-hidden">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-cyber-red/15 border border-cyber-red/30 flex items-center justify-center flex-shrink-0">
-                <Archive className="w-6 h-6 text-cyber-red" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">{text("Confirmar quarentena", "Confirm quarantine")}</h2>
-                <p className="text-xs text-muted-foreground mt-1">{text("O ficheiro sai do local atual para a quarentena do CyberSafe. Nada acontece até confirmares.", "The file will move from its current location to CyberSafe quarantine. The move requires your confirmation.")}</p>
-              </div>
-            </div>
-            <dl className="mt-4 space-y-2 text-[11px] font-mono">
+        <Modal title={text("Confirmar quarentena", "Confirm quarantine")} locked={quarantineBusy} onClose={() => setQuarantineConfirm(null)}>
+            <p className="text-sm text-muted-foreground">{text("O ficheiro sai do local atual para a quarentena do CyberSafe. Nada acontece até confirmares.", "The file will move from its current location to CyberSafe quarantine. The move requires your confirmation.")}</p>
+            <dl className="mt-4 space-y-3 rounded-lg border border-border p-3 text-xs">
               <div>
                 <dt className="text-muted-foreground">{text("Ficheiro", "File")}</dt>
                 <dd className="text-foreground break-all">{c.fileName}</dd>
@@ -489,10 +489,13 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
             </dl>
             <div className="flex gap-3 mt-6">
               <button
+                type="button"
+                data-dialog-initial-focus
+                disabled={quarantineBusy}
                 onClick={() => setQuarantineConfirm(null)}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-muted-foreground bg-secondary border border-border rounded-lg hover:text-foreground transition-all"
               >
-                {text("Cancelar ", "Cancel ")}
+                {text("Cancelar", "Cancel")}
               </button>
               <button
                 disabled={quarantineBusy}
@@ -510,35 +513,25 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
                     onSettled: () => setQuarantineBusy(false),
                   })
                 }}
-                className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-cyber-red rounded-lg hover:bg-cyber-red/80 transition-all disabled:opacity-50"
+                className="orbital-destructive-action flex-1 px-4 py-2.5 text-xs font-mono font-bold rounded-lg disabled:opacity-50"
               >
                 {quarantineBusy ? text("A ISOLAR...", "ISOLATING…") : text("Confirmar", "Confirm")}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
         )
       })()}
 
       {/* Clear Confirmation Modal */}
       {showConfirmClear && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-          <div className="w-full max-w-sm cyber-border border-destructive/40 bg-card rounded-2xl shadow-lg p-6 relative overflow-hidden">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-destructive/15 border border-destructive/30 flex items-center justify-center flex-shrink-0">
-                <AlertTriangle className="w-6 h-6 text-destructive" />
-              </div>
-              <div>
-                <h2 className="text-sm font-bold font-mono text-foreground uppercase tracking-wide">
-                  {text("Limpar Logs? ", "Clear history? ")}
-                </h2>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {text("Esta ação irá apagar permanentemente o histórico de ", "This will permanently delete the history of ")}{events.length}{text(" ameaça(s) registadas. ", " recorded threats. ")}
-                </p>
-              </div>
-            </div>
+        <Modal title={text("Limpar histórico de ameaças?", "Clear threat history?")} onClose={() => setShowConfirmClear(false)}>
+            <p className="text-sm text-muted-foreground">
+              {text("Esta ação irá apagar permanentemente o histórico de ", "This will permanently delete the history of ")}{events.length}{text(" ameaça(s) registadas.", " recorded threats.")}
+            </p>
             <div className="flex gap-3 mt-6">
               <button
+                type="button"
+                data-dialog-initial-focus
                 onClick={() => setShowConfirmClear(false)}
                 className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-muted-foreground bg-secondary border border-border rounded-lg hover:text-foreground transition-all"
               >
@@ -547,13 +540,12 @@ export default function ThreatsPage({ events, onClear, isClearing, quarantine, o
               <button
                 onClick={() => { setShowConfirmClear(false); onClear() }}
                 disabled={isClearing}
-                className="flex-1 px-4 py-2.5 text-xs font-mono font-bold text-white bg-destructive rounded-lg hover:bg-destructive/80 transition-all disabled:opacity-50"
+                className="orbital-destructive-action flex-1 px-4 py-2.5 text-xs font-mono font-bold rounded-lg disabled:opacity-50"
               >
                 {isClearing ? text("A LIMPAR...", "CLEARING…") : text("Sim, Limpar", "Yes, clear")}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

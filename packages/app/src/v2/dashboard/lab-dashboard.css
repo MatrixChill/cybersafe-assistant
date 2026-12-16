@@ -566,7 +566,7 @@
   box-shadow: 0 24px 100px #0007;
   overflow: auto;
 }
-.cs-v2 .v2-dashboard dialog::backdrop {
+.cs-v2 .v2-dashboard dialog:not(.orbital-dialog)::backdrop {
   background: #020812a8;
   backdrop-filter: blur(4px);
 }
@@ -920,6 +920,17 @@ html[data-v2-theme="belbete"] .cs-v2 .v2-dashboard .panel {
 .cs-v2 .v2-dashboard .dashboard-bottom > .panel,
 .cs-v2 .v2-dashboard .activity-body { min-width: 0; }
 .cs-v2 .v2-dashboard .activity-list { max-height: 28rem; overflow-y: auto; overscroll-behavior: contain; }
+.cs-v2 .v2-dashboard .activity-list .activity { border-top: 0; position: relative; }
+.cs-v2 .v2-dashboard .activity-list .activity:not(:last-child)::before {
+  position: absolute;
+  content: "";
+  inset: auto auto 0 13px;
+  height: calc(100% - 24px);
+  border-inline-start: 1px solid var(--v2-border-strong);
+  pointer-events: none;
+}
+.cs-v2 .v2-dashboard .activity-list .activity-icon { position: relative; }
+.cs-v2 .v2-dashboard .timeline-toggle { margin-top: var(--v2-space-3); min-height: 40px; }
 .cs-v2 .v2-dashboard .activity-message,
 .cs-v2 .v2-dashboard .activity-original pre {
   display: block; max-height: 8rem; overflow: auto;
@@ -934,7 +945,20 @@ html[data-v2-theme="belbete"] .cs-v2 .v2-dashboard .panel {
 .cs-v2 .v2-dashboard .brand-scene[data-orbital-proposal="true"]:has(.three-scene)>.orbiting-core{opacity:0}
 
 /* Readable operational hierarchy; the protection message remains dominant. */
-.cs-v2 .v2-dashboard .protection-hero {gap:var(--v2-space-6);background:var(--v2-hero);}
+.cs-v2 .v2-dashboard .protection-hero {
+  gap: var(--v2-space-6);
+  background: var(--orbital-glass-surface, var(--v2-hero));
+  backdrop-filter: none;
+}
+.cs-v2 .v2-dashboard .verdict-mark-ok { background: var(--v2-ok); }
+.cs-v2 .v2-dashboard .verdict-mark-warn { background: var(--v2-warn); }
+.cs-v2 .v2-dashboard .verdict-mark-crit { background: var(--v2-danger); }
+.cs-v2 .v2-dashboard .verdict-mark-proc,
+.cs-v2 .v2-dashboard .verdict-mark-na { background: var(--v2-subtle); }
+.cs-v2 .v2-dashboard dialog.orbital-dialog {
+  background: var(--orbital-glass-surface, var(--v2-panel));
+  backdrop-filter: none;
+}
 .cs-v2 .v2-dashboard .hero-copy {flex:1;min-width:0;max-width:62%;}
 .cs-v2 .v2-dashboard .hero-copy>p {font-size:13px;line-height:1.65;}
 .cs-v2 .v2-dashboard .hero-copy .eyebrow {font-size:10px;}

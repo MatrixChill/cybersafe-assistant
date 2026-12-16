@@ -33,6 +33,7 @@ import { criarHistoricoProcessos, estadoDeIdentidade } from "./lib/processIntell
 import { buildProcessMatrixContext } from "./lib/processMatrix";
 import { canUserAccess, FEATURES } from "./lib/featureControl";
 import Sidebar from "./v2/LabSidebar";
+import CommandPalette from "./v2/CommandPalette";
 import type {Page} from "./v2/navigation";
 import { setTitlebarPageLabel, type TitlebarPageLabel } from "./components/AppTitleBar";
 
@@ -59,8 +60,6 @@ import { BrandLogo } from "./components/BrandLogo";
 import { BootScreen, type BootStep } from "./components/BootScreen";
 import { AppTitleBar } from "./components/AppTitleBar";
 import { hasSeenOnboarding } from "./lib/onboarding";
-import { toastTypeLabel } from "./lib/toastCopy";
-import { securityEventTypeLabel } from "./lib/securityEventPresentation";
 import { cpuUsageDisplay } from "./lib/cpuUsage";
 import { ramUsageDisplay } from "./lib/ramUsageDisplay";
 import { hardwarePollingPolicy } from "./lib/smartOptimization";
@@ -213,6 +212,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
   const [quarantineReadState, setQuarantineReadState] = useState<"confirmado" | "a_ler" | "falhou">("a_ler");
   const [hardware, setHardware] = useState<HardwareSnapshot | null>(null);
+  const [hardwareReadFailed, setHardwareReadFailed] = useState(false);
   const [optimization, setOptimization] = useState<OptimizationPreferences | null>(null);
   const hardwareReadInFlight = useRef(false);
   const hardwarePollingStarted = useRef(false);
@@ -227,7 +227,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   /** Leituras recusadas por política na última sincronização (gate de fixture). */
   const [syncRecusas, setSyncRecusas] = useState(0);
   const [isClearing, setIsClearing] = useState(false);
-  const [toasts, setToasts] = useState<{ id: string; event: SecurityEvent }[]>([]);
+  const [toasts, setToasts] = useState<{ id: string; event: SecurityEvent; count: number }[]>([]);
   /** Scan session that FileScannerPage should auto-start. */
   const [pendingScan, setPendingScan] = useState<{ type: string; targetPath?: string } | null>(null);
   /**
@@ -252,11 +252,13 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const [bootPastDeadline, setBootPastDeadline] = useState(false);
   /** Onboarding de boas-vindas: aparece apenas na primeira utilização. */
   const [showOnboarding, setShowOnboarding] = useState<boolean>(() => !hasSeenOnboarding());
+  const [recentNotifications, setRecentNotifications] = useState<SecurityEvent[]>([]);
   /** Evita rajadas do mesmo ficheiro/alerta na UI (notificações nativas já têm debounce no Electron). */
   const toastDebounceRef = useRef<Map<string, number>>(new Map());
   const toastDismissTimers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   const TOAST_DEBOUNCE_MS = 12_000;
   const TOAST_AUTO_DISMISS_MS = 10_000;
+  const activeAlertCount = toasts.reduce((total, group) => total + group.count, 0);
 
   /**
    * Lista de processos: caminho PRÓPRIO, com uma só garantia de trabalho.
@@ -284,12 +286,24 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
    * (poling, busca, toast) não remonta nada e por isso não perde a posição.
    */
   const mainScrollRef = useRef<HTMLElement | null>(null);
+  const mountedRouteRef = useRef<string | null>(null);
   // Identidade ESTAVEL de proposito: um ref recreated a cada render seria
   // desanexado/reanexado pelo React em cada commit, e o reset passaria a
   // acontecer tambem nos refreshes da mesma rota. Assim so dispara quando o
   // elemento da pagina e realmente montado (mudanca de `key={page}`).
   const anchorNewPageAtTop = useCallback((node: HTMLDivElement | null) => {
-    if (node && mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+    if (!node) return;
+    if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
+    const route = node.dataset.route ?? null;
+    if (mountedRouteRef.current !== null && mountedRouteRef.current !== route) {
+      queueMicrotask(() => {
+        if (!node.isConnected || mountedRouteRef.current !== route) return;
+        const heading = node.querySelector<HTMLElement>("h1") ?? node;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      });
+    }
+    mountedRouteRef.current = route;
   }, []);
 
   const processesRefreshRef = useRef<{ inFlight: boolean; lastRequestedAt: number; timer?: ReturnType<typeof setTimeout> }>({
@@ -605,9 +619,15 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
       if (isAppShuttingDown() || serviceConnectionRef.current === false) return;
       setEvents((prev) => [...prev.filter((entry) => entry.sequence !== event.sequence), event].slice(-100));
       if (event.type === "threat.detected" || event.type === "process.blocked") {
+        setRecentNotifications((prev) => prev.some((item) => item.id === event.id)
+          ? prev : [event, ...prev].slice(0, 8));
         const data = event.data as { artifactPath?: string } | undefined;
-        const toastKey = data?.artifactPath || event.summary || event.id;
+        const identity = data?.artifactPath || event.summary || event.id;
+        const toastKey = JSON.stringify([event.type, event.severity, identity]);
         const now = Date.now();
+        for (const [key, seen] of toastDebounceRef.current) {
+          if (now - seen >= TOAST_DEBOUNCE_MS) toastDebounceRef.current.delete(key);
+        }
         const last = toastDebounceRef.current.get(toastKey) ?? 0;
         if (now - last < TOAST_DEBOUNCE_MS) {
           void fetchSnapshot(true);
@@ -615,15 +635,23 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         }
         toastDebounceRef.current.set(toastKey, now);
 
-        setToasts((prev) => [...prev, { id: event.id, event }].slice(-4));
-
-        const existing = toastDismissTimers.current.get(event.id);
-        if (existing) clearTimeout(existing);
-        const tid = setTimeout(() => {
-          setToasts((prev) => prev.filter((t) => t.id !== event.id));
-          toastDismissTimers.current.delete(event.id);
-        }, TOAST_AUTO_DISMISS_MS);
-        toastDismissTimers.current.set(event.id, tid);
+        const group = `${event.type}:${event.severity}`;
+        setToasts((prev) => {
+          const previous = prev.find((entry) => entry.id === group);
+          if (previous?.event.id === event.id) return prev;
+          return [...prev.filter((entry) => entry.id !== group), {
+            id: group, event, count: (previous?.count ?? 0) + 1,
+          }];
+        });
+        if (event.severity !== "critical") {
+          const existing = toastDismissTimers.current.get(group);
+          if (existing) clearTimeout(existing);
+          const tid = setTimeout(() => {
+            setToasts((prev) => prev.filter((entry) => entry.id !== group));
+            toastDismissTimers.current.delete(group);
+          }, TOAST_AUTO_DISMISS_MS);
+          toastDismissTimers.current.set(group, tid);
+        }
       }
       // Uma decisão, um sítio: `resolveEventRefresh` diz o que cada evento
       // obriga a fazer. `scan.progress` não pede nada; um evento de processos
@@ -679,28 +707,41 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
         const snap = await api.getHardwareSnapshot();
         // Snapshot que chega depois do shutdown começar é descartado.
         if (isAppShuttingDown() || generation !== connectionGeneration.current) return;
-        lastRealHardwareRef.current = snap;
-        setHardware(snap);
         // Telemetria só com medição ATUAL: uma falha de leitura não pode entrar
         // no gráfico como 0% (TP-PAP-CPU-USAGE-TRUTH). 0 real continua válido.
         const cpuUsage = cpuUsageDisplay(snap.cpu);
         if (cpuUsage.state === "available" && cpuUsage.value !== null) {
-          addTelemetrySample("cpu", cpuUsage.value);
+          addTelemetrySample("cpu", cpuUsage.value, snap.cpu.usageUpdatedAt ?? snap.timestamp);
         }
-            const ramUsage = ramUsageDisplay(snap.ram);
-      if (ramUsage.state === "available" && ramUsage.value !== null) addTelemetrySample("ram", ramUsage.value);
-        if (snap.cpu.temperature != null) addTelemetrySample("cpu-temp", snap.cpu.temperature);
-        if (snap.gpu?.temperature != null) addTelemetrySample("gpu-temp", snap.gpu.temperature);
-        if (snap.gpu?.usagePercent != null) addTelemetrySample("gpu", snap.gpu.usagePercent);
+        const ramUsage = ramUsageDisplay(snap.ram);
+        if (ramUsage.state === "available" && ramUsage.value !== null) addTelemetrySample("ram", ramUsage.value, snap.ram.usageUpdatedAt ?? snap.timestamp);
+        if (snap.cpu.temperatureStatus === "available" && snap.cpu.temperature !== null) {
+          addTelemetrySample("cpu-temp", snap.cpu.temperature, snap.timestamp);
+        }
+        if (snap.gpu?.temperatureStatus === "available" && snap.gpu.temperature !== null) {
+          addTelemetrySample("gpu-temp", snap.gpu.temperature, snap.gpu.temperatureUpdatedAt ?? snap.timestamp, snap.gpu.temperatureSource);
+        }
+        if (snap.gpu?.usageStatus === "available" && snap.gpu.usagePercent !== null) {
+          addTelemetrySample("gpu", snap.gpu.usagePercent, snap.gpu.usageUpdatedAt ?? snap.timestamp, snap.gpu.usageSource);
+        }
         // Rede: só uma leitura ATUAL entra nos gráficos (pending/stale/
         // unavailable não são 0 B/s). 0 B/s real continua a entrar.
+        if (snap.disk.readStatus === "ok" && snap.disk.usagePercent !== null && snap.disk.lastGoodAt) {
+          addTelemetrySample("disk", snap.disk.usagePercent, snap.disk.lastGoodAt);
+        }
         const netSample = networkTelemetrySample(snap.network);
         if (netSample) {
-          addTelemetrySample("net-rx", netSample.rxSec);
-          addTelemetrySample("net-tx", netSample.txSec);
+          addTelemetrySample("net-rx", netSample.rxSec, snap.network.updatedAt ?? snap.timestamp, snap.network.interfaceName || undefined);
+          addTelemetrySample("net-tx", netSample.txSec, snap.network.updatedAt ?? snap.timestamp, snap.network.interfaceName || undefined);
         }
-      } catch { /* silencioso por desenho: poller de telemetria */ }
-      finally { hardwareReadInFlight.current = false; }
+        lastRealHardwareRef.current = snap;
+        setHardware(snap);
+        setHardwareReadFailed(false);
+      } catch {
+        if (!isAppShuttingDown() && generation === connectionGeneration.current) {
+          setHardwareReadFailed(true);
+        }
+      } finally { hardwareReadInFlight.current = false; }
     }) };
     const interval = setInterval(() => { void hardwarePoll.run(); }, hardwareInterval);
 
@@ -741,6 +782,13 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   const protectionLevel = serviceConnected === false ? "critical" : protection
     ? deriveProtectionLevel(protection.status, protection.engine, realtimeInfo ?? {})
     : "degraded";
+  const displayedError = error === "Falha ao sincronizar com o serviço."
+    ? text("Falha ao sincronizar com o serviço.", "Synchronisation with the service failed.")
+    : error === "Motor de proteção indisponível."
+      ? text("Motor de proteção indisponível.", "Protection engine unavailable.")
+      : error === "Serviço de proteção indisponível."
+        ? text("Serviço de proteção indisponível.", "Protection service unavailable.")
+        : error;
 
   // Contrato de estados de carregamento (lib/loadingStates): distingue
   // INITIALIZING / READY / DEGRADED / UNAVAILABLE / ERROR a partir dos factos
@@ -752,7 +800,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
     booting: bootPhase === "booting",
     serviceConnected,
     protection,
-    syncError: error,
+    syncError: displayedError,
     syncRecusas,
     elapsedMs: Date.now() - startedAtRef.current,
     timeoutMs: DEFAULT_STARTUP_TIMEOUT_MS,
@@ -779,7 +827,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
     pcState,
     hardware,
     loadingState: loadingState.state,
-    syncError: error,
+    syncError: displayedError,
     syncRecusas,
     pastDeadline: bootPastDeadline,
   }, language);
@@ -863,9 +911,14 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
   }
   function openScanner(){setPendingScan(null);setPage("scanner");}
 
-  // PC Center: com a ligação caída mostra a última leitura real (CACHED), sem fixtures.
-  const pcCenterHardware = hardware ?? (serviceConnected === false ? lastRealHardwareRef.current : null);
-  const pcCenterOrigin = pcCenterDataOrigin({ hasSnapshot: pcCenterHardware !== null, serviceConnected });
+  // A ligação IPC pode estar ativa enquanto a leitura de hardware falha.
+  const pcCenterHardware = hardware ?? lastRealHardwareRef.current;
+  const pcCenterOrigin = pcCenterDataOrigin({
+    hasSnapshot: pcCenterHardware !== null,
+    serviceConnected,
+    lastReadFailed: hardwareReadFailed || hardware === null,
+  });
+  const pcCenterCacheReason = serviceConnected === false ? "disconnected" : hardwareReadFailed ? "read-failed" : "waiting";
   const linuxDesktop = Boolean(globalThis.window?.electronAPI?.linuxUpdate);
 
   function renderPage() {
@@ -875,7 +928,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
       case "pccenter":
         // O estado de ligação é lido aqui, no commit do render — não dentro de um `useMemo`
         // sobre um ref. Em produção o prop é `null` e o PC Center não emite atributos.
-        return <PCCenterPage hardware={pcCenterHardware} pcState={pcState} dataOrigin={pcCenterOrigin} onAnalisarVolume={(mount) => handleScan("custom", mount)} devTraceConnection={import.meta.env.DEV ? { connected: serviceConnected, generation: connectionGeneration.current } : null} />;
+        return <PCCenterPage hardware={pcCenterHardware} pcState={pcState} dataOrigin={pcCenterOrigin} cachedReason={pcCenterCacheReason} onAnalisarVolume={(mount) => handleScan("custom", mount)} devTraceConnection={import.meta.env.DEV ? { connected: serviceConnected, generation: connectionGeneration.current } : null} />;
       case "threats":
         return (
           <ThreatsPage
@@ -1054,7 +1107,8 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             onNavigate={setPage}
             user={user}
             onLogout={logout}
-            level={protectionLevel}
+            level={protection ? protectionLevel : undefined}
+            serviceUnavailable={serviceConnected === false}
             analysisOperational={motoresOperacionais}
           />
 
@@ -1073,21 +1127,41 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
             <strong>{activePageTitle}</strong>
           </div>
           <div className="topbar-actions">
+            <CommandPalette user={user} onNavigate={setPage} />
             <ThemeMenu />
-            <button
-              type="button"
-              className="icon-button"
-              lang={language}
-              aria-label={
-                toasts.length === 0
-                  ? messages.shell.noAlerts
-                  : messages.shell.activeAlerts(toasts.length)
-              }
-              onClick={() => setPage("threats")}
-            >
-              <Bell size={18} aria-hidden />
-              {toasts.length > 0 && <i aria-hidden />}
-            </button>
+            <details className="security-notification-center relative" data-notification-center="" lang={language}
+              onBlur={(event) => {
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+              }}
+              onKeyDown={(event) => {
+                if (event.key !== "Escape" || !event.currentTarget.open) return;
+                event.stopPropagation();
+                event.currentTarget.open = false;
+                event.currentTarget.querySelector("summary")?.focus();
+              }}>
+              <summary className="icon-button" aria-label={activeAlertCount === 0 ? messages.shell.noAlerts : messages.shell.activeAlerts(activeAlertCount)}>
+                <Bell size={18} aria-hidden />
+                {toasts.length > 0 && <i aria-hidden />}
+              </summary>
+              <section className="security-notification-panel" data-notification-panel="" aria-label={text("Notificações recentes", "Recent notifications")}>
+                <h2 className="font-semibold">{text("Notificações recentes", "Recent notifications")}</h2>
+                <ul role="list">
+                  {recentNotifications.map((event) => (
+                    <li key={event.id}>
+                      <SecurityEventMessage event={event} />
+                      <time className="text-xs text-muted-foreground" dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString(language)}</time>
+                    </li>
+                  ))}
+                </ul>
+                {recentNotifications.length === 0 && (
+                  <p className="text-sm text-muted-foreground">{text("Sem avisos recentes disponíveis.", "No recent alerts available.")}</p>
+                )}
+                <button type="button" className="security-notification-action" onClick={(event) => {
+                  event.currentTarget.closest("details")?.removeAttribute("open");
+                  setPage("threats");
+                }}>{text("Abrir histórico de ameaças", "Open threat history")}</button>
+              </section>
+            </details>
             {!user && onOpenAccount ? (
               <button type="button" lang={language} className="rounded-md border border-border px-3 py-1 text-sm" onClick={onOpenAccount}>{messages.shell.signIn}</button>
             ) : (
@@ -1123,7 +1197,7 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               <div lang={language} role="alert" className="m-4 p-3 bg-destructive/10 border border-destructive/50 text-destructive text-xs font-mono rounded flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <div className="flex-1 min-w-0">
-                  <p className="font-bold" lang={falhaSyncVisivel ? "pt-PT" : language}>{falhaSyncVisivel ? error : loadingState.text}</p>
+                  <p className="font-bold">{falhaSyncVisivel ? displayedError : loadingState.text}</p>
                   {!falhaSyncVisivel && (
                     <p className="mt-0.5 opacity-90 leading-snug">{loadingState.detail}</p>
                   )}
@@ -1150,53 +1224,48 @@ function AuthenticatedApp({ onOpenAccount }: { onOpenAccount?: () => void } = {}
               </div>
             )}
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={page}
-                ref={anchorNewPageAtTop}
-                initial={effects.transitions ? { opacity: 0, y: 6 } : false}
-                animate={{ opacity: 1, y: 0 }}
-                exit={effects.transitions ? { opacity: 0, y: -6 } : { opacity: 1 }}
-                transition={{ duration: effects.transitions ? 0.2 : 0 }}
-                className="min-h-full"
-              >
-                {renderPage()}
-              </motion.div>
-            </AnimatePresence>
+            <div key={page} ref={anchorNewPageAtTop} data-route={page}
+              className={cn("min-h-full", effects.transitions && "orbital-route-entry")}>
+              {renderPage()}
+            </div>
           </main>
 
         {/* Notificações: posicionadas absolutamente em cima do conteúdo, nunca dentro da faixa estrutural. */}
-        <div lang={language} className="fixed bottom-6 right-6 z-50 flex flex-col gap-3 w-80">
+        <div lang={language} className="security-toast-stack fixed z-50 flex flex-col gap-3">
           <AnimatePresence>
-            {toasts.map(({ id, event }) => (
+            {[...toasts].sort((a, b) => Number(b.event.severity === "critical") - Number(a.event.severity === "critical")).slice(0, 4).map(({ id, event, count }) => (
               <motion.div
                 key={id}
-                initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 100 }}
-                className="p-4 rounded-xl cyber-border bg-card/90 backdrop-blur-md shadow-2xl flex gap-4 items-start group"
+                data-security-toast=""
+                data-severity={event.severity}
+                className="security-toast flex gap-3 items-start"
               >
                 <div className="w-10 h-10 rounded-lg bg-cyber-red/10 border border-cyber-red/30 flex items-center justify-center shrink-0">
-                  <AlertCircle className="w-6 h-6 text-cyber-red animate-pulse" />
+                  <AlertCircle className="w-6 h-6 text-cyber-red" aria-hidden />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between items-start">
-                    <span className="text-[10px] font-mono text-cyber-red uppercase tracking-widest font-bold">
-                      {event.type === "process.exited" ? text("Saída observada", "Exit observed")
-                        : event.type === "process.killed" ? text("Evento de processo", "Process event")
-                          : language === "en" ? securityEventTypeLabel(event.type, language) : toastTypeLabel(event.type)}
+                    <span className="text-xs font-semibold">
+                      {event.severity === "critical" && <span className="text-cyber-red">{text("Crítico", "Critical")}</span>}
+                      {event.severity === "critical" && count > 1 && " · "}
+                      {count > 1 && text(`${count} avisos`, `${count} alerts`)}
                     </span>
                     <button
                       type="button"
                       aria-label={text("Fechar aviso", "Dismiss alert")}
                       onClick={() => setToasts((prev) => prev.filter((toast) => toast.id !== id))}
-                      className="text-muted-foreground hover:text-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="security-toast-dismiss"
                     >
-                      x
+                      ×
                     </button>
                   </div>
-                  <SecurityEventMessage event={event} />
-                  <p className="text-[10px] text-muted-foreground mt-1 leading-tight">{new Date(event.timestamp).toLocaleString(language)}</p>
+                  <div role={event.severity === "critical" ? "alert" : "status"}>
+                    <SecurityEventMessage event={event} />
+                  </div>
+                  <button type="button" className="security-notification-action" onClick={() => setPage("threats")}>
+                    {text("Ver histórico", "View history")}
+                  </button>
+                  <time className="block text-xs text-muted-foreground mt-1" dateTime={event.timestamp}>{new Date(event.timestamp).toLocaleString(language)}</time>
                 </div>
               </motion.div>
             ))}

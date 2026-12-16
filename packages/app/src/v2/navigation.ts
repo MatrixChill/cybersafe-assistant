@@ -15,7 +15,7 @@ import {
   Settings2,
   Network,
 } from "lucide-react"
-import {FEATURES,type FeatureKey} from '../lib/featureControl';
+import { canUserAccess, FEATURES, type FeatureAccessUser, type FeatureKey } from "../lib/featureControl";
 import type { appMessages } from "../lib/appMessages";
 
 export type Page = "dashboard" | "pccenter" | "threats" | "quarantine" | "scanner" | "monitor" | "simulator" | "reports" | "taskmanager" | "otimizar" | "settings" | "business";
@@ -76,6 +76,12 @@ export const navGroups: { id: keyof typeof appMessages["pt-PT"]["navigationGroup
     ],
   },
 ];
+
+export function visibleNavigation(user?: FeatureAccessUser | null) {
+  return navGroups.map(group => ({
+    ...group, items: group.items.filter(item => canUserAccess(item.feature, user)),
+  })).filter(group => group.items.length > 0);
+}
 
 
 

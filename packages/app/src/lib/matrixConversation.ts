@@ -20,6 +20,7 @@ export interface ConversationMessage {
    * utilizador) e por isso sem etiqueta.
    */
   origin?: MatrixAnswerOrigin;
+  localEvidence?: "observed" | "knowledge" | "limitations";
   /**
    * O QUE aconteceu ao pedido, dos sete estados distinguiveis. Eixo separado de
    * `origin`: `origin` diz de onde o texto veio; `state` diz o que passou — e sem

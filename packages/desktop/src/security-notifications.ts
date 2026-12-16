@@ -81,7 +81,7 @@ export function redactPaths(text: string): string {
 
 export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
   const now = deps.now ?? (() => Date.now());
-  const lastShown = new Map<string, number>();
+  const lastShown = new Map<string, { at: number; critical: boolean }>();
 
   // Estado confirmado da protecao lido do ultimo protection.changed.
   // `undefined` = ainda nao vimos nenhum; a primeira leitura "ativa" e
@@ -98,10 +98,10 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
   const MAX_TRACKED_KEYS = 512;
   const LONGEST_WINDOW = Math.max(DEFAULT_WINDOW_MS, SUSPICIOUS_WINDOW_MS, ENGINE_WINDOW_MS);
 
-  function track(key: string, at: number): void {
+  function track(key: string, at: number, critical: boolean): void {
     if (!lastShown.has(key) && lastShown.size >= MAX_TRACKED_KEYS) {
-      for (const [tracked, shownAt] of lastShown) {
-        if (at - shownAt > LONGEST_WINDOW) lastShown.delete(tracked);
+      for (const [tracked, shown] of lastShown) {
+        if (at - shown.at > LONGEST_WINDOW) lastShown.delete(tracked);
       }
       while (lastShown.size >= MAX_TRACKED_KEYS) {
         const oldest = lastShown.keys().next().value;
@@ -109,20 +109,19 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
         lastShown.delete(oldest);
       }
     }
-    lastShown.set(key, at);
+    lastShown.set(key, { at, critical });
   }
 
-  function suppressed(key: string, windowMs: number): boolean {
-    const t = now();
-    const prev = lastShown.get(key);
-    if (prev !== undefined && t - prev <= windowMs) return true;
-    track(key, t);
-    return false;
-  }
-
-  function emit(key: string, windowMs: number, body: string): void {
-    if (suppressed(key, windowMs)) return;
-    deps.notify(TITLE, redactPaths(body));
+  function emit(key: string, windowMs: number, body: string, critical = false): void {
+    const at = now();
+    const previous = lastShown.get(key);
+    // Dentro da janela, só uma subida a crítico justifica voltar a avisar.
+    if (previous && at - previous.at <= windowMs && (!critical || previous.critical)) return;
+    track(key, at, critical);
+    const title = critical
+      ? languageText(deps.language?.() ?? "pt-PT", "CyberSafe Assistant · Aviso crítico", "CyberSafe Assistant · Critical alert")
+      : TITLE;
+    deps.notify(title, redactPaths(body));
   }
 
   function fingerprint(event: SecurityEventLike, data: Record<string, unknown>): string {
@@ -156,6 +155,7 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
     const language = deps.language?.() ?? "pt-PT";
     const text = (pt: string, en: string) => languageText(language, pt, en);
     const data = asRecord(event.data);
+    const critical = event.severity === "critical";
 
     switch (event.type) {
       case "threat.detected": {
@@ -166,21 +166,21 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
           verdict === "malicious" ? text("Ameaça detetada em", "Threat detected in")
             : verdict === "suspicious" ? text("Ficheiro suspeito detetado:", "Suspicious file detected:")
               : text("Deteção registada sobre", "Detection recorded for");
-        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${prefix} ${subjectOf(data, text("um ficheiro", "a file"))}`);
+        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${prefix} ${subjectOf(data, text("um ficheiro", "a file"))}`, critical);
         return;
       }
 
       case "process.blocked":
         // O bloqueio real e de EXECUCAO (script.blocked/AMSI); dizer
         // "processo bloqueado" inferiria que o processo inteiro foi terminado.
-        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${text("Execução bloqueada:", "Execution blocked:")} ${subjectOf(data, text("processo", "process"))}`);
+        emit(fingerprint(event, data), DEFAULT_WINDOW_MS, `${text("Execução bloqueada:", "Execution blocked:")} ${subjectOf(data, text("processo", "process"))}`, critical);
         return;
 
       case "process.suspicious": {
         // Suspeito de baixa severidade fica fora: o motor publica varios
         // por minuto e o utilizador deixaria de ler os que importam.
         if (!HIGH_SEVERITIES.has(event.severity)) return;
-        emit(fingerprint(event, data), SUSPICIOUS_WINDOW_MS, `${text("Comportamento suspeito:", "Suspicious behaviour:")} ${subjectOf(data, text("processo", "process"))}`);
+        emit(fingerprint(event, data), SUSPICIOUS_WINDOW_MS, `${text("Comportamento suspeito:", "Suspicious behaviour:")} ${subjectOf(data, text("processo", "process"))}`, critical);
         return;
       }
 
@@ -190,6 +190,7 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
           fingerprint(event, data),
           DEFAULT_WINDOW_MS,
           text(`Quarentena confirmada: ${file} foi colocado em quarentena.`, `Quarantine confirmed: ${file} was quarantined.`),
+          critical,
         );
         return;
       }
@@ -203,6 +204,7 @@ export function createSecurityNotifications(deps: SecurityNotificationsDeps) {
             `Falha ao colocar ${file} em quarentena; isolamento não confirmado. Verifique a quarentena antes de repetir.`,
             `Could not quarantine ${file}. Isolation was not confirmed. Check quarantine before retrying.`,
           ),
+          critical,
         );
         return;
       }

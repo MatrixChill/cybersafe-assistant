@@ -91,7 +91,7 @@ describe("P1-B (1) — a frase de fase não se repete na linha do alvo", () => {
   });
 
   test("o JSX tem uma só chamada ao título do painel (a do cabeçalho)", () => {
-    const chamadas = PAGE.match(/activeScanTitle\(scope, uiStatus\)/g) ?? [];
+    const chamadas = PAGE.match(/activeScanTitle\(scope, uiStatus, language\)/g) ?? [];
     assert.equal(
       chamadas.length,
       1,

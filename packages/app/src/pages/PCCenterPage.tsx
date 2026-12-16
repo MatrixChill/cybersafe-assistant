@@ -84,6 +84,7 @@ interface PCCenterPageProps {
   pcState?: PcState | null;
   /** Origem da leitura da bateria: LIVE (omissão), CACHED (última leitura real) ou UNAVAILABLE. */
   dataOrigin?: BatteryOrigin;
+  cachedReason?: CachedHardwareReason;
   /**
    * Estado real de ligação do commit que pinta esta página, para metadados DEV-only.
    * `null`/ausente em produção; nunca derivado de um ref dentro de `useMemo`.
@@ -765,12 +766,21 @@ function SimpleView({ hardware, pcState, batteryOrigin }: { hardware: HardwareSn
  * (CPU, RAM, disco, rede, bateria) e a ultima leitura real guardada, nao uma medicao
  * atual. A idade so aparece com timestamp valido.
  */
-export function CachedSnapshotNotice({ origin, ageText }: { origin: BatteryOrigin; ageText: string | null }) {
+type CachedHardwareReason = "disconnected" | "read-failed" | "waiting";
+
+export function CachedSnapshotNotice({
+  origin, ageText, reason,
+}: { origin: BatteryOrigin; ageText: string | null; reason?: CachedHardwareReason }) {
   const { text } = useAppLanguage();
   if (origin !== "CACHED") return null;
+  const reasonText = reason === "disconnected"
+    ? text("Sem ligação ao serviço.", "The service is disconnected.")
+    : reason === "read-failed"
+      ? text("Falhou a leitura de hardware.", "The hardware read failed.")
+      : text("A aguardar uma nova leitura de hardware.", "Waiting for a new hardware reading.");
   return (
     <div role="status" className="rounded-xl border border-cyber-yellow/30 bg-cyber-yellow/10 p-3 text-center text-xs font-mono text-cyber-yellow">
-      {text("Última leitura guardada", "Last saved reading")}{ageText ? ` · ${ageText}` : text(" · idade desconhecida", " · age unknown")}{text(". Sem ligação ao serviço: estes valores não são atuais. ", ". The service is disconnected. These values are not current. ")}
+      {text("Última leitura guardada", "Last saved reading")}{ageText ? ` · ${ageText}` : text(" · idade desconhecida", " · age unknown")}{". "}{reasonText} {text("Estes valores não são atuais.", "These values are not current.")}
     </div>
   );
 }
@@ -794,6 +804,7 @@ export function AdvancedView({
   const gpuTemperature = useTemperatureDisplay(hardware?.gpu?.temperature ?? null, { channel: "gpu", language });
   const cpuUsage = cpuUsageDisplay(hardware?.cpu, language);
   const netReading = networkReadingDisplay(hardware?.network, language);
+  const trendState = (state?: string) => batteryOrigin === "CACHED" ? "stale" : state;
   // Bateria: decide pelo status (C2). Sem status, só o legado hasBattery.
   const batteryDisp = batteryDisplay(hardware?.battery, batteryOrigin, undefined, undefined, language);
   const temperatureHint = temperatureUnavailableHint(hardware?.system?.platform, TEMPERATURE_UNAVAILABLE_HINT);
@@ -809,6 +820,8 @@ export function AdvancedView({
   const ramUseHistory = useTelemetryHistory("ram", 2000);
   const gpuUseHistory = useTelemetryHistory("gpu", 2000);
   const gpuTempHistory = useTelemetryHistory("gpu-temp", 2000);
+  const netRxHistory = useTelemetryHistory("net-rx", 2000);
+  const netTxHistory = useTelemetryHistory("net-tx", 2000);
 
   if (!hardware) {
     return <LoadingSkeleton />;
@@ -913,23 +926,25 @@ export function AdvancedView({
             <div data-testid="cpu-trends" className="mt-4 flex flex-wrap items-end gap-4 border-t border-border pt-3">
               <TelemetrySparkline
                 samples={cpuUseHistory}
+                currentState={trendState(cpuUsage.state)}
                 label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico de utilização da CPU"
+                accessibleLabel={text("Histórico de utilização da CPU", "CPU usage history")}
               />
               <TelemetrySparkline
                 samples={cpuTempHistory}
+                currentState={trendState(hardware.cpu.temperatureStatus)}
                 label="Temp."
                 unit="°C"
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico da temperatura da CPU"
-                unavailableLabel="Sem leitura de temperatura"
+                accessibleLabel={text("Histórico da temperatura da CPU", "CPU temperature history")}
+                unavailableLabel={text("Sem leitura de temperatura", "No temperature reading")}
               />
             </div>
         </div>
@@ -971,13 +986,14 @@ export function AdvancedView({
             <div data-testid="ram-trend" className="mt-4 border-t border-border pt-3">
               <TelemetrySparkline
                 samples={ramUseHistory}
+                currentState={trendState(ramUsage.state)}
                 label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico de utilização da RAM"
+                accessibleLabel={text("Histórico de utilização da RAM", "RAM usage history")}
               />
             </div>
         </div>
@@ -1029,6 +1045,12 @@ export function AdvancedView({
                 </>
               ) : (
                 <p className="text-sm text-muted-foreground" title={netReading.hint ?? undefined}>{netReading.label}</p>
+              )}
+              {netRxHistory.length > 0 && (
+                <TelemetrySparkline samples={netRxHistory} currentState={trendState(netReading.state)} label={text("Receção", "Receive")} unit="B/s" accessibleLabel={text("Histórico de receção de rede", "Network receive history")} />
+              )}
+              {netTxHistory.length > 0 && (
+                <TelemetrySparkline samples={netTxHistory} currentState={trendState(netReading.state)} label={text("Envio", "Send")} unit="B/s" accessibleLabel={text("Histórico de envio de rede", "Network send history")} />
               )}
             </div>
           </div>
@@ -1084,23 +1106,25 @@ export function AdvancedView({
             <div data-testid="gpu-trends" className="mt-3 flex flex-wrap items-end gap-4 border-t border-border pt-2">
               <TelemetrySparkline
                 samples={gpuUseHistory}
+                currentState={trendState(hardware.gpu.usageStatus ?? 'unavailable')}
                 label={text("Uso", "Usage")}
                 unit="%"
                 max={100}
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico de utilização da GPU"
+                accessibleLabel={text("Histórico de utilização da GPU", "GPU usage history")}
               />
               <TelemetrySparkline
                 samples={gpuTempHistory}
+                currentState={trendState(hardware.gpu.temperatureStatus ?? 'unavailable')}
                 label="Temp."
                 unit="°C"
                 width={216}
                 height={40}
                 showArea
-                accessibleLabel="Histórico da temperatura da GPU"
-                unavailableLabel="Sem leitura de temperatura"
+                accessibleLabel={text("Histórico da temperatura da GPU", "GPU temperature history")}
+                unavailableLabel={text("Sem leitura de temperatura", "No temperature reading")}
               />
             </div>
             {secondaryGpuTemperatures(hardware.gpu).length > 0 && (
@@ -1338,7 +1362,7 @@ export function AdvancedView({
 }
 
 
-export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceConnection, onAnalisarVolume }: PCCenterPageProps) {
+export default function PCCenterPage({ hardware, pcState, dataOrigin, cachedReason, devTraceConnection, onAnalisarVolume }: PCCenterPageProps) {
   const { language, text } = useAppLanguage();
   const [viewMode, setViewMode] = useState<"simple" | "advanced">("simple");
   // AG-07: Exatamente duas vistas. Se existia preferência antiga de "lab", migra de forma segura para "advanced".
@@ -1403,7 +1427,9 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
 
         <div className="flex items-center gap-2 mt-4 md:mt-0 z-10 bg-secondary/50 p-1 rounded-lg cyber-border">
           <button
+            type="button"
             onClick={() => setViewMode("simple")}
+            aria-pressed={viewMode === "simple"}
             className={cn("flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium",
               viewMode === "simple" ? "bg-primary text-primary-foreground" : "hover:bg-secondary/50 text-muted-foreground")}
           >
@@ -1411,7 +1437,9 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
             {text("Visão Simples ", "Basic view ")}
           </button>
           <button
+            type="button"
             onClick={() => setViewMode("advanced")}
+            aria-pressed={viewMode === "advanced"}
             className={cn("flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium",
               viewMode === "advanced" ? "bg-primary text-primary-foreground" : "hover:bg-secondary/50 text-muted-foreground")}
           >
@@ -1422,7 +1450,7 @@ export default function PCCenterPage({ hardware, pcState, dataOrigin, devTraceCo
         </div>
       </div>
 
-      <CachedSnapshotNotice origin={dataOrigin ?? "LIVE"} ageText={snapshotAge} />
+      <CachedSnapshotNotice origin={dataOrigin ?? "LIVE"} ageText={snapshotAge} reason={cachedReason} />
       {viewMode === "simple" ? (
         <SimpleView hardware={hardware} pcState={pcState} batteryOrigin={dataOrigin ?? "LIVE"} />
       ) : (

@@ -459,13 +459,13 @@ export interface ScanProgressBarModel {
   }
 }
 
-export function scanProgressBarModel(percent: number | null, label: string): ScanProgressBarModel {
+export function scanProgressBarModel(percent: number | null, label: string, language: "pt-PT" | "en" = "pt-PT"): ScanProgressBarModel {
   const measured = typeof percent === "number" && Number.isFinite(percent)
     ? Math.min(100, Math.max(0, percent))
     : null
   const aria: ScanProgressBarModel["aria"] = {
     role: "progressbar",
-    "aria-label": `Progresso da análise: ${label}`,
+    "aria-label": language === "en" ? `Scan progress: ${label}` : `Progresso da análise: ${label}`,
     "aria-valuemin": 0,
     "aria-valuemax": 100,
   }
@@ -482,16 +482,17 @@ export function scanProgressBarModel(percent: number | null, label: string): Sca
  * barra cheia a pulsar, que lia «indeterminado»).
  */
 export function ScanProgressBar({ bar: reading, label }: { bar: { percent: number | null }; label: string }) {
-  const bar = scanProgressBarModel(reading.percent, label)
+  const { language } = useAppLanguage();
+  const bar = scanProgressBarModel(reading.percent, label, language)
   return (
     <div {...bar.aria} className="w-full h-2 bg-secondary rounded-full overflow-hidden border border-border">
       {bar.percent !== null ? (
         <div
-          className="h-full bg-gradient-to-r from-primary to-cyan-500 transition-all duration-300"
+          className="h-full rounded-full bg-primary transition-[width] motion-reduce:transition-none"
           style={{ width: `${bar.percent}%` }}
         />
       ) : (
-        <div className="h-full bg-gradient-to-r from-primary/40 to-cyan-500/40 animate-pulse w-full" />
+        <div className="h-full bg-primary/40 motion-safe:animate-pulse w-full" />
       )}
     </div>
   )
@@ -1117,7 +1118,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
    * — derivado no render: não é efeito, não é temporizador, não escreve nada.
    */
   const sessaoTerminada = isTerminal ? activeScanId : null
-  const cancel = cancelButtonState(uiStatus, !!activeScanId, cancelRequested)
+  const cancel = cancelButtonState(uiStatus, !!activeScanId, cancelRequested, language)
 
   const effectiveType = normalizeScanType(scanProgress?.type ?? scanType)
   const scope: ScanScope = scanScopeFor(
@@ -1153,7 +1154,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   const activeExcludedReasons = (scanProgress?.filesExcluded ?? 0) > 0
     ? excludedReasonsLabel(scanProgress?.filesExcludedBy ?? [], language)
     : null
-  const etaLabel = formatEta(scanEtaSeconds(scanProgress))
+  const etaLabel = formatEta(scanEtaSeconds(scanProgress), language)
   // DECOMPOSIÇÃO do resultado: considerados = analisados + ignorados + falhados.
   // É o que responde (com números do motor) a "se eram 800, onde ficaram os
   // 137?". Sem estado do motor não há decomposição a afirmar.
@@ -1162,13 +1163,14 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
   // Linha do alvo e contador: um so dono da copy (`lib/scanSession.ts`). O
   // contador NUNCA repete a frase de fase do titulo — era essa repeticao que
   // punha «A analisar os ficheiros da pasta...» duas vezes no mesmo cartao.
-  const targetLine = activeScanTarget(scope, currentFile, targetName)
+  const targetLine = activeScanTarget(scope, currentFile, targetName, language)
   const readout = scanProgressReadout({
     scope,
     ui: uiStatus,
     percent: bar.percent,
     discovered,
     hasFileActivity,
+    language,
   })
 
   return (
@@ -1234,7 +1236,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             <div className="flex items-center gap-3">
               <MatrixAvatar mood="defender" size="sm" />
               <div>
-                <h3 className="font-mono font-semibold text-foreground">{activeScanTitle(scope, uiStatus)}</h3>
+                <h3 className="font-mono font-semibold text-foreground">{activeScanTitle(scope, uiStatus, language)}</h3>
                 <p className="text-xs text-muted-foreground">{analysisName}</p>
               </div>
             </div>
@@ -1278,6 +1280,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
                 scanProgress?.filesInEngineBatch ?? 0,
                 scanProgress?.filesInEngineScanned ?? 0,
                 engineBatchElapsed ?? undefined,
+                language,
               )}
               {etaLabel ? ` ${etaLabel}.` : ""}
             </p>
@@ -1296,16 +1299,22 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
                 {text("Motor de assinaturas: ", "Signature engine: ")}{scanStage.done}/{scanStage.total}{text(" ficheiros verificados ", " files checked ")}
                 {scanStage.percent !== null ? ` (${scanStage.percent}%)` : ""}
                 {scanStage.done === 0 && engineBatchElapsed !== null
-                  ? ` · ${engineBatchElapsed}s sem primeiro resultado`
+                  ? ` · ${engineBatchElapsed} s ${text("sem primeiro resultado", "without a first result")}`
                   : ""}
               </p>
             )}
             {uiStatus === "scanning" && (activeInconclusiveReasons || activeExcludedReasons) && (
-              <p className="text-xs text-muted-foreground mt-1">
-                {activeInconclusiveReasons ? `Inconclusivos: ${activeInconclusiveReasons}.` : ""}
-                {activeInconclusiveReasons && activeExcludedReasons ? " " : ""}
-                {activeExcludedReasons ? `Excluídos: ${activeExcludedReasons}.` : ""}
-              </p>
+              <div className="mt-3 space-y-2 text-xs">
+                {activeInconclusiveReasons && (
+                  <p className="flex items-start gap-2 rounded-lg border border-cyber-yellow/25 bg-cyber-yellow/5 px-3 py-2 text-foreground">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-cyber-yellow" aria-hidden="true" />
+                    <span><strong>{text("Inconclusivos: ", "Inconclusive: ")}</strong>{activeInconclusiveReasons}.</span>
+                  </p>
+                )}
+                {activeExcludedReasons && (
+                  <p className="text-muted-foreground">{text("Excluídos: ", "Excluded: ")}{activeExcludedReasons}.</p>
+                )}
+              </div>
             )}
           </div>
 
@@ -1481,7 +1490,7 @@ export default function FileScannerPage({ pendingScan, onScanConsumed, onOpenThr
             </div>
           </div>
 
-          <details className="mb-4 rounded-lg border border-border p-4">
+          <details className="orbital-disclosure mb-4 rounded-lg border border-border p-4">
             <summary className="cursor-pointer text-sm font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{text("Detalhes técnicos", "Technical details")}</summary>
             <dl className="mt-4 grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
               <div><dt className="text-muted-foreground">{text("Considerados", "Considered")}</dt><dd className="font-mono tabular-nums">{breakdown?.considered ?? "—"}</dd></div>

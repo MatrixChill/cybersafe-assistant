@@ -315,17 +315,20 @@ async function verifyConnectionLifecycle(app: ReturnType<typeof appHarness>) {
     await app.connection(false);
     assert.equal(app.dashboard().realtime.disponivel, false);
     assert.equal(app.dashboard().dashboard.riskScore, null);
-    assert.equal(app.sidebar().level, "critical");
+    assert.equal(app.sidebar().level, undefined, "a queda não confirma um veredicto crítico");
+    assert.equal(app.sidebar().serviceUnavailable, true);
     const count = app.calls.length;
     await app.poll();
     assert.equal(app.calls.length, count, "polls não chegam ao serviço indisponível");
     resolveOld({ status: "safe", protectionEnabled: true, engine: { serviceRunning: true }, stats: { riskScore: 0 } });
     await app.flush();
     assert.equal(app.dashboard().dashboard.riskScore, null, "resposta pré-queda nunca restaura ON");
+    assert.equal(app.sidebar().serviceUnavailable, true);
     app.hold(null);
     app.setEnabled(false);
     await app.connection(true);
     assert.equal(app.dashboard().realtime.enabled, false, "reconexão mostra OFF real");
+    assert.equal(app.sidebar().serviceUnavailable, false);
     assert.ok(app.calls.length > count, "recuperação pediu um snapshot novo");
   } finally { app.dispose(); }
 }

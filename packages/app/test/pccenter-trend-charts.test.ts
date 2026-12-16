@@ -123,7 +123,7 @@ describe("PC Center — evolução temporal", () => {
   test("os canais lidos existem na aquisição central (nem um gráfico silenciosamente vazio)", () => {
     const escritos = tracos(app, /addTelemetrySample\(\s*"([^"]+)"/g);
     const lidos = tracos(pagina, /useTelemetryHistory\(\s*"([^"]+)"/g);
-    assert.deepEqual(lidos, [...CANAIS].sort(), "o PC Center mostra exatamente estes canais");
+    assert.deepEqual(lidos, [...CANAIS, "net-rx", "net-tx"].sort(), "o PC Center mostra exatamente estes canais");
     for (const canal of lidos) {
       assert.ok(escritos.includes(canal), `canal «${canal}» é lido mas ninguém o escreve`);
     }
@@ -144,7 +144,11 @@ describe("PC Center — evolução temporal", () => {
 
   test("com amostras: linha e ponto atual aparecem e o nome acessível fica só com a métrica", () => {
     limpar();
-    for (const canal of CANAIS) for (const v of [10, 20, 30]) addTelemetrySample(canal, v);
+    for (const canal of CANAIS) {
+      for (const value of [10, 20, 30]) {
+        addTelemetrySample(canal, value, new Date(value * 1000).toISOString());
+      }
+    }
     const html = render();
     assert.equal((html.match(new RegExp(LINHA, "g")) ?? []).length, CANAIS.length);
     assert.equal((html.match(new RegExp(PONTO, "g")) ?? []).length, CANAIS.length);
@@ -152,8 +156,18 @@ describe("PC Center — evolução temporal", () => {
     assert.match(html, /aria-label="Histórico de utilização da CPU"[^>]*><title>Histórico de utilização da CPU<\/title>/);
   });
 
+  test("o histórico de rede preserva leituras reais e não junta interfaces diferentes", () => {
+    getTelemetrySamples("net-rx").length = 0;
+    addTelemetrySample("net-rx", 0, "2026-01-01T10:00:00Z", "fixture-a");
+    addTelemetrySample("net-rx", 5, "2026-01-01T10:00:00Z", "fixture-a");
+    assert.deepEqual(getTelemetrySamples("net-rx").map(sample => sample.value), [0]);
+    addTelemetrySample("net-rx", 80, "2026-01-01T10:00:02Z", "fixture-b");
+    assert.deepEqual(getTelemetrySamples("net-rx").map(sample => sample.value), [80]);
+    getTelemetrySamples("net-rx").length = 0;
+  });
+
   test("a temperatura sem leitura tem rótulo próprio, não genérico nem falsa ausência de sensor", () => {
-    const proprios = pagina.match(/unavailableLabel="([^"]+)"/g) ?? [];
+    const proprios = pagina.match(/unavailableLabel=\{text\("[^"]+", "No temperature reading"\)\}/g) ?? [];
     assert.equal(proprios.length, 2, "os dois gráficos térmicos (CPU e GPU) trazem rótulo próprio");
     for (const atributo of proprios) {
       assert.match(atributo, /Sem leitura de temperatura/);

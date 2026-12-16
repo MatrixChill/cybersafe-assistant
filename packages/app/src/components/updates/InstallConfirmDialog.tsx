@@ -68,6 +68,7 @@ export function InstallConfirmDialog({ version, podeConfirmar, requiresElevation
         role="dialog"
         aria-modal="true"
         aria-labelledby="app-update-install-title"
+        data-cs-overlay="modal"
         aria-describedby="app-update-install-description"
         data-testid="app-update-install-dialog"
         className="surface-elevated cyber-border relative w-full max-w-md rounded-2xl p-6 shadow-2xl"

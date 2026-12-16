@@ -14,6 +14,7 @@ import {
 } from "@/lib/localSecurityReply"
 import { answerMatrixLocalQuestion, classifyMatrixTopic } from "@/lib/matrixLocalTools"
 import { MatrixAvatar } from "./MatrixAvatar"
+import { MatrixEvidence, MatrixOrb, matrixOrbLabel, matrixOrbState } from "./MatrixOrb"
 import { useAuth } from "@/contexts/AuthContext"
 import { subscribeMatrixEscape } from "@/lib/matrixEscape"
 import { matrixConfigLabelHonesto } from "@/lib/matrixStatusHonesto"
@@ -324,6 +325,17 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
   const [isOpen, setIsOpenState] = useState(false)
   const [input, setInput] = useState("")
   const [messages, setMessages] = useState<Message[]>([])
+  const [activeStage, setActiveStage] = useState<"received" | "local" | "provider">("received")
+  const [networkOnline, setNetworkOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const refresh = () => setNetworkOnline(navigator.onLine)
+    window.addEventListener("online", refresh)
+    window.addEventListener("offline", refresh)
+    return () => {
+      window.removeEventListener("online", refresh)
+      window.removeEventListener("offline", refresh)
+    }
+  }, [])
   const [phase, setPhase] = useState<"idle" | "thinking" | "streaming" | "cancelling" | "error" | "rate_limited">("idle")
   const [mode, setMode] = useState<"online" | "local">("local")
   /**
@@ -385,16 +397,16 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     state: string;
     origem?: "cifrado" | "local-protegido" | null;
     mecanismo?: MecanismoArmazenamentoIa | null;
-  }>({ hasKey: false, provider: "groq", state: "unverified", origem: null, mecanismo: null })
+  }>({ hasKey: false, provider: "groq", state: "checking", origem: null, mecanismo: null })
   const [providerState, setProviderState] = useState("Ligação não verificada")
   useEffect(() => {
-    if (!configModalAberta) return
+    if (!isOpen && !configModalAberta) return
     let active = true
     window.electronAPI?.aiCredentials?.getStatus().then((status) => {
       if (active && status) setCredentialStatus(status)
     }).catch(() => { if (active) setProviderState("Armazenamento protegido indisponível") })
     return () => { active = false }
-  }, [configModalAberta])
+  }, [isOpen, configModalAberta])
   const dockHoverRef = useRef(false)
   /**
    * Autorizações VIVAS desta conversa, uma por alvo. substitui o booleano único
@@ -572,7 +584,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
    */
   const estadoVisivel: MatrixRequestState | null =
     explicacaoPendente !== null ? "necessita-autorizacao"
-      : phase === "thinking" || phase === "streaming" ? estadoDoTransporte(false, phase === "streaming")
+      : phase === "streaming" || (phase === "thinking" && activeStage === "provider") ? estadoDoTransporte(false, phase === "streaming")
         : phase === "rate_limited" ? "erro-recuperavel"
           : phase === "error" ? "indisponivel"
             : null
@@ -1096,6 +1108,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
           return { ok: false, code: "process_consent_provider_mismatch", message: mensagemDeConsentimento("process_consent_provider_mismatch") }
         }
       }
+      if (!signal.aborted && vigente()) setActiveStage("provider")
       if (stream) {
         // Guarda de tempo limite no cliente: aborta se nenhum dado chegar.
         const watchdog = new AbortController()
@@ -1297,6 +1310,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // Limite de histórico — envia apenas as últimas N mensagens.
       const payloadHistory = nextMessages.slice(-MAX_HISTORY)
 
+      setActiveStage("received")
       setPhase("thinking")
       const identityLost = identidadeDeExplicacaoPerdida(explainRequest, explainIdentity)
       const localReply = identityLost
@@ -1348,12 +1362,12 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
        * O `route` diz PORQUÊ — e é essa palavra que falta quando «local» podia
        * significar «não autorizaste» ou «o fornecedor não respondeu».
        */
-      const responderLocal = (content: string, privada: boolean, semMarcaPrivada = false, estado: MatrixRequestState = estadoDoMotivoLocal(motivo)) => {
+      const responderLocal = (content: string, privada: boolean, semMarcaPrivada = false, estado: MatrixRequestState = estadoDoMotivoLocal(motivo), localEvidence: Message["localEvidence"] = "limitations") => {
         setPhase("idle")
         anexarMensagem(
           semMarcaPrivada
-            ? { role: "assistant", content, origin: "local" as const, state: estado }
-            : { role: "assistant", content, privateProcessData: privada, privateTarget: privada ? alvoDoHistorico : undefined, origin: "local" as const, state: estado },
+            ? { role: "assistant", content, origin: "local" as const, state: estado, localEvidence }
+            : { role: "assistant", content, privateProcessData: privada, privateTarget: privada ? alvoDoHistorico : undefined, origin: "local" as const, state: estado, localEvidence },
         )
       }
 
@@ -1369,7 +1383,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         const lista = processDiagnostic
           ? buildProcessLocalReply(processDiagnostic, undefined, undefined)
           : "Sem leitura de processos neste momento — não posso dizer qual está a consumir mais CPU."
-        return responderLocal(lista, false, true)
+        return responderLocal(lista, false, true, undefined, processDiagnostic ? "observed" : "limitations")
       }
       // Pedido perigoso ou fora do tema: responde-se localmente (nunca ao provider).
       if (motivo === "perigo") return responderLocal(localReply.content, processQuestion)
@@ -1383,6 +1397,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // que chega tarde (cancelar/janela fechada) é descartado: sem late append.
       let respostaLocalDisponivel = false
       if (motivo === "seguranca-local") {
+        setActiveStage("local")
         const answer = await answerMatrixLocalQuestion(
           trimmed,
           window.electronAPI ?? null,
@@ -1395,7 +1410,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
         })) return
         if (deveDescartarResposta()) return
         respostaLocalDisponivel = answer !== null
-        if (answer) return responderLocal(answer.reply, true)
+        if (answer) return responderLocal(answer.reply, true, false, undefined, answer.evidence)
       }
 
       // Sem snapshot recente não há diagnóstico local, e «sem diagnóstico» não é
@@ -1405,7 +1420,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
       // `seguranca-local` e nunca deixava a pergunta chegar ao fornecedor.
       const aposTentativaLocal = decisaoAposTentativaLocal(rota, respostaLocalDisponivel)
       if (aposTentativaLocal.destino === "local") {
-        return responderLocal(localReply.content, processQuestion, false, estadoDoMotivoLocal(aposTentativaLocal.motivo))
+        return responderLocal(localReply.content, processQuestion, false, estadoDoMotivoLocal(aposTentativaLocal.motivo), intencaoLocal ? "knowledge" : "limitations")
       }
 
       let attempts = 0
@@ -2145,6 +2160,8 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     anchorOffsetX: Math.max(0, launcherFootprint.w - launcherSize.w),
   })
 
+  const orb = matrixOrbState(phase, activeStage, modoConversa, networkOnline, credentialStatus)
+
   // Launcher: avatar + rótulo "Matrix AI", recolhe depois.
   // Posição: `origin` (default inferior esquerdo, fora da Sidebar, XY persistido).
   return (
@@ -2194,13 +2211,13 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             {/* Header */}
             <div className="shrink-0 p-4 border-b border-primary/20 bg-primary/5 flex items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-3">
-                <MatrixAvatar mood="avatar" size="sm" rounded />
+                <MatrixOrb state={orb} />
                 <div className="min-w-0">
                   <h3 className="text-xs font-bold font-mono text-primary uppercase tracking-widest">Matrix</h3>
                   <p className="truncate text-[9px] text-muted-foreground font-mono uppercase tracking-tighter">
                     {translate("Assistente de IA do CyberSafe ·", "CyberSafe AI assistant ·")}{" "}
                     <span className={mode === "online" ? "text-cyber-green" : "text-cyber-yellow"}>
-                      {matrixConfigLabelHonesto(mode)}
+                      {matrixConfigLabelHonesto(mode, language)}
                     </span>
                   </p>
                 </div>
@@ -2307,6 +2324,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                   pedido: explainRequest,
                   alvo: alvoActual,
                   nome: processContext?.selectedProcess?.name ?? null,
+                  language,
                 })}
               </span>
               {/* O eixo do PEDIDO. A configuração vive no cabeçalho: pôr aqui
@@ -2315,7 +2333,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                 data-matrix-request-state
                 className={cn("shrink-0", estadoVisivel === "generativa" ? "text-cyber-green" : estadoVisivel ? "text-cyber-yellow" : "text-muted-foreground")}
               >
-                {matrixRoutingStateLabel(estadoVisivel, language) ?? translate("Sem pedido em curso", "No request in progress")}
+                {matrixRoutingStateLabel(estadoVisivel, language) ?? matrixOrbLabel(orb, language)}
               </span>
             </div>
 
@@ -2327,9 +2345,9 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
   className="shrink-0 px-4 py-1 border-b border-border flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider text-muted-foreground"
 >
   <span className="truncate">
-    {translate("Privacidade · ", "Privacy · ")}{fornecedor ? `fornecedor ${fornecedor}` : translate("fornecedor externo", "external provider")} · {grantPersistenteActivo && alvoAutorizado === null
+    {translate("Privacidade · ", "Privacy · ")}{fornecedor ? translate(`fornecedor ${fornecedor}`, `provider ${fornecedor}`) : translate("fornecedor externo", "external provider")} · {grantPersistenteActivo && alvoAutorizado === null
       ? translate("autorizado para futuras explicações", "authorised for future explanations")
-      : rotuloDeConsentimento(consentimentoProcessoEfectivo, alvoAutorizado, alvoConsentimento)}
+      : rotuloDeConsentimento(consentimentoProcessoEfectivo, alvoAutorizado, alvoConsentimento, language)}
     <span data-matrix-consent-indicator className="ml-2 normal-case tracking-normal text-foreground/80">
       {autorizacaoUmaVez
         ? translate("só esta explicação", "this explanation only")
@@ -2345,7 +2363,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
     onClick={() => setAutorizacaoAberta(!autorizacaoAberta)}
     className="shrink-0 rounded border border-border px-2 py-0.5 normal-case tracking-normal hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
   >
-    {autorizacaoAberta ? translate("Fechar autorização", "Close consent") : consentimentoProcessoEfectivo ? translate("Rever autorização", "Review consent") : "Autorizar"}
+    {autorizacaoAberta ? translate("Fechar autorização", "Close consent") : consentimentoProcessoEfectivo ? translate("Rever autorização", "Review consent") : translate("Autorizar", "Grant consent")}
   </button>
 </div>
 
@@ -2392,6 +2410,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
                         </span>
                       )
                     })()}
+                    {msg.role === "assistant" && msg.origin && <MatrixEvidence message={msg} language={language} />}
                   </div>
                 </motion.div>
               ))}
@@ -2449,7 +2468,7 @@ export default function AIAssistant({ currentPage = "dashboard", context = "", p
             nome: processContext?.selectedProcess?.name ?? null,
           })}
           {" · "}
-          {fornecedor ? `fornecedor ${fornecedor}` : translate("fornecedor externo", "external provider")}
+          {fornecedor ? translate(`fornecedor ${fornecedor}`, `provider ${fornecedor}`) : translate("fornecedor externo", "external provider")}
         </p>
       </div>
       <p className="text-[11px] leading-snug">

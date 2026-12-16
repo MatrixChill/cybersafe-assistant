@@ -98,6 +98,11 @@ describe("TP-B2 · barra de progresso determinada", () => {
 });
 
 describe("TP-B2 · barra de progresso indeterminada", () => {
+  test("a leitura inglesa localiza também o nome acessível", () => {
+    const model = scanProgressBarModel(null, "Finding files", "en");
+    assert.equal(model.aria["aria-label"], "Scan progress: Finding files");
+    assert.equal(model.aria["aria-valuetext"], "Finding files");
+  });
   for (const semMedicao of [null, Number.NaN, Number.POSITIVE_INFINITY]) {
     test(`${String(semMedicao)} não inventa percentagem e mantém texto honesto`, () => {
       const label = "A preparar a análise";
