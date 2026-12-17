@@ -32,6 +32,16 @@ test("Arch recipes keep release and local RC artifacts distinct", { skip: proces
   assert.match(labRecipe, /^_lab_release=1$/m);
   assert.match(readFileSync(join(root, "lab", "SOURCE-IDENTITY"), "utf8"), /distribution=local-lab\npackage_version=0\.2\.6rc1-1\n/);
 
+  assert.equal(prepare("--manual-preview", "2", "wrong-edition").status, 2);
+  const manual = prepare("--nigor", "--manual-preview", "2", "manual");
+  assert.equal(manual.status, 0, manual.stderr);
+  const manualRecipe = readFileSync(join(root, "manual", "PKGBUILD"), "utf8");
+  assert.match(manualRecipe, /^_distribution=manual-preview$/m);
+  assert.match(manualRecipe, /^_lab_release=2$/m);
+  assert.match(manualRecipe, new RegExp("^_source_commit=" + git("rev-parse", "HEAD").trim() + "$", "m"));
+  const manualIdentity = readFileSync(join(root, "manual", "SOURCE-IDENTITY"), "utf8");
+  assert.match(manualIdentity, /distribution=manual-preview\npackage_version=0\.2\.6rc1-2\nsource_date_epoch=\d+\n/);
+
   commitVersion("0.2.6");
   assert.equal(prepare("--lab", "1", "ambiguous").status, 1);
   const release = prepare("release");

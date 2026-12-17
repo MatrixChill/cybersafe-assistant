@@ -5,6 +5,9 @@ pkgrel=12
 pkgdesc='Academic desktop security and diagnostics for Linux (experimental)'
 _edition=@EDITION@
 _lab_release=@LAB_RELEASE@
+_distribution=@DISTRIBUTION@
+_source_commit=@COMMIT@
+_source_epoch=@EPOCH@
 conflicts=('cybersafe-assistant-nigor')
 if [[ $_edition == nigor ]]; then
   pkgname=cybersafe-assistant-nigor
@@ -14,7 +17,11 @@ if [[ $_edition == nigor ]]; then
 fi
 if [[ $_lab_release != 0 ]]; then
   pkgrel=$_lab_release
-  pkgdesc="$pkgdesc — laboratório local"
+  if [[ $_distribution == manual-preview ]]; then
+    pkgdesc="$pkgdesc — instalação manual"
+  else
+    pkgdesc="$pkgdesc — laboratório local"
+  fi
 fi
 arch=('x86_64')
 url='https://github.com/MatrixChill/cybersafe-assistant'
@@ -41,6 +48,10 @@ sha256sums=('@SHA256@')
 
 build() {
   cd "$srcdir/cybersafe"
+  if [[ $_distribution == manual-preview && ${SOURCE_DATE_EPOCH:-} != "$_source_epoch" ]]; then
+    printf 'SOURCE_DATE_EPOCH must match the commit in SOURCE-IDENTITY.\n' >&2
+    return 1
+  fi
   npm ci
   # The lockfile may have been produced on Windows. Provision the pinned
   # esbuild binary for tsx tests using the same lifecycle as Linux CI.
@@ -115,8 +126,10 @@ package() {
     install -Dm644 integrations/nigor/packaging/edition.json "$target/resources/edition.json"
     install -Dm644 integrations/nigor/packaging/update-channel.json "$target/update-channel.json"
     ln -s cybersafe-linux-update "$pkgdir/usr/bin/cybersafe-nigor-update"
-    install -Dm644 integrations/nigor/packaging/cybersafe-nigor-update-check.service "$pkgdir/usr/lib/systemd/user/cybersafe-nigor-update-check.service"
-    install -Dm644 integrations/nigor/packaging/cybersafe-nigor-update-check.timer "$pkgdir/usr/lib/systemd/user/cybersafe-nigor-update-check.timer"
+    if [[ $_distribution != manual-preview ]]; then
+      install -Dm644 integrations/nigor/packaging/cybersafe-nigor-update-check.service "$pkgdir/usr/lib/systemd/user/cybersafe-nigor-update-check.service"
+      install -Dm644 integrations/nigor/packaging/cybersafe-nigor-update-check.timer "$pkgdir/usr/lib/systemd/user/cybersafe-nigor-update-check.timer"
+    fi
     # Keep command/service names and the per-user profile for explicit migration.
     # Only executable paths change. No install script touches apps or user data.
     sed -i "s@/opt/cybersafe-assistant-linux-lite/@/opt/$pkgname/@g" \
@@ -126,8 +139,14 @@ package() {
       "$pkgdir/usr/share/applications/cybersafe-assistant-linux-lite.desktop"
   fi
   if [[ $_lab_release != 0 ]]; then
-    # The lab build keeps the same service and profile. It has no update feed.
+    # Experimental manual installations keep the service and profile, with no feed.
     printf '{"edition":"%s","schema":2,"publicKeys":[]}\n' "$_edition" > "$target/update-channel.json"
+  fi
+  if [[ $_distribution == manual-preview ]]; then
+    local identity="$pkgdir/usr/share/doc/$pkgname/SOURCE-IDENTITY"
+    install -d "${identity%/*}"
+    printf 'commit=%s\nsource_sha256=%s\nsource_date_epoch=%s\ndistribution=%s\npackage_version=%s-%s\n' \
+      "$_source_commit" "${sha256sums[0]}" "$_source_epoch" "$_distribution" "$pkgver" "$pkgrel" > "$identity"
   fi
   ELECTRON_RUN_AS_NODE=1 node_modules/electron/dist/electron \
     scripts/linux-lite/arch/collect-licenses.mjs "$target" \
